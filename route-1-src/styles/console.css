@@ -1,0 +1,49 @@
+:root{
+  --shell:#1c2138; --shell2:#262d52; --shell3:#141830;
+  --accent:#ff6b5e; --accent2:#ffd14f;
+  --lcd:#e9e5cd; --lcd2:#dcd7ba; --ink:#2c3324; --ink2:#5a614a;
+  --hp-ok:#58c454; --hp-mid:#f0a020; --hp-low:#e8401f;
+}
+*{box-sizing:border-box; margin:0; padding:0;}
+html,body{height:100%;}
+body{
+  background:var(--shell3);
+  background-image:radial-gradient(ellipse at 50% -10%, #2a3158 0%, var(--shell3) 60%);
+  font-family:"Courier New", ui-monospace, Menlo, monospace;
+  display:flex; align-items:flex-start; justify-content:center;
+  padding:14px 8px 40px;
+  color:var(--lcd);
+  -webkit-tap-highlight-color:transparent;
+  user-select:none;
+}
+.console{
+  position:relative;
+  width:100%; max-width:470px;
+  background:linear-gradient(165deg, var(--shell2), var(--shell) 55%);
+  border-radius:22px 22px 40px 22px;
+  padding:16px 16px 20px;
+  box-shadow:0 18px 50px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.08);
+  border:1px solid #343c68;
+}
+.console-top{display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; padding:0 4px;}
+.brand{font-weight:bold; letter-spacing:4px; font-size:13px; color:var(--accent);}
+.brand small{color:#7a83b8; letter-spacing:2px; font-size:9px; display:block;}
+.power{display:flex; align-items:center; gap:6px; font-size:9px; letter-spacing:2px; color:#7a83b8;}
+.led{width:8px; height:8px; border-radius:50%; background:var(--accent); box-shadow:0 0 8px var(--accent); animation:led 2.4s infinite;}
+@keyframes led{0%,100%{opacity:1}50%{opacity:.45}}
+
+/* ---------- ÉCRAN LCD ---------- */
+.bezel{background:var(--shell3); border-radius:14px; padding:12px; box-shadow:inset 0 3px 10px rgba(0,0,0,.7);}
+.screen{
+  position:relative; background:var(--lcd);
+  background-image:linear-gradient(180deg, #f0ecd6 0%, var(--lcd) 30%, var(--lcd2) 100%);
+  border-radius:6px; overflow:hidden; color:var(--ink); min-height:330px;
+}
+.screen::after{
+  content:""; position:absolute; inset:0; pointer-events:none; z-index:50;
+  background:repeating-linear-gradient(0deg, rgba(44,51,36,.07) 0 1px, transparent 1px 3px);
+  mix-blend-mode:multiply;
+}
+.view{display:none; min-height:330px; padding:14px; position:relative;}
+.view.on{display:block;}
+canvas.sprite{image-rendering:pixelated; image-rendering:crisp-edges; display:block;}

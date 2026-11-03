@@ -1,0 +1,1785 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ROUTE 1</title>
+<style>
+:root{
+  --shell:#1c2138; --shell2:#262d52; --shell3:#141830;
+  --accent:#ff6b5e; --accent2:#ffd14f;
+  --lcd:#e9e5cd; --lcd2:#dcd7ba; --ink:#2c3324; --ink2:#5a614a;
+  --hp-ok:#58c454; --hp-mid:#f0a020; --hp-low:#e8401f;
+}
+*{box-sizing:border-box; margin:0; padding:0;}
+html,body{height:100%;}
+body{
+  background:var(--shell3);
+  background-image:radial-gradient(ellipse at 50% -10%, #2a3158 0%, var(--shell3) 60%);
+  font-family:"Courier New", ui-monospace, Menlo, monospace;
+  display:flex; align-items:flex-start; justify-content:center;
+  padding:14px 8px 40px;
+  color:var(--lcd);
+  -webkit-tap-highlight-color:transparent;
+  user-select:none;
+}
+.console{
+  position:relative;
+  width:100%; max-width:470px;
+  background:linear-gradient(165deg, var(--shell2), var(--shell) 55%);
+  border-radius:22px 22px 40px 22px;
+  padding:16px 16px 20px;
+  box-shadow:0 18px 50px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.08);
+  border:1px solid #343c68;
+}
+.console-top{display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; padding:0 4px;}
+.brand{font-weight:bold; letter-spacing:4px; font-size:13px; color:var(--accent);}
+.brand small{color:#7a83b8; letter-spacing:2px; font-size:9px; display:block;}
+.power{display:flex; align-items:center; gap:6px; font-size:9px; letter-spacing:2px; color:#7a83b8;}
+.led{width:8px; height:8px; border-radius:50%; background:var(--accent); box-shadow:0 0 8px var(--accent); animation:led 2.4s infinite;}
+@keyframes led{0%,100%{opacity:1}50%{opacity:.45}}
+
+/* ---------- ÉCRAN LCD ---------- */
+.bezel{background:var(--shell3); border-radius:14px; padding:12px; box-shadow:inset 0 3px 10px rgba(0,0,0,.7);}
+.screen{
+  position:relative; background:var(--lcd);
+  background-image:linear-gradient(180deg, #f0ecd6 0%, var(--lcd) 30%, var(--lcd2) 100%);
+  border-radius:6px; overflow:hidden; color:var(--ink); min-height:330px;
+}
+.screen::after{
+  content:""; position:absolute; inset:0; pointer-events:none; z-index:50;
+  background:repeating-linear-gradient(0deg, rgba(44,51,36,.07) 0 1px, transparent 1px 3px);
+  mix-blend-mode:multiply;
+}
+.view{display:none; min-height:330px; padding:14px; position:relative;}
+.view.on{display:block;}
+canvas.sprite{image-rendering:pixelated; image-rendering:crisp-edges; display:block;}
+
+</style>
+<style>
+/* ---------- TITRE ---------- */
+#v-title{text-align:center; display:none;}
+#v-title.on{display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px;}
+.logo{font-size:34px; font-weight:bold; letter-spacing:8px; color:var(--ink);
+  text-shadow:3px 3px 0 rgba(44,51,36,.18); animation:logodrop .7s cubic-bezier(.2,1.6,.4,1) both;}
+@keyframes logodrop{from{transform:translateY(-40px); opacity:0}to{transform:none; opacity:1}}
+.tagline{font-size:11px; letter-spacing:3px; color:var(--ink2); text-transform:uppercase;}
+.parade{display:flex; gap:6px; margin:8px 0 4px; flex-wrap:wrap; justify-content:center;}
+.parade .slot{animation:bob 1.5s ease-in-out infinite alternate;}
+.parade .slot:nth-child(2n){animation-delay:.35s}
+.parade .slot:nth-child(3n){animation-delay:.7s}
+.blink{animation:blink 1.2s steps(2) infinite; font-size:11px; letter-spacing:3px; margin-top:8px; color:var(--ink);}
+@keyframes blink{50%{opacity:0}}
+
+/* ---------- UI LCD GÉNÉRIQUE ---------- */
+.lcd-btn{
+  font-family:inherit; font-size:12px; letter-spacing:1px; font-weight:bold;
+  background:var(--ink); color:var(--lcd); border:none; border-radius:4px;
+  padding:9px 12px; cursor:pointer; text-transform:uppercase;
+  box-shadow:0 3px 0 rgba(0,0,0,.35); transition:transform .06s;
+}
+.lcd-btn:active{transform:translateY(2px); box-shadow:0 1px 0 rgba(0,0,0,.35);}
+.lcd-btn.alt{background:transparent; color:var(--ink); border:2px solid var(--ink); box-shadow:none;}
+.h-lcd{font-size:13px; letter-spacing:3px; text-transform:uppercase; border-bottom:2px solid var(--ink); padding-bottom:6px; margin-bottom:10px;}
+
+/* ---------- CHOIX / DEX ---------- */
+.cards{display:grid; grid-template-columns:repeat(3,1fr); gap:8px;}
+.card{
+  border:2px solid var(--ink); border-radius:6px; padding:8px 6px; text-align:center;
+  cursor:pointer; background:rgba(255,255,255,.25); position:relative; transition:transform .1s;
+}
+.card:hover{transform:translateY(-2px); background:rgba(255,255,255,.5);}
+.card .slot{display:flex; justify-content:center; animation:bob 1.5s ease-in-out infinite alternate;}
+.card:nth-child(2n) .slot{animation-delay:.4s}
+.card:nth-child(3n) .slot{animation-delay:.8s}
+.card .nm{font-weight:bold; font-size:11px; margin-top:4px; letter-spacing:.5px;}
+.card .meta{font-size:9px; color:var(--ink2); margin-top:2px;}
+.tpill{display:inline-block; font-size:9px; font-weight:bold; letter-spacing:1px; color:#fff;
+  padding:2px 7px; border-radius:8px; margin-top:4px; text-transform:uppercase;}
+.dexdesc{font-size:10px; color:var(--ink2); margin-top:4px; line-height:1.35; min-height:26px;}
+.center-row{display:flex; justify-content:center; gap:8px; margin-top:12px;}
+.dexline{margin-bottom:12px;}
+.dexline h4{font-size:10px; letter-spacing:2px; text-transform:uppercase; color:var(--ink2); margin-bottom:5px;
+  display:flex; align-items:center; gap:8px;}
+.dexline h4::after{content:""; flex:1; border-top:1px dashed var(--ink2); opacity:.5;}
+.linecards{display:grid; grid-template-columns:1fr 14px 1fr 14px 1fr; align-items:center; gap:2px;}
+.evoarrow{font-size:12px; text-align:center; color:var(--ink2); font-weight:bold;}
+.evoarrow small{display:block; font-size:7.5px; letter-spacing:0;}
+.linecards .card{cursor:default; padding:6px 3px;}
+
+
+/* ---------- BOSS / PNJ / SAUVEGARDE ---------- */
+#f-enemy.bosshalo canvas{filter:drop-shadow(0 0 6px #e8401f) drop-shadow(0 0 16px rgba(232,64,31,.55));}
+#f-enemy.bosshalo{animation:bossin .8s cubic-bezier(.2,1.4,.4,1);}
+@keyframes bossin{0%{transform:scale(0) rotate(-20deg)}60%{transform:scale(1.25)}100%{transform:scale(1)}}
+.npcbox{display:flex; gap:9px; border:2px solid var(--ink); border-radius:6px;
+  background:rgba(255,209,79,.18); padding:8px; margin-bottom:10px; align-items:flex-start;}
+.npcbox .ntxt{flex:1; min-width:0;}
+.npcbox .nname{font-size:10px; font-weight:bold; letter-spacing:1px; text-transform:uppercase;}
+.npcbox .nsay{font-size:11px; line-height:1.4; margin-top:3px; font-style:italic;}
+.npcbox .nbtns{margin-top:6px; display:flex; gap:6px; flex-wrap:wrap;}
+.questline{font-size:10px; background:rgba(90,122,216,.15); border:1.5px dashed var(--ink2);
+  border-radius:6px; padding:6px 9px; margin-bottom:10px; line-height:1.4;}
+.codearea{width:100%; font-family:inherit; font-size:9.5px; background:rgba(255,255,255,.55);
+  border:2px solid var(--ink); border-radius:6px; padding:8px; color:var(--ink);
+  min-height:64px; word-break:break-all; resize:vertical; margin-top:8px;}
+.loaderr{font-size:10px; color:#8a2a20; min-height:14px; margin-top:6px; font-weight:bold;}
+
+/* ---------- CAMPEMENT ---------- */
+.campnote{font-size:11px; background:rgba(88,196,84,.18); border:1.5px dashed var(--ink2);
+  border-radius:6px; padding:7px 10px; margin-bottom:10px; line-height:1.4;}
+.h2-lcd{font-size:10px; letter-spacing:2px; text-transform:uppercase; color:var(--ink2);
+  margin:10px 0 6px; display:flex; align-items:center; gap:8px;}
+.h2-lcd::after{content:""; flex:1; border-top:1px dashed var(--ink2); opacity:.5;}
+.crow{display:flex; align-items:center; gap:8px; border:2px solid var(--ink); border-radius:6px;
+  padding:5px 7px; margin-bottom:6px; background:rgba(255,255,255,.3);}
+.crow.ko{opacity:.85; background:rgba(232,64,31,.12);}
+.crow .cinfo{flex:1; min-width:0;}
+.crow .cname{font-size:11px; font-weight:bold; letter-spacing:.5px;}
+.crow .cname .lead{color:#a06a00;}
+.crow .chp{font-size:9px; color:var(--ink2); margin-top:1px;}
+.minihp{height:5px; border:1px solid var(--ink); border-radius:3px; overflow:hidden;
+  background:rgba(44,51,36,.12); margin-top:3px;}
+.minihp i{display:block; height:100%; background:var(--hp-ok);}
+.cbtns{display:flex; flex-direction:column; gap:3px;}
+.mini-btn{font-family:inherit; font-size:9px; font-weight:bold; letter-spacing:.5px;
+  background:var(--ink); color:var(--lcd); border:none; border-radius:3px; padding:4px 7px;
+  cursor:pointer; text-transform:uppercase; white-space:nowrap;}
+.mini-btn.warn{background:#8a2a20;}
+.mini-btn:disabled{opacity:.35; cursor:default;}
+.campmsg{font-size:10px; min-height:14px; color:var(--ink2); margin:4px 0 6px; font-style:italic;}
+.boxempty{font-size:10px; color:var(--ink2); font-style:italic; padding:4px 2px 8px;}
+
+@media (max-width:380px){
+  #plate-enemy{min-width:130px} #plate-player{min-width:130px}
+  .logo{font-size:26px; letter-spacing:5px;}
+}
+@media (prefers-reduced-motion:reduce){
+  *{animation-duration:.001s !important; transition-duration:.001s !important;}
+}
+
+/* ---------- STATS / SUCCÈS / TOAST / ÉTATS ---------- */
+.statrow{display:flex; justify-content:space-between; font-size:11px; padding:4px 2px;
+  border-bottom:1px dashed rgba(44,51,36,.25);}
+.achgrid{display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-top:4px;}
+.ach{border:2px solid var(--ink); border-radius:6px; padding:6px; font-size:9px;
+  background:rgba(255,209,79,.25); line-height:1.3;}
+.ach .an{font-weight:bold; font-size:10px; margin-bottom:2px;}
+.ach.locked{opacity:.45; background:rgba(255,255,255,.2); filter:grayscale(1);}
+.toast{position:absolute; left:50%; top:6px; z-index:200;
+  background:var(--shell3); color:var(--accent2); font-size:10px; letter-spacing:1px; font-weight:bold;
+  padding:8px 16px; border-radius:16px; border:1px solid #3a4370;
+  box-shadow:0 6px 16px rgba(0,0,0,.55); white-space:nowrap;
+  animation:toastin 2.6s ease forwards;}
+@keyframes toastin{
+  0%{opacity:0; transform:translate(-50%,-18px)}
+  12%,82%{opacity:1; transform:translate(-50%,0)}
+  100%{opacity:0; transform:translate(-50%,-12px)}}
+.stag{display:none; font-size:7.5px; font-weight:bold; color:#fff; padding:1px 5px;
+  border-radius:6px; letter-spacing:.5px; align-self:center;}
+
+</style>
+<style>
+/* ---------- COMBAT ---------- */
+#v-battle{padding:0;}
+.arena{
+  position:relative; height:218px; overflow:hidden;
+  background:
+    radial-gradient(ellipse 130px 30px at 76% 92px, rgba(44,51,36,.16), transparent 70%),
+    radial-gradient(ellipse 150px 34px at 26% 196px, rgba(44,51,36,.18), transparent 70%);
+}
+.arena .deco{position:absolute; font-size:10px; color:var(--ink2); opacity:.6; letter-spacing:1px;}
+.fighter{position:absolute; transition:opacity .3s;}
+#f-enemy{top:18px; right:34px;}
+#f-player{bottom:14px; left:38px;}
+.fighter .holder{animation:bob 1.4s ease-in-out infinite alternate;}
+#f-enemy .holder{animation-delay:.5s;}
+@keyframes bob{from{transform:translateY(0)}to{transform:translateY(-5px)}}
+.holder.float{animation:floaty 2.2s ease-in-out infinite alternate;}
+@keyframes floaty{from{transform:translateY(0)}to{transform:translateY(-10px)}}
+
+.fighter.lunge-r{animation:lungeR .45s ease;}
+@keyframes lungeR{30%{transform:translate(36px,-22px)}60%{transform:translate(46px,-28px)}100%{transform:none}}
+.fighter.lunge-l{animation:lungeL .45s ease;}
+@keyframes lungeL{30%{transform:translate(-36px,22px)}60%{transform:translate(-46px,28px)}100%{transform:none}}
+.fighter.hit{animation:hitshake .5s linear;}
+@keyframes hitshake{
+  0%,100%{transform:none; filter:none}
+  10%,50%{transform:translateX(-6px); filter:brightness(3) saturate(0)}
+  30%,70%{transform:translateX(6px); filter:brightness(1)}
+}
+.fighter.faint{animation:faint .8s ease forwards;}
+@keyframes faint{to{transform:translateY(70px); opacity:0}}
+.fighter.sucked{animation:sucked .55s ease-in forwards;}
+@keyframes sucked{40%{transform:scale(.6) rotate(15deg); filter:brightness(2.4)} to{transform:scale(0) rotate(160deg) translateY(-10px); opacity:0;}}
+.fighter.appear{animation:appear .5s cubic-bezier(.2,1.5,.4,1);}
+@keyframes appear{from{transform:scale(0); opacity:0}}
+.fighter.evolving{animation:evoflash 2.2s ease;}
+@keyframes evoflash{
+  0%{filter:none}
+  15%{filter:brightness(8) saturate(0)}
+  30%{filter:brightness(1.5)}
+  45%{filter:brightness(8) saturate(0); transform:scale(1.08)}
+  60%{filter:brightness(2)}
+  75%{filter:brightness(9) saturate(0); transform:scale(1.12)}
+  100%{filter:none; transform:none}
+}
+
+/* capsule lancée */
+#capsule{position:absolute; z-index:40; display:none; will-change:transform;}
+#capsule.wobble{animation:wob .45s ease-in-out;}
+@keyframes wob{0%,100%{transform:rotate(0)}25%{transform:rotate(-24deg)}70%{transform:rotate(24deg)}}
+#capsule.locked{animation:lockflash .5s ease;}
+@keyframes lockflash{30%{filter:brightness(3)}100%{filter:none}}
+#capsule.burst{animation:capburst .4s ease forwards;}
+@keyframes capburst{40%{transform:scale(1.4); filter:brightness(4)} to{transform:scale(0); opacity:0}}
+
+.plate{
+  position:absolute; z-index:20; background:rgba(255,255,255,.55);
+  border:2px solid var(--ink); border-radius:6px; padding:6px 9px; min-width:158px;
+  backdrop-filter:blur(1px);
+}
+#plate-enemy{top:12px; left:12px;}
+#plate-player{bottom:12px; right:12px;}
+.plate .row1{display:flex; justify-content:space-between; gap:8px; font-size:11px; font-weight:bold; letter-spacing:1px;}
+.plate .lvl{color:var(--ink2); font-weight:bold;}
+.hpbar{height:8px; border:1.5px solid var(--ink); border-radius:5px; margin-top:5px; overflow:hidden; background:rgba(44,51,36,.12);}
+.hpfill{height:100%; width:100%; background:var(--hp-ok); transition:width .55s ease, background .3s;}
+.hptxt{font-size:9px; text-align:right; margin-top:2px; color:var(--ink2); letter-spacing:1px;}
+.xpbar{height:4px; background:rgba(44,51,36,.12); border-radius:3px; margin-top:4px; overflow:hidden;}
+.xpfill{height:100%; background:#5a7ad8; transition:width .5s;}
+
+.particle{position:absolute; width:8px; height:8px; z-index:30; pointer-events:none; animation:part .6s ease-out forwards;}
+@keyframes part{from{opacity:1; transform:translate(0,0) scale(1)} to{opacity:0; transform:translate(var(--dx),var(--dy)) scale(.3)}}
+.spark{position:absolute; z-index:42; pointer-events:none; color:var(--accent2); font-weight:bold; font-size:12px; animation:part .8s ease-out forwards;}
+.zztxt{position:absolute; z-index:35; font-weight:bold; font-size:13px; pointer-events:none; animation:rise .8s ease-out forwards; letter-spacing:1px;}
+@keyframes rise{from{opacity:1; transform:translateY(0)} to{opacity:0; transform:translateY(-26px)}}
+
+/* panneau console */
+.panel{margin-top:14px;}
+.msgbox{
+  background:var(--lcd); color:var(--ink); border-radius:6px; min-height:54px;
+  padding:9px 12px; font-size:12.5px; line-height:1.45; font-weight:bold;
+  box-shadow:inset 0 2px 6px rgba(0,0,0,.25); border:3px solid var(--ink);
+}
+.actions{display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px; min-height:88px;}
+.act{
+  font-family:inherit; font-size:12px; font-weight:bold; letter-spacing:1px; text-transform:uppercase;
+  border:none; border-radius:8px; padding:11px 8px; cursor:pointer;
+  background:linear-gradient(180deg,#3a4370,#2c3358); color:var(--lcd);
+  box-shadow:0 4px 0 #151a30; transition:transform .06s;
+}
+.act:active{transform:translateY(3px); box-shadow:0 1px 0 #151a30;}
+.act:disabled{opacity:.35; cursor:default;}
+.act.main{background:linear-gradient(180deg,#ff8a72,var(--accent)); color:#3a1410; box-shadow:0 4px 0 #8a2a20;}
+.act.main:active{box-shadow:0 1px 0 #8a2a20;}
+.act small{display:block; font-size:9px; opacity:.75; margin-top:2px; text-transform:none; letter-spacing:0;}
+.console-bottom{display:flex; justify-content:space-between; align-items:center; margin-top:14px; font-size:9px; letter-spacing:2px; color:#7a83b8;}
+.speaker{display:flex; gap:4px;}
+.speaker i{width:4px; height:22px; background:#141830; border-radius:2px; display:block;}
+#mute{background:none; border:1px solid #3a4370; color:#7a83b8; border-radius:4px; font-family:inherit; font-size:9px; letter-spacing:2px; padding:4px 8px; cursor:pointer;}
+
+#v-over.on{display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; text-align:center;}
+.bigscore{font-size:30px; font-weight:bold; letter-spacing:4px;}
+
+</style>
+</head>
+<body>
+<div class="console">
+  <div class="console-top">
+    <div class="brand">ROUTE 1<small>8 BIT</small></div>
+    <div class="power"><span class="led"></span>POWER</div>
+  </div>
+
+  <div class="bezel">
+    <div class="screen">
+
+      <!-- TITRE -->
+      <div class="view" id="v-title">
+        <div class="logo">ROUTE 1</div>
+        <div class="tagline">Attrape · Combats · Fais évoluer</div>
+        <div class="parade" id="parade"></div>
+        <button class="lcd-btn" id="btn-start">▶ Nouvelle aventure</button>
+        <button class="lcd-btn alt" id="btn-load">⌨ Continuer (code)</button>
+        <button class="lcd-btn alt" id="btn-stats">📊 Stats & Succès</button>
+        <button class="lcd-btn alt" id="btn-dex">Monstridex</button>
+        <div class="blink">Boss ALPHA · quêtes · code de sauvegarde au camp</div>
+      </div>
+
+      <!-- CHOIX DU STARTER -->
+      <div class="view" id="v-pick">
+        <div class="h-lcd">Choisis ton compagnon</div>
+        <div class="cards" id="pick-cards"></div>
+        <div class="dexdesc" id="pick-desc" style="text-align:center; margin-top:10px;">Chaque compagnon évolue 2 fois (N.9 puis N.15).</div>
+      </div>
+
+      <!-- STATS & SUCCÈS -->
+      <div class="view" id="v-stats">
+        <div class="h-lcd">📊 Stats &amp; Succès</div>
+        <div id="stats-rows"></div>
+        <div class="h2-lcd">Succès — <span id="ach-count">0 / 12</span></div>
+        <div class="achgrid" id="ach-grid"></div>
+        <div class="center-row"><button class="lcd-btn alt" id="btn-stats-back">Retour</button></div>
+      </div>
+
+      <!-- CHARGER UNE PARTIE -->
+      <div class="view" id="v-load">
+        <div class="h-lcd">⌨ Code de sauvegarde</div>
+        <div class="dexdesc">Colle ici le code obtenu au campement pour reprendre ton aventure.</div>
+        <textarea class="codearea" id="load-input" placeholder="Colle ton code ici…"></textarea>
+        <div class="loaderr" id="load-err"></div>
+        <div class="center-row">
+          <button class="lcd-btn" id="btn-do-load">Charger</button>
+          <button class="lcd-btn alt" id="btn-load-back">Retour</button>
+        </div>
+      </div>
+
+      <!-- DEX -->
+      <div class="view" id="v-dex">
+        <div class="h-lcd">Monstridex — 9 lignées</div>
+        <div id="dex-lines"></div>
+        <div class="center-row"><button class="lcd-btn alt" id="btn-dex-back">Retour</button></div>
+      </div>
+
+      <!-- COMBAT -->
+      <div class="view" id="v-battle">
+        <div class="arena" id="arena">
+          <span class="deco" style="top:96px; right:24px;">▒▒▒</span>
+          <span class="deco" style="bottom:8px; left:20px;">▒▒▒▒</span>
+          <div class="plate" id="plate-enemy">
+            <div class="row1"><span id="e-name">—</span><span class="stag" id="e-status"></span><span class="lvl" id="e-lvl">N.1</span></div>
+            <div class="hpbar"><div class="hpfill" id="e-hp"></div></div>
+          </div>
+          <div class="fighter" id="f-enemy"><div class="holder"><canvas class="sprite" id="cv-enemy" width="16" height="16" style="width:104px;height:104px;"></canvas></div></div>
+          <div class="fighter" id="f-player"><div class="holder"><canvas class="sprite" id="cv-player" width="16" height="16" style="width:128px;height:128px;"></canvas></div></div>
+          <div id="capsule"><canvas class="sprite" id="cv-capsule" width="12" height="12" style="width:30px;height:30px;"></canvas></div>
+          <div class="plate" id="plate-player">
+            <div class="row1"><span id="p-name">—</span><span class="stag" id="p-status"></span><span class="lvl" id="p-lvl">N.5</span></div>
+            <div class="hpbar"><div class="hpfill" id="p-hp"></div></div>
+            <div class="hptxt" id="p-hptxt">—</div>
+            <div class="xpbar"><div class="xpfill" id="p-xp"></div></div>
+            <div class="hptxt" id="buffs-ui" style="text-align:left; color:#a06a00;"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- CAMPEMENT -->
+      <div class="view" id="v-camp">
+        <div class="h-lcd">⛺ Campement</div>
+        <div class="campnote" id="camp-note">Toute l'équipe est soignée et réanimée !</div>
+        <div id="camp-npc"></div>
+        <div id="camp-quest"></div>
+        <div class="campmsg" id="camp-msg"></div>
+        <div class="h2-lcd">Équipe — 3 max · ★ = combat en premier</div>
+        <div id="camp-team"></div>
+        <div class="h2-lcd">Boîte à créatures — <span id="box-count">0</span> en réserve</div>
+        <div id="camp-box"></div>
+        <div class="center-row">
+          <button class="lcd-btn" id="btn-resume">▶ Reprendre la route</button>
+          <button class="lcd-btn alt" id="btn-save">💾 Code</button>
+          <button class="lcd-btn alt" id="btn-camp-stats">📊</button>
+        </div>
+        <textarea class="codearea" id="save-output" readonly style="display:none;"></textarea>
+      </div>
+
+      <!-- GAME OVER -->
+      <div class="view" id="v-over">
+        <div class="h-lcd" style="border:none;">Fin de l'aventure</div>
+        <div class="bigscore" id="over-score">0</div>
+        <div class="tagline" id="over-msg">victoires</div>
+        <button class="lcd-btn" id="btn-lastcamp">⛺ Reprendre au dernier camp</button>
+        <button class="lcd-btn alt" id="btn-quick">↺ Recommencer (même starter)</button>
+        <button class="lcd-btn alt" id="btn-over-stats">📊 Stats</button>
+        <button class="lcd-btn alt" id="btn-retry">Menu titre</button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- PANNEAU DE CONTRÔLE -->
+  <div class="panel" id="panel" style="display:none;">
+    <div class="msgbox" id="msg">…</div>
+    <div class="actions" id="actions"></div>
+  </div>
+
+  <div class="console-bottom">
+    <span>STREAK <b id="streak-ui" style="color:var(--accent2)">0</b> · CAMP DANS <b id="camp-ui" style="color:#7ad07a">3</b></span>
+    <button id="mute">SON : ON</button>
+    <div class="speaker"><i></i><i></i><i></i><i></i></div>
+  </div>
+</div>
+
+<script>
+/* =================== SPRITES (27 + capsule) =================== */
+const PAL = {
+fire:{k:"#3a2017",o:"#f08a2c",d:"#c45a14",c:"#ffe9c2",r:"#e8401f",y:"#ffd14f",w:"#ffffff"},
+water:{k:"#1d2a4a",b:"#5db8e8",l:"#a8e0f5",p:"#f2a0c0",w:"#ffffff",d:"#2e7fb0"},
+plant:{k:"#1e3318",g:"#67c44a",d:"#3d8a2a",l:"#b8e986",w:"#ffffff",m:"#8a5a2a"},
+elec:{k:"#2a2410",y:"#ffd23f",o:"#f0a020",w:"#ffffff",b:"#4ad0e8",d:"#b87a10"},
+rock:{k:"#1f1d24",g:"#9a958f",d:"#5f5a58",l:"#c8c2ba",m:"#5a8a3a",w:"#ffd23f"},
+ghost:{k:"#19102e",v:"#8a5ad8",l:"#c0a0f0",d:"#5a30a0",w:"#ffffff",p:"#ff7ab0",y:"#ffd23f"},
+ice:{k:"#16263a",b:"#7ac8e8",w:"#ffffff",l:"#d8f0fa",o:"#f0a020",d:"#3a80b0"},
+dragon:{k:"#2a0e14",r:"#c43a3a",d:"#8a1f28",o:"#f0883a",y:"#ffd23f",w:"#ffffff",g:"#3a3a4a"},
+sludge:{k:"#241430",v:"#9a5ab8",d:"#6a3a88",g:"#b8e04a",w:"#ffffff",y:"#ffd23f"},
+caps:{k:"#241420",r:"#ff6b5e",w:"#f4ead0",c:"#ffffff"},
+};
+const SPRITES = {
+flamzou:{pal:PAL.fire,px:[
+"...k........k...","..kok......kok..","..kook....kook..","..koookkkkoook..","..kooooooooook..",".koowkoooowkook.",".koowkoooowkook.",".koooooccoooook.","..koocccccook...","...kooooook..r..","..koooooook.ryr.",".kodooooodkryyr.",".kodooooodkkry..",".kddkoookddk....","..kk.koook.k....",".....kk.kk......"]},
+flamzar:{pal:PAL.fire,px:[
+"..k...rr....k...",".kok..ryr..kok..",".kook.kyk.kook..",".koookkkkkoook..",".kooooooooooook.","koodkoooodkoook.","koodkoooodkoook.","kooooocccoooook.",".koocccccccok.r.","..koocccccok.ryr","..kooooooookryyr",".kodoooooodkkyr.",".kodoooooodkry..",".kddkooookddk...","..kk.koook..k...",".....kk.kk......"]},
+flamferno:{pal:PAL.fire,px:[
+"...r.k....k.r...","..rykok..kokyr..",".rykoook.koookr.",".kyoooookoooook.","rkooooooooooookr","ykoodkooookdook.","ykoodkooookdook.",".koooocccoooook.","..koccccccccok..","...koooooook.ry.","..kooocccook.ryr",".kodoocccoodkyyr",".kodoooooodkkyr.",".kdkooooookdk...","..kook...kook...","..kkk.....kkk..."]},
+aquarin:{pal:PAL.water,px:[
+"................",".p..........p...","kpk..kkkk..kpk..","kppkkbbbbkkppk..",".kpbbbbbbbbpk...",".kbbwkbbwkbbk...",".kbbkkbbkkbbk...",".kbbbbbbbbbbk...","..kblllllbbk....","..kbbllllbbbk...",".kbbbbbbbbbbbk..",".kbbbbbbbbbdbk..",".kdbkbbbbkbddk..","..kk.kbbk.kdk...","......kkbbkdk...",".........kkk...."]},
+aquadon:{pal:PAL.water,px:[
+".p....kk....p...","kpk..klbk..kpk..","kppk.klbbk.kppk.","kpppkkbbbkkpppk.",".kpbbbbbbbbbpk..",".kbbwkbbbwkbbk..",".kbbkkbbbkkbbk..","kbbbbbbbbbbbbbk.","kbblllllllllbbk.","kbbbllllllllbbk.","kbbbbbbbbbbbbbk.",".kdbkbbbbbkbdk..",".kdbkbbbbbkbdk..","..kk.kbbbk.kk...","......kkbbbk....",".........kkk...."]},
+tsunamor:{pal:PAL.water,px:[
+".kl...kk...lk...","klbk.klbk.kblk..","klbbkklbkkbblk..",".kbbbkbbkbbbk...",".kbbbbbbbbbbk...","kbbwwkbbwwkbbk..","kbbwkkbbwkkbbk..","kbbbbbbbbbbbbbk.","kbkwkwkwkwkwkbk.","kbbkkkkkkkkkbbk.","kbbblllllllbbbk.",".kbbbllllllbbk..","dkbbbbbbbbbbkd..","kdkbkbbbbkbkdk..",".kkdk.kkk.kdkk..","...k.......k...."]},
+feuillon:{pal:PAL.plant,px:[
+".......kk.......","......klgk......",".....klggk......",".....klggdk.....","......kmdk......",".....kkmkk......","....kggggggk....","...kggggggggk...","..kggwkggwkggk..","..kggkkggkkggk..",".kgggggggggggk..",".kglggggggglgk..",".kgllgggggllgk..",".kdgggggggggdk..","..kddgggggddk...","...kkkkkkkkk...."]},
+sylvou:{pal:PAL.plant,px:[
+"....kkk.kkk.....","...kdggkggdk....","..kdgglgggdgk...","..kgglggglggk...","...kkgggggkk....",".....kmmk.......","....kggggggk....","...kggggggggk...","..kggwkggwkggk..","..kggkkggkkggk..",".kgggggggggggk..",".kglggggggglgk..",".kgllgggggllgk..",".kdgggggggggdk..","..kdmgggggmdk...","...kmk...kmk...."]},
+sylvorak:{pal:PAL.plant,px:[
+"...kkkkkkkkk....","..kgglgggldgk...",".kglggggggggdk..","kglgglggglgggdk.","kgggggggggggddk.",".kdggglggggdk...","..kkdgggggdkk...","....kkmmmkk.....","..kmmwkmwkmmk...","..kmmkkmkkmmk...",".kmmmmmmmmmmmk..",".kmkmmkkkmmkmk..",".kmmmkgggkmmmk..","..kkmmgggmmkk...","...kmmk.kmmk....","...kkk...kkk...."]},
+zappix:{pal:PAL.elec,px:[
+".by........yb...","..yb......by....",".byb......byb...","..ky......yk....","...kkyyyykk.....","..kyyyyyyyyk....",".kyywkyyywkyk...",".kyykkyyykkyk...",".kyyyyyyyyyyk...","..kyykkkkyyk....",".kyyoyyyyoyyk...","kdyyoyyyyoyydk..","kdkyyyyyyyykdk..",".kkyydkkdyykk...","...kdk..kdk.....","...kk....kk....."]},
+voltix:{pal:PAL.elec,px:[
+"by..b....b...yb.",".yb.yb..by..by..","byb.kyb.byk.byb.",".ky..ky.yk..yk..","...kkyyyyykk....","..kyyyyyyyyyk...","bkyywkyyyywkykb.","bkyykkyyyykkykb.","kbyyyyyyyyyybk..","kbkyykkkkyykbk..",".kyyoyyyyoyyk...","kdyyoyyyyooyydk.","kdkyyyyyyyyykdk.",".kkyydkkdyykk...","..kdk....kdk....","..kk......kk...."]},
+fulgurix:{pal:PAL.elec,px:[
+".by...yy...yb...","byb..byyb..byb..",".kyb.kyyk.byk...","..kykkyykkyk....","bb.kyyyyyyk.bb..","bbbkyywwyykbbb..","bbkyywkkwyykbb..","bkyyykkkkyyykb..","bkyyyyyyyyyykb..",".kkyokkkkoykk...",".kyyoyyyyooyk...","kdyyooyyooyydk..","kdkyyyyyyyykdk..",".kkdyyddyydkk...","...kdyykyydk....",".....kdkk......."]},
+rocabloc:{pal:PAL.rock,px:[
+"................","...kkkkkkkkk....","..kgggggggggk...",".kglggggggggdk..",".kgwwkgggwwkdk..",".kgwkkgggwkkdk..",".kgggggggggggk..",".kggdkkkkkdggk..","..kggggggggdk...","..kkkkkkkkkkk...",".kglgkggggkgdk..","kgggkkgmggkkgdk.","kdggkkggggkkddk.",".kkk.kdggdk.kk..","....kddkkddk....","....kkk..kkk...."]},
+rocadur:{pal:PAL.rock,px:[
+"................","...kkkkkkkkk....","..kgggggggggk...",".kglwwkggwwkdk..",".kglwkkggwkkdk..",".kgggggggggggk..",".kggdkkkkkdggk..","kkkggggggggkkk..","kglkkkkkkkkkldk.","kggkggwwggkggdk.","kggkgwwwwgkggdk.","kdgkggwwggkgddk.",".kkkgggggggkkk..","...kdggggggdk...","..kddgk.kgddk...","..kkkk...kkkk..."]},
+rocatitan:{pal:PAL.rock,px:[
+".kk........kk...","kllk.kkkk.kllk..","kgllkgggdkllgk..",".kgkgggggdkgk...",".kgwwkggwwkgdk..",".kgwkkggwkkgdk..","kkgggggggggdkk..","kglkdkkkkkdkldk.","kggkgggggggkgdk.","kggkggwwwggkgdk.","kdgkgwwwwwgkddk.","kdgkggwwwggkddk.",".kkkgggggggkkk..","..kdggdkdggdk...",".kddggk.kggddk..",".kkkkk...kkkkk.."]},
+spectrou:{pal:PAL.ghost,px:[
+".....kkkkkk.....","....kvvvvvvk....","...kvvvvvvvvk...","..kvvlvvvvlvvk..","..kvwkkvvwkkvk..","..kvwkkvvwkkvk..",".kvvvvvvvvvvvvk.",".kvvkvvvvvvkvvk.",".kvvvkkkkkkvvvk.",".kvvvvvvvvvvvvk.",".kvdvvvvvvvvdvk.",".kvvdvvvvvvdvvk.",".kdvvvdvvdvvvdk.","..kdvk.kk.kvdk..","...kk......kk...","................"]},
+hantou:{pal:PAL.ghost,px:[
+".....kkkkkk.....","...kkvvvvvvkk...","..kvvlvvvvlvvk..","..kvwkkvvwkkvk..","..kvwkkvvwkkvk..",".kvvvvvvvvvvvvk.","kvkvkvvvvvvkvkv.","kvvvkwkkkkwkvvk.","kdvvvkkkkkkvvdk.","kvdvvvvvvvvvdvk.",".kvvvvvvvvvvvk..","kvkvdvvvvvvdvkv.","kdkvvvdvvdvvvkd.",".k.kdvk.kkvdk.k.","....kk....kk....","................"]},
+spectroi:{pal:PAL.ghost,px:[
+"...y..y.y..y....","...yyyyyyyy.....","..kkvvvvvvkk....",".kvvlvvvvlvvk...",".kvwkkvvwkkvvk..",".kvwkkvvwkkvvk..","kvvvvvvvvvvvvvk.","kdkvkwkkkkwkvdk.","kdvvvkkkkkkvvdk.","kdvvvvvvvvvvvdk.","kddvvvvvvvvvddk.","kdkvdvvvvvvdvkd.",".kkvvvdvvdvvvkk.","..kdvk.kk.kvdk..","...kk......kk...","................"]},
+givrette:{pal:PAL.ice,px:[
+".....l..l.......","....klkklk......","....kbbbbk......","...kbbbbbbk.....","..kbwkbbwkbk....","..kbkkbbkkbk....","..kbbkookbbk....","..kbbbookbbbk...",".kbbwwwwwwbbk...",".kbkwwwwwwkbk...",".kbkwwwwwwkbk...",".kbbwwwwwwbbk...",".kdbbwwwwbbdk...","..kdbbbbbbdk....","...kokkkkok.....","...koook.oook..."]},
+glaciel:{pal:PAL.ice,px:[
+"....l.ll.l......","...klklklk......","...klbbbblk.....","..kbbbbbbbk.....",".kbwwkbbwwkbk...",".kbwkkbbwkkbk...",".kbbkkookbbbk...","kbbbbkookbbbbk..","kblwwwwwwwwlbk..","kbkwwwwwwwwkbk..","kbkwwwlwwwwkbk..","kbbwwwwwwwwbbk..","kdbbwwwwwwbbdk..",".kdbbbbbbbbdk...","..kokkkkkkok....","..koook.oook...."]},
+polairon:{pal:PAL.ice,px:[
+"..l..l..l..l....","..klklklklk.....","..klbbbbbblk....",".kbbbbbbbbbk....","kbwwkbbbwwkbk...","kbwkkbbbwkkbk...","kbbbkoookbbbk...","kbbbkooookbbbk..","klwwwwwwwwwwlk..","kbkwwlbblwwkbk..","kbkwwlbblwwkbk..","kbbwwwwwwwwbbk..","kdbbwwwwwwbbdk..",".kdbbbbbbbbdk...",".kokkkkkkkkok...",".koook..oook...."]},
+drakindo:{pal:PAL.dragon,px:[
+"....k.....k.....","...kdk...kdk....","..kdrrkkkrrdk...","..kdrrrrrrrdk...","...krwkrrwkrk...","...krkkrrkkrk...","...krrrrrrrrk...","....krookork....","..kk.krrrk.kk...",".kddkkrrrkkddk..",".kdkrryyrrkkdk..","..kkryyyyrkk....","...krryyrrk.....","...krrkkrrk.....","..kork..kork....","..kk......kk...."]},
+drakhan:{pal:PAL.dragon,px:[
+"..k..k...k..k...",".kok.kdkkdk.kok.",".kokkdrrrrdkkok.","..kdrrrrrrrdk...","..krwkrrrwkrk...","..krkkrrrkkrk...","..krrrrrrrrrk...","...krookoork....","kk..krrrrrk..kk.","kddkkrrrrrkkddk.","kdddkryyrrkdddk.","kdkkryyyyrrkkdk.",".k.krryyrrrk.k..","...krrkkkrrk....","..kork...kork...","..kk.......kk..."]},
+drakolosse:{pal:PAL.dragon,px:[
+".k.k.......k.k..","kokdk.kkk.kdkok.","kokddkrrrkddkok.",".kkdrrrrrrrdkk..",".kdrrwkrrwkrdk..",".kdrrkkrrkkrdk..","kkdrrrrrrrrrdkk.","kddkroookorkddk.","kdddkrrrrrkdddk.","kddkkryyrrkkddk.","kdkrryyyyyrrkdk.","kkkryyyyyyyrkkk.","..krryyyyyrrk...","..krrrkkkrrrk...",".korrk...krrok..",".kkkk.....kkkk.."]},
+bavou:{pal:PAL.sludge,px:[
+"................","................","......kkkk......","....kkvvvvkk....","...kvvvvvvvvk...","..kvwwkvvwwkvk..","..kvwkkvwkkvvk..",".kvvvvvvvvvvvk..",".kvkkkkkkkkkvk..",".kvkvgvvgvvkvk..","kvvvkkkkkkkvvvk.","kvdvvvvvvvvvdvk.","kgvvvvvvvvvvvgk.",".kvgvkvvvkgvvk..","..kkkvkkkvkkk...","...g....g......."]},
+gluark:{pal:PAL.sludge,px:[
+"..g..........g..",".kk....kk...kk..","kvvk..kvvk.kvvk.","kvvkkkvvvvkkvvk.",".kvvvvvvvvvvvk..",".kvwwkvvwwkvvk..",".kvwkkvwkkvvvk..","kvvvvvvvvvvvvvk.","kvkkkkkkkkkkkvk.","kvkvgvvvgvvvkvk.","kvvkkkkkkkkkvvk.","kdvvvvvvvvvvvdk.","kgvvvvvvvvvvvgk.",".kvgvkvvvvkgvk..","..kkkvkkkvkkk...","..g....g....g..."]},
+vasaroi:{pal:PAL.sludge,px:[
+"..y..y..y..y....","..yyyyyyyyyy....",".kkvvvvvvvvkk...","kvvvvvvvvvvvvk..","kvwwkvvvvwwkvvk.","kvwkkvvvvwkkvvk.","kvvvvvvvvvvvvvk.","kvkkkkkkkkkkkvk.","kvkwkwkwkwkwkvk.","kvkkkkkkkkkkkvk.","kvvvvvvvvvvvvvk.","kdvvvvvvvvvvvdk.","kgvvvvvvvvvvvgk.",".kvgvkvvvvkgvk..","..kkkvkkkvkkk...",".g...g...g...g.."]},
+npc_hiker:{pal:{k:"#2a2017",g:"#3d8a2a",s:"#e8b88a",w:"#ffffff",m:"#8a5a2a",o:"#f0a020",b:"#3a5a8a"},px:[
+"....kkkkkk......","...kggggggk.....","..kgggggggsk....","..kkssssssk.....","..kswkssswk.....","..kssssssssk....","...ksmmmmsk.....","....kssssk......","..kmkoooookm....",".kmkooooookmk...",".kskoooooooksk..","..kkoooooookk...","...kbbbkbbbk....","...kbbkkkbbk....","...kmmk.kmmk....","...kkk...kkk...."]},
+npc_mamie:{pal:{k:"#2a2017",h:"#c8c2ba",s:"#e8c8a0",w:"#ffffff",v:"#8a5ad8",d:"#5a30a0",m:"#8a5a2a"},px:[
+".....khhk.......","....khhhhk......","...khhhhhhk.....","...khssssshk....","...kskwkwksk....","...kskkkkksk....","...kssssssk.....","....kssssk......","...kvvvvvvk.....","..kvvvvvvvvk....","..kvvvvvvvvk....",".kskvvvvvvksk...",".kk.kvvvvk.kk...","....kvvvvk......","....kdkkdk......","....kk..kk......"]},
+npc_kid:{pal:{k:"#2a2017",r:"#e8401f",s:"#e8b88a",w:"#ffffff",y:"#ffd23f",b:"#3a5a8a",m:"#6a3a20"},px:[
+"....kkkkkkk.....","...krrrrrrrk....","..krrrrrrrrrk...","..kkssssssskk...","..kswksswksk....","..kssssssssk....","...kssksssk.....","....kssssk......","...kyyyyyyk.....","..ksyyyyyysk....","..kskyyyyksk....","..kk.kyyk.kk....","....kbbbbk......","....kbkkbk......","....kmk.kmk.....","....kk...kk....."]},
+capsule:{pal:PAL.caps,px:[
+"...kkkkkk...","..krrrrrrk..",".krrcrrrrrk.",".krrrrrrrrk.","kkkkkkkkkkkk","kkkkwwwwkkkk","kkkkwccwkkkk","kkkkkkkkkkkk",".kwwwwwwwwk.",".kwwwwwwwwk.","..kwwwwwwk..","...kkkkkk..."]},
+};
+
+/* =================== TYPES =================== */
+const TYPE_COLORS = {Feu:"#e8401f",Eau:"#3a9ad8",Plante:"#58a838","Électrik":"#d8a818",Roche:"#8a7a5a",Spectre:"#7a4ad8",Glace:"#4ab8d8",Dragon:"#b03a48",Poison:"#b048b8",Normal:"#7a7a72"};
+const EFF = {
+  Feu:{Plante:2,Glace:2,Eau:.5,Roche:.5,Feu:.5,Dragon:.5},
+  Eau:{Feu:2,Roche:2,Plante:.5,Eau:.5,Dragon:.5},
+  Plante:{Eau:2,Roche:2,Feu:.5,Plante:.5,Glace:.5,Dragon:.5,Poison:.5},
+  "Électrik":{Eau:2,Roche:.5,Plante:.5,"Électrik":.5,Dragon:.5},
+  Roche:{Feu:2,Glace:2,"Électrik":2,Poison:2},
+  Spectre:{Spectre:2},
+  Glace:{Plante:2,Dragon:2,Feu:.5,Eau:.5,Glace:.5},
+  Dragon:{Dragon:2},
+  Poison:{Plante:2,Poison:.5,Roche:.5},
+  Normal:{}
+};
+
+/* =================== LIGNÉES (3 stades chacune) =================== */
+const EVO_AT = [9, 15]; // niveau d'évolution stade 1→2 puis 2→3
+function S(id,name,hp,atk,desc){return {id,name,hp,atk,desc};}
+const LINES = [
+ {type:"Feu", starter:true, ghost:false,
+  moves:[{n:"Flammèche",p:52,t:"Feu"},{n:"Coup de Griffe",p:42,t:"Normal"}],
+  stages:[
+   S("flamzou","Flamzou",42,13,"Renard ardent. Sa queue s'embrase quand il est content."),
+   S("flamzar","Flamzar",56,16,"Sa crinière crème résiste aux flammes les plus vives."),
+   S("flamferno","Flamferno",70,19,"Une auréole de feu danse en permanence autour de sa tête.")]},
+ {type:"Eau", starter:true, ghost:false,
+  moves:[{n:"Jet d'Écume",p:52,t:"Eau"},{n:"Coup d'Nageoire",p:42,t:"Normal"}],
+  stages:[
+   S("aquarin","Aquarin",46,12,"Esprit des mares. Ses branchies roses captent la moindre vibration."),
+   S("aquadon","Aquadon",60,15,"Sa crête dorsale fend les torrents les plus violents."),
+   S("tsunamor","Tsunamor",74,18,"On dit qu'un seul de ses rugissements peut lever une vague.")]},
+ {type:"Plante", starter:true, ghost:false,
+  moves:[{n:"Fouet Feuillu",p:52,t:"Plante"},{n:"Roulade",p:42,t:"Normal"}],
+  stages:[
+   S("feuillon","Feuillon",48,11,"Petit fruit éveillé. La pousse sur sa tête indique son humeur."),
+   S("sylvou","Sylvou",62,14,"Un vrai buisson a poussé sur son crâne. Il abrite des oiseaux."),
+   S("sylvorak","Sylvorak",76,17,"Totem-arbre ancestral. Sa canopée bruisse même sans vent.")]},
+ {type:"Électrik", ghost:false,
+  moves:[{n:"Étincelle",p:52,t:"Électrik"},{n:"Vrille",p:42,t:"Normal"}],
+  stages:[
+   S("zappix","Zappix",40,14,"Insecte survolté. Ses antennes crépitent avant l'orage."),
+   S("voltix","Voltix",54,17,"Ses quatre antennes captent la foudre à des kilomètres."),
+   S("fulgurix","Fulgurix",68,20,"Frelon-foudre. Son vol laisse une traînée d'éclairs.")]},
+ {type:"Roche", ghost:false,
+  moves:[{n:"Éboulis",p:52,t:"Roche"},{n:"Marteau",p:42,t:"Normal"}],
+  stages:[
+   S("rocabloc","Rocabloc",56,12,"Golem tranquille. De la mousse pousse sur ses épaules."),
+   S("rocadur","Rocadur",70,15,"Un cristal doré bat dans son torse comme un cœur."),
+   S("rocatitan","Rocatitan",84,18,"Colosse cornu. Chaque pas fait trembler la vallée.")]},
+ {type:"Spectre", ghost:true,
+  moves:[{n:"Ombre Sournoise",p:52,t:"Spectre"},{n:"Pichenette",p:42,t:"Normal"}],
+  stages:[
+   S("spectrou","Spectrou",44,13,"Farceur nocturne. Il sourit toujours, même quand il perd."),
+   S("hantou","Hantou",58,16,"Ses crocs ne mordent que les mauvais rêves… en principe."),
+   S("spectroi","Spectroi",72,19,"Monarque des limbes. Sa couronne n'a jamais été forgée.")]},
+ {type:"Glace", ghost:false,
+  moves:[{n:"Souffle Givré",p:52,t:"Glace"},{n:"Glissade",p:42,t:"Normal"}],
+  stages:[
+   S("givrette","Givrette",46,12,"Pingouin frileux… qui adore pourtant la banquise."),
+   S("glaciel","Glaciel",60,15,"Sa crête de glace ne fond jamais, même en plein été."),
+   S("polairon","Polairon",74,18,"Empereur des glaces. Son plastron givré dévie les attaques.")]},
+ {type:"Dragon", ghost:false,
+  moves:[{n:"Souffle Drako",p:52,t:"Dragon"},{n:"Morsure",p:42,t:"Normal"}],
+  stages:[
+   S("drakindo","Drakindo",50,15,"Dragonneau fier. Son ventre doré brille au combat."),
+   S("drakhan","Drakhan",64,18,"Ses cornes s'allongent à chaque victoire remportée."),
+   S("drakolosse","Drakolosse",78,21,"Légende des pics. Son plastron d'or aveugle ses rivaux.")]},
+ {type:"Poison", ghost:false,
+  moves:[{n:"Bave Toxique",p:52,t:"Poison"},{n:"Plaquage Gluant",p:42,t:"Normal"}],
+  stages:[
+   S("bavou","Bavou",44,13,"Petit tas de boue vivante. Il laisse des traces partout."),
+   S("gluark","Gluark",58,16,"Sa vase engloutit tout ce qui brille. Ne pas toucher."),
+   S("vasaroi","Vasaroi",72,19,"Roi de la vase. Sa couronne flotte sur son sommet gluant.")]},
+];
+
+/* =================== ATTAQUES APPRISES (N.7 et N.12) =================== */
+const LEARN = {
+ Feu:[{at:7,n:"Roue de Feu",p:62,t:"Feu"},{at:12,n:"Brasier",p:74,t:"Feu"}],
+ Eau:[{at:7,n:"Vague Ronde",p:62,t:"Eau"},{at:12,n:"Hydroblast",p:74,t:"Eau"}],
+ Plante:[{at:7,n:"Rafale Pétales",p:62,t:"Plante"},{at:12,n:"Lame Canopée",p:74,t:"Plante"}],
+ "Électrik":[{at:7,n:"Volt Piqûre",p:62,t:"Électrik"},{at:12,n:"Mégavolt",p:74,t:"Électrik"}],
+ Roche:[{at:7,n:"Roc Poli",p:62,t:"Roche"},{at:12,n:"Avalanche",p:74,t:"Roche"}],
+ Spectre:[{at:7,n:"Griffe Ombrale",p:62,t:"Spectre"},{at:12,n:"Voile Nocturne",p:74,t:"Spectre"}],
+ Glace:[{at:7,n:"Stalactite",p:62,t:"Glace"},{at:12,n:"Blizzard",p:74,t:"Glace"}],
+ Dragon:[{at:7,n:"Queue Drako",p:62,t:"Dragon"},{at:12,n:"Drako-Furie",p:74,t:"Dragon"}],
+ Poison:[{at:7,n:"Bombe Vase",p:62,t:"Poison"},{at:12,n:"Marée Toxique",p:74,t:"Poison"}],
+};
+function learnNew(m){
+  for(const L of (LEARN[m.line.type]||[])){
+    if(m.lvl >= L.at && !m.moves.some(x=>x.n===L.n)){
+      m.moves.push({n:L.n, p:L.p, t:L.t});
+      return L.n;
+    }
+  }
+  return null;
+}
+
+/* =================== OBJETS TROUVÉS (drops) =================== */
+const ITEMS = {
+  force:{label:"une Pierre de Force", desc:"+25% dégâts infligés"},
+  garde:{label:"une Écaille Garde", desc:"-25% dégâts subis"},
+  charme:{label:"un Charme Capsule", desc:"capture facilitée"},
+  encens:{label:"un Encens XP", desc:"+50% XP"},
+};
+function rollDrop(){
+  if(Math.random() > 0.6) return null;   // 60% de chance de drop
+  const r = Math.random();
+  if(r<0.32) return "potion";
+  if(r<0.47) return "rappel";
+  if(r<0.61) return "force";
+  if(r<0.74) return "garde";
+  if(r<0.87) return "charme";
+  return "encens";
+}
+async function giveDrop(key){
+  sfx.catch();
+  const c = arenaPos($("#f-player"));
+  sparkles(c.x, c.y, 8);
+  if(key==="potion"){ potions = Math.min(5, potions+1); await say("L'adversaire a lâché une Potion !", 800); }
+  else if(key==="rappel"){ rappels = Math.min(3, rappels+1); await say("Tu trouves un Rappel dans l'herbe !", 800); }
+  else { buffs[key] = Math.min(6, buffs[key]+3); await say("Tu trouves "+ITEMS[key].label+" ! ("+ITEMS[key].desc+" · 3 combats)", 1100); }
+  stats.drops++; checkAch();
+  refreshBars();
+}
+function tickBuffs(){ for(const k in buffs) if(buffs[k]>0) buffs[k]--; }
+
+/* =================== ÉTATS (brûlure, gel, paralysie, poison) =================== */
+const STATUS_CHANCE = 0.07; // ~7% sur les attaques élémentaires concernées
+const STATUS = {
+ burn:  {tag:"BRÛLÉ",  c:"#e8401f", onset:" est brûlé !",       dot:0.06},
+ poison:{tag:"POISON", c:"#b048b8", onset:" est empoisonné !",  dot:0.08},
+ freeze:{tag:"GELÉ",   c:"#4ab8d8", onset:" est gelé !",        dot:0},
+ para:  {tag:"PARA",   c:"#d8a818", onset:" est paralysé !",    dot:0},
+};
+const TYPE_TO_STATUS = {Feu:"burn", Poison:"poison", Glace:"freeze", "Électrik":"para"};
+
+</script>
+<script>
+/* =================== AUDIO =================== */
+let muted = false, actx = null;
+function beep(freq, dur=0.08, type="square", vol=0.05, when=0){
+  if(muted) return;
+  try{
+    actx = actx || new (window.AudioContext||window.webkitAudioContext)();
+    const o = actx.createOscillator(), g = actx.createGain();
+    o.type = type; o.frequency.value = freq;
+    g.gain.value = vol; g.gain.exponentialRampToValueAtTime(0.001, actx.currentTime+when+dur);
+    o.connect(g); g.connect(actx.destination);
+    o.start(actx.currentTime+when); o.stop(actx.currentTime+when+dur);
+  }catch(e){}
+}
+const sfx = {
+  hit:()=>{beep(180,.1,"sawtooth",.06); beep(120,.12,"square",.05,.05);},
+  atk:()=>{beep(520,.06); beep(700,.06,"square",.05,.06);},
+  heal:()=>{beep(660,.08); beep(880,.1,"square",.05,.09);},
+  throw:()=>{beep(700,.05,"square",.04); beep(900,.05,"square",.04,.06); beep(1100,.06,"square",.04,.12);},
+  wob:()=>beep(220,.09,"square",.05),
+  catch:()=>{[523,659,784].forEach((f,i)=>beep(f,.09,"square",.05,i*.1)); beep(1046,.2,"square",.06,.32);},
+  fail:()=>{beep(300,.12,"sawtooth",.05); beep(200,.16,"sawtooth",.05,.1);},
+  lvl:()=>{[523,659,784,1046].forEach((f,i)=>beep(f,.1,"square",.05,i*.09));},
+  evo:()=>{[392,523,659,784,1046,1318].forEach((f,i)=>beep(f,.12,"square",.05,i*.12));},
+  faint:()=>{beep(300,.12,"sawtooth",.06); beep(180,.2,"sawtooth",.06,.1);},
+  click:()=>beep(880,.04,"square",.03),
+  boss:()=>{[110,98,87,110,146].forEach((f,i)=>beep(f,.22,"sawtooth",.07,i*.16));},
+};
+
+</script>
+<script>
+/* =================== RENDU SPRITES =================== */
+function drawSprite(canvas, id, flip=false){
+  const s = SPRITES[id], ctx = canvas.getContext("2d");
+  const w = s.px[0].length;
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  s.px.forEach((row,y)=>{
+    for(let x=0; x<w; x++){
+      const ch = row[x];
+      if(!ch || ch===".") continue;
+      ctx.fillStyle = s.pal[ch];
+      ctx.fillRect(flip?w-1-x:x, y, 1, 1);
+    }
+  });
+}
+function makeSpriteCanvas(id, size){
+  const c = document.createElement("canvas");
+  c.width = 16; c.height = 16; c.className = "sprite";
+  c.style.width = c.style.height = size + "px";
+  drawSprite(c, id);
+  return c;
+}
+
+/* =================== ÉTAT =================== */
+const $ = s => document.querySelector(s);
+let team = [], box = [], active = 0, enemy = null, streak = 0;
+let capsules = 4, potions = 3, rappels = 1, busy = false;
+let buffs = {force:0, garde:0, charme:0, encens:0};
+let camps = 0, bossPending = false;
+const CAMP_EVERY = 3;
+
+function makeMon(line, si, lvl){
+  const st = line.stages[si];
+  const maxhp = st.hp + (lvl-1)*4;
+  const moves = line.moves.map(mv=>({...mv}));
+  for(const L of (LEARN[line.type]||[])) if(lvl >= L.at) moves.push({n:L.n, p:L.p, t:L.t});
+  return {line, si, lvl, hp:maxhp, maxhp, atk:st.atk + Math.floor((lvl-1)*1.4), xp:0, moves};
+}
+const stage = m => m.line.stages[m.si];
+const moveOf = (m,i) => { const mv = m.moves[i]; return {n:mv.n, t:mv.t, p:mv.p + m.si*8}; };
+const xpNeed = m => m.lvl*32;
+const player = () => team[active];
+const stageForLvl = lvl => lvl>=EVO_AT[1] ? 2 : lvl>=EVO_AT[0] ? 1 : 0;
+
+/* =================== ÉCRANS =================== */
+function show(viewId){
+  document.querySelectorAll(".view").forEach(v=>v.classList.remove("on"));
+  $(viewId).classList.add("on");
+  $("#panel").style.display = (viewId==="#v-battle") ? "block" : "none";
+}
+
+/* =================== MESSAGES =================== */
+const sleep = ms => new Promise(r=>setTimeout(r,ms));
+async function say(txt, hold=900){
+  const box = $("#msg");
+  box.textContent = "";
+  for(let i=0;i<txt.length;i++){
+    box.textContent += txt[i];
+    if(i%3===0) await sleep(11);
+  }
+  await sleep(hold);
+}
+
+/* =================== UI COMBAT =================== */
+function hpColor(r){ return r>.5 ? "var(--hp-ok)" : r>.25 ? "var(--hp-mid)" : "var(--hp-low)"; }
+function refreshBars(){
+  const p = player();
+  const pr = Math.max(0,p.hp)/p.maxhp;
+  $("#p-hp").style.width = (pr*100)+"%";
+  $("#p-hp").style.background = hpColor(pr);
+  $("#p-hptxt").textContent = Math.max(0,p.hp)+" / "+p.maxhp+" PV";
+  $("#p-name").textContent = stage(p).name + (p.alpha ? " α" : "");
+  $("#p-lvl").textContent = "N."+p.lvl;
+  setStag("#p-status", p.status);
+  $("#p-xp").style.width = (p.xp/xpNeed(p)*100)+"%";
+  if(enemy){
+    const er = Math.max(0,enemy.hp)/enemy.maxhp;
+    $("#e-hp").style.width = (er*100)+"%";
+    $("#e-hp").style.background = hpColor(er);
+    $("#e-name").textContent = stage(enemy).name + (enemy.boss ? " ALPHA" : "");
+    $("#e-lvl").textContent = "N."+enemy.lvl;
+    setStag("#e-status", enemy.status);
+  }
+  $("#streak-ui").textContent = streak;
+  $("#camp-ui").textContent = CAMP_EVERY - (streak % CAMP_EVERY);
+  const bl = [];
+  if(buffs.force>0) bl.push("⚔FORCE×"+buffs.force);
+  if(buffs.garde>0) bl.push("⛨GARDE×"+buffs.garde);
+  if(buffs.charme>0) bl.push("◉CHARME×"+buffs.charme);
+  if(buffs.encens>0) bl.push("✶XP×"+buffs.encens);
+  $("#buffs-ui").textContent = bl.join(" ");
+}
+function setStag(sel, st){
+  const el = $(sel);
+  if(st){ el.style.display = "inline-block"; el.textContent = STATUS[st.k].tag; el.style.background = STATUS[st.k].c; }
+  else el.style.display = "none";
+}
+function setHolderStyle(holderSel, ghost){ $(holderSel).classList.toggle("float", ghost); }
+
+function arenaPos(el){
+  const ar = $("#arena").getBoundingClientRect(), r = el.getBoundingClientRect();
+  return {x:r.left-ar.left+r.width/2, y:r.top-ar.top+r.height/2};
+}
+function burst(targetSel, type, n=10){
+  const arena = $("#arena"), c = arenaPos($(targetSel));
+  for(let i=0;i<n;i++){
+    const d = document.createElement("div");
+    d.className = "particle";
+    d.style.left = c.x+"px"; d.style.top = c.y+"px";
+    d.style.background = TYPE_COLORS[type] || "#888";
+    if(type==="Spectre"||type==="Poison") d.style.borderRadius = "50%";
+    const a = Math.random()*Math.PI*2, r = 26+Math.random()*30;
+    d.style.setProperty("--dx", Math.cos(a)*r+"px");
+    d.style.setProperty("--dy", Math.sin(a)*r-14+"px");
+    arena.appendChild(d);
+    setTimeout(()=>d.remove(), 650);
+  }
+}
+function sparkles(x, y, n=8){
+  const arena = $("#arena");
+  for(let i=0;i<n;i++){
+    const d = document.createElement("div");
+    d.className = "spark"; d.textContent = "✦";
+    d.style.left = x+"px"; d.style.top = y+"px";
+    const a = Math.random()*Math.PI*2, r = 22+Math.random()*26;
+    d.style.setProperty("--dx", Math.cos(a)*r+"px");
+    d.style.setProperty("--dy", Math.sin(a)*r-10+"px");
+    arena.appendChild(d);
+    setTimeout(()=>d.remove(), 850);
+  }
+}
+function floatText(targetSel, txt, color){
+  const arena = $("#arena"), c = arenaPos($(targetSel));
+  const d = document.createElement("div");
+  d.className = "zztxt"; d.textContent = txt; d.style.color = color || "var(--ink)";
+  d.style.left = (c.x-14)+"px"; d.style.top = (c.y-44)+"px";
+  arena.appendChild(d);
+  setTimeout(()=>d.remove(), 800);
+}
+function anim(sel, cls, dur=600){
+  return new Promise(res=>{
+    const el = $(sel);
+    el.classList.remove(cls); void el.offsetWidth;
+    el.classList.add(cls);
+    setTimeout(()=>{el.classList.remove(cls); res();}, dur);
+  });
+}
+
+/* =================== MENUS =================== */
+function setActions(list){
+  const box = $("#actions");
+  box.innerHTML = "";
+  list.forEach(a=>{
+    const b = document.createElement("button");
+    b.className = "act" + (a.main ? " main" : "");
+    b.innerHTML = a.label + (a.sub ? "<small>"+a.sub+"</small>" : "");
+    b.disabled = !!a.off;
+    b.onclick = ()=>{ if(busy) return; sfx.click(); a.fn(); };
+    box.appendChild(b);
+  });
+}
+function mainMenu(){
+  const kos = team.filter(m=>m.hp<=0).length;
+  setActions([
+    {label:"⚔ Attaque", main:true, fn:moveMenu},
+    {label:"◉ Capsule", sub:"reste : "+capsules, off:capsules<=0, fn:tryCapture},
+    {label:"✚ Potion", sub:"reste : "+potions, off:potions<=0, fn:usePotion},
+    {label:"✣ Rappel", sub:"reste : "+rappels+(kos?" · "+kos+" K.O.":""), off:rappels<=0||kos===0, fn:rappelMenu},
+    {label:"⇄ Équipe", sub:team.length+" / 3", fn:teamMenu},
+  ]);
+}
+function rappelMenu(){
+  setActions([
+    ...team.map((m,i)=>({
+      label:stage(m).name+" N."+m.lvl,
+      sub:m.hp<=0 ? "K.O. — réanimer (50% PV)" : "en forme",
+      off:m.hp>0,
+      fn:()=>useRappel(i),
+    })),
+    {label:"← Retour", fn:mainMenu},
+  ]);
+}
+async function useRappel(i){
+  if(busy || rappels<=0) return; busy = true;
+  setActions([]);
+  rappels--;
+  const m = team[i];
+  m.hp = Math.round(m.maxhp*0.5);
+  sfx.heal();
+  refreshBars();
+  await say(stage(m).name+" est réanimé ! ("+m.hp+" PV)", 600);
+  await enemyTurn();
+}
+function moveMenu(){
+  const p = player();
+  setActions([
+    ...p.moves.map((_,i)=>{
+      const m = moveOf(p,i);
+      return {label:m.n, main:i===0, sub:m.t+" · puiss. "+m.p, fn:()=>playerAttack(i)};
+    }),
+    {label:"← Retour", fn:mainMenu},
+  ]);
+}
+function teamMenu(){
+  setActions([
+    ...team.map((m,i)=>({
+      label:stage(m).name+(m.alpha?" α":"")+" N."+m.lvl,
+      sub:m.hp<=0 ? "K.O. — utilise un Rappel" : (m.hp+"/"+m.maxhp+" PV"+(i===active?" · actif":"")),
+      off:i===active || m.hp<=0,
+      fn:()=>switchTo(i),
+    })),
+    {label:"← Retour", fn:mainMenu},
+  ]);
+}
+
+</script>
+<script>
+/* =================== LANCER DE CAPSULE =================== */
+function throwCapsule(){
+  return new Promise(res=>{
+    const cap = $("#capsule");
+    const from = arenaPos($("#f-player")), to = arenaPos($("#f-enemy"));
+    from.y -= 30;
+    cap.style.display = "block";
+    sfx.throw();
+    const t0 = performance.now(), DUR = 680;
+    const cx = (from.x+to.x)/2, cy = Math.min(from.y, to.y) - 86; // sommet de l'arc
+    function step(now){
+      let t = Math.min(1, (now-t0)/DUR);
+      const e = t; // linéaire le long de la courbe (l'arc fait le travail)
+      const x = (1-e)*(1-e)*from.x + 2*(1-e)*e*cx + e*e*to.x;
+      const y = (1-e)*(1-e)*from.y + 2*(1-e)*e*cy + e*e*to.y;
+      cap.style.left = (x-15)+"px";
+      cap.style.top = (y-15)+"px";
+      cap.firstElementChild.style.transform = "rotate("+(t*720)+"deg)";
+      if(t<1) requestAnimationFrame(step);
+      else { cap.firstElementChild.style.transform = "none"; res(); }
+    }
+    requestAnimationFrame(step);
+  });
+}
+async function capsuleDrop(){
+  const cap = $("#capsule");
+  const x = parseFloat(cap.style.left), y = parseFloat(cap.style.top);
+  // petite chute + rebond
+  for(const [dy,d] of [[26,140],[18,110],[26,120]]){
+    cap.style.transition = "top "+d+"ms ease-in";
+    cap.style.top = (y+dy)+"px";
+    await sleep(d+20);
+  }
+  cap.style.transition = "";
+  beep(160,.06,"square",.05);
+}
+
+/* =================== ÉTATS EN COMBAT =================== */
+async function maybeStatus(target, moveType, sel, byPlayer){
+  if(target.hp<=0 || target.status) return;
+  const k = TYPE_TO_STATUS[moveType];
+  if(!k || Math.random() >= STATUS_CHANCE) return;
+  target.status = {k};
+  sfx.wob();
+  burst(sel, moveType, 6);
+  refreshBars();
+  await say(stage(target).name + STATUS[k].onset, 850);
+  if(byPlayer){ stats.statusInflicted++; checkAch(); }
+}
+async function canAct(m){
+  if(!m.status) return true;
+  if(m.status.k === "freeze"){
+    if(Math.random() < 0.4){ m.status = null; refreshBars(); await say(stage(m).name+" dégèle !", 600); return true; }
+    await say(stage(m).name+" est gelé et ne peut pas bouger !", 750);
+    return false;
+  }
+  if(m.status.k === "para" && Math.random() < 0.25){
+    await say(stage(m).name+" est paralysé ! Impossible d'attaquer !", 750);
+    return false;
+  }
+  return true;
+}
+async function tickStatus(m, sel){
+  if(!m.status) return;
+  const st = STATUS[m.status.k];
+  if(!st.dot) return;
+  const d = Math.max(1, Math.ceil(m.maxhp*st.dot));
+  m.hp -= d;
+  sfx.hit();
+  floatText(sel, "-"+d, st.c);
+  anim(sel, "hit", 400);
+  refreshBars();
+  await say(stage(m).name+" souffre de son état ("+st.tag.toLowerCase()+") !", 550);
+}
+
+/* =================== COMBAT =================== */
+function effMult(att, def){ return (EFF[att] && EFF[att][def]) || 1; }
+function damage(attacker, move, defender){
+  const lvlF = 1 + (attacker.lvl-1)*0.11;
+  const eff = effMult(move.t, defender.line.type);
+  const base = attacker.atk * move.p / 58 * lvlF * eff * (0.85+Math.random()*0.3);
+  return {dmg:Math.max(1, Math.round(base)), eff};
+}
+
+async function playerAttack(i){
+  if(busy) return; busy = true;
+  setActions([]);
+  const p = player(), m = moveOf(p,i);
+  if(!(await canAct(p))){
+    await tickStatus(p, "#f-player");
+    if(p.hp<=0){ await playerFaints(); return; }
+    await enemyTurn(); return;
+  }
+  await say(stage(p).name+" utilise "+m.n+" !", 250);
+  sfx.atk();
+  await anim("#f-player","lunge-r",450);
+  let {dmg, eff} = damage(p, m, enemy);
+  if(buffs.force>0) dmg = Math.round(dmg*1.25);
+  enemy.hp -= dmg;
+  stats.dmgDealt += dmg;
+  sfx.hit();
+  burst("#f-enemy", m.t);
+  floatText("#f-enemy", "-"+dmg, TYPE_COLORS[m.t]);
+  anim("#f-enemy","hit",500);
+  refreshBars();
+  if(eff>1) await say("C'est super efficace !", 600);
+  if(eff<1) await say("Ce n'est pas très efficace…", 600);
+  await sleep(350);
+  await maybeStatus(enemy, m.t, "#f-enemy", true);
+  if(enemy.hp<=0){ await enemyFaints(); return; }
+  await tickStatus(p, "#f-player");
+  if(p.hp<=0){ await playerFaints(); return; }
+  await enemyTurn();
+}
+
+async function enemyTurn(){
+  const p = player();
+  if(!(await canAct(enemy))){
+    await tickStatus(enemy, "#f-enemy");
+    if(enemy.hp<=0){ await enemyFaints(); return; }
+    busy = false;
+    await say("Que doit faire "+stage(p).name+" ?", 0);
+    mainMenu();
+    return;
+  }
+  const opts = enemy.moves.map((_,i)=>moveOf(enemy,i));
+  opts.sort((a,b)=> effMult(b.t,p.line.type)*b.p - effMult(a.t,p.line.type)*a.p);
+  const m = (Math.random()<0.7) ? opts[0] : opts[Math.floor(Math.random()*opts.length)];
+  await say(stage(enemy).name+" sauvage utilise "+m.n+" !", 250);
+  sfx.atk();
+  await anim("#f-enemy","lunge-l",450);
+  let {dmg, eff} = damage(enemy, m, p);
+  if(buffs.garde>0) dmg = Math.max(1, Math.round(dmg*0.75));
+  p.hp -= dmg;
+  stats.dmgTaken += dmg;
+  sfx.hit();
+  burst("#f-player", m.t);
+  floatText("#f-player", "-"+dmg, TYPE_COLORS[m.t]);
+  anim("#f-player","hit",500);
+  refreshBars();
+  if(eff>1) await say("C'est super efficace !", 500);
+  if(eff<1) await say("Ce n'est pas très efficace…", 500);
+  if(p.hp<=0){ await playerFaints(); return; }
+  await maybeStatus(p, m.t, "#f-player", false);
+  await tickStatus(enemy, "#f-enemy");
+  if(enemy.hp<=0){ await enemyFaints(); return; }
+  busy = false;
+  await say("Que doit faire "+stage(p).name+" ?", 0);
+  mainMenu();
+}
+
+/* =================== ÉVOLUTION =================== */
+async function checkEvolution(p){
+  while(p.si < 2 && p.lvl >= EVO_AT[p.si]){
+    const oldName = stage(p).name;
+    await say("Quoi ?! "+oldName+" est entouré d'une lumière étrange…", 700);
+    sfx.evo();
+    const evoAnim = anim("#f-player","evolving",2200);
+    await sleep(900); // bascule du sprite au cœur du flash
+    p.si++;
+    const st = stage(p);
+    const newMax = st.hp + (p.lvl-1)*4;
+    p.hp = Math.min(newMax, p.hp + (newMax - p.maxhp));
+    p.maxhp = newMax;
+    p.atk = st.atk + Math.floor((p.lvl-1)*1.4);
+    drawSprite($("#cv-player"), st.id);
+    await evoAnim;
+    const c = arenaPos($("#f-player"));
+    sparkles(c.x, c.y, 14);
+    burst("#f-player", p.line.type, 12);
+    refreshBars();
+    stats.evolutions++;
+    if(p.si === 2) stats.stage3 = 1;
+    checkAch();
+    await say(oldName+" évolue en "+st.name+" !", 1100);
+    await questProgress("evolve");
+  }
+}
+
+async function enemyFaints(){
+  sfx.faint();
+  await anim("#f-enemy","faint",800);
+  $("#f-enemy").style.opacity = 0;
+  streak++;
+  capsules = Math.min(6, capsules + 1);
+  if(streak % 2 === 0) potions = Math.min(5, potions + 1);
+  $("#f-enemy").classList.remove("bosshalo");
+  const p = player();
+  const wasBoss = !!enemy.boss;
+  stats.wins++;
+  if(wasBoss) stats.alphaWins++;
+  if(p.hp / p.maxhp <= 0.10) stats.survivor = 1;
+  const gain = Math.round((enemy.lvl*20 + 14) * (buffs.encens>0 ? 1.5 : 1) * (wasBoss ? 1.6 : 1));
+  if(wasBoss){
+    capsules = Math.min(6, capsules + 2);
+    await say("INCROYABLE ! Le "+stage(enemy).name+" ALPHA est vaincu ! +"+gain+" XP · +3 capsules !", 1100);
+  }else{
+    await say(stage(enemy).name+" est K.O. ! +"+gain+" XP"+(buffs.encens>0?" (encens ✶)":"")+" · +1 capsule", 700);
+  }
+  if(streak > stats.maxStreak) stats.maxStreak = streak;
+  checkAch();
+  await questProgress("beat");
+  await questProgress("beatType", enemy.line.type);
+  p.xp += gain;
+  for(const m of team){ if(m!==p && m.hp>0) m.xp += Math.round(gain*0.5); }
+  refreshBars();
+  while(p.xp >= xpNeed(p)){
+    p.xp -= xpNeed(p);
+    p.lvl++;
+    p.maxhp += 4; p.atk += 1;
+    p.hp = Math.min(p.maxhp, p.hp + Math.round(p.maxhp*0.35));
+    sfx.lvl();
+    burst("#f-player","Normal",14);
+    refreshBars();
+    await say(stage(p).name+" passe au niveau "+p.lvl+" !", 800);
+    let nm;
+    while((nm = learnNew(p))){
+      sfx.lvl();
+      const c = arenaPos($("#f-player")); sparkles(c.x, c.y, 8);
+      await say(stage(p).name+" apprend "+nm+" !", 900);
+    }
+    await checkEvolution(p);
+  }
+  for(const m of team){
+    if(m===p || m.hp<=0) continue;
+    let ups = 0;
+    while(m.xp >= xpNeed(m)){
+      m.xp -= xpNeed(m); m.lvl++; m.maxhp += 4; m.atk += 1;
+      m.hp = Math.min(m.maxhp, m.hp + Math.round(m.maxhp*0.35));
+      ups++;
+      while(m.si < 2 && m.lvl >= EVO_AT[m.si]){
+        const oldN = stage(m).name; m.si++;
+        const st = stage(m);
+        const newMax = st.hp + (m.lvl-1)*4;
+        m.hp = Math.min(newMax, m.hp + (newMax - m.maxhp));
+        m.maxhp = newMax; m.atk = st.atk + Math.floor((m.lvl-1)*1.4);
+        sfx.evo();
+        stats.evolutions++;
+        if(m.si === 2) stats.stage3 = 1;
+        checkAch();
+        await say("Dans l'équipe, "+oldN+" évolue en "+st.name+" !", 900);
+        await questProgress("evolve");
+      }
+    }
+    if(ups){
+      await say(stage(m).name+" (en soutien) passe au niveau "+m.lvl+" !", 600);
+      let nm2;
+      while((nm2 = learnNew(m))) await say(stage(m).name+" apprend "+nm2+" !", 700);
+    }
+  }
+  tickBuffs();
+  if(wasBoss){
+    await giveDrop(rollDrop() || "potion");
+    await giveDrop(rollDrop() || "rappel");
+  }else{
+    const drop = rollDrop();
+    if(drop) await giveDrop(drop);
+  }
+  await sleep(300);
+  afterVictory();
+}
+function afterVictory(){
+  if(streak > 0 && streak % CAMP_EVERY === 0) enterCamp();
+  else nextEnemy();
+}
+
+async function playerFaints(){
+  sfx.faint();
+  await anim("#f-player","faint",800);
+  $("#f-player").style.opacity = 0;
+  player().status = null;
+  await say(stage(player()).name+" est K.O. !", 700);
+  const aliveIdx = team.map((m,i)=>i).filter(i=>team[i].hp>0);
+  if(aliveIdx.length === 0){ gameOver(); return; }
+  if(aliveIdx.length === 1){ await sendIn(aliveIdx[0]); return; }
+  await say("Qui envoyer au combat ?", 0);
+  busy = false;
+  setActions(aliveIdx.map(i=>({
+    label:stage(team[i]).name+" N."+team[i].lvl,
+    sub:team[i].hp+"/"+team[i].maxhp+" PV · "+team[i].line.type,
+    fn:()=>sendIn(i),
+  })));
+}
+async function sendIn(i){
+  busy = true;
+  setActions([]);
+  active = i;
+  spawnPlayer();
+  await say("À toi, "+stage(player()).name+" !", 500);
+  busy = false;
+  mainMenu();
+}
+
+async function switchTo(i){
+  if(busy) return; busy = true;
+  setActions([]);
+  active = i;
+  spawnPlayer();
+  await say("À toi, "+stage(player()).name+" !", 400);
+  await enemyTurn();
+}
+
+async function usePotion(){
+  if(busy || potions<=0) return; busy = true;
+  setActions([]);
+  potions--;
+  const p = player();
+  const heal = Math.round(p.maxhp*0.6);
+  p.hp = Math.min(p.maxhp, p.hp+heal);
+  sfx.heal();
+  burst("#f-player","Plante",12);
+  floatText("#f-player","+"+heal,"#58a838");
+  refreshBars();
+  await say(stage(p).name+" récupère "+heal+" PV !", 500);
+  await enemyTurn();
+}
+
+/* =================== CAPTURE =================== */
+async function tryCapture(){
+  if(busy || capsules<=0) return; busy = true;
+  setActions([]);
+  capsules--;
+  stats.capsThrown++;
+  await say("Tu lances une capsule !", 150);
+  await throwCapsule();                       // arc + rotation
+  sfx.hit();
+  await anim("#f-enemy","sucked",550);        // le monstre est aspiré
+  $("#f-enemy").style.opacity = 0;
+  await capsuleDrop();                        // la capsule tombe et rebondit
+  // secousses (plus le monstre est en forme, plus il y en a de tendues)
+  let chance = Math.min(0.95, 0.22 + 0.68*(1 - enemy.hp/enemy.maxhp) + (buffs.charme>0 ? 0.2 : 0));
+  if(enemy.boss) chance *= 0.45;
+  const wobbles = 3;
+  let escaped = false;
+  for(let i=0;i<wobbles;i++){
+    await sleep(300);
+    sfx.wob();
+    await anim("#capsule","wobble",450);
+    if(i < wobbles-1 && Math.random() > Math.pow(chance, 1/wobbles)){
+      escaped = true; break;
+    }
+  }
+  if(!escaped && Math.random() > Math.pow(chance, 1/wobbles)) escaped = true;
+  const cap = $("#capsule");
+  if(!escaped){
+    sfx.catch();
+    await anim("#capsule","locked",500);
+    const cpos = {x:parseFloat(cap.style.left)+15, y:parseFloat(cap.style.top)+15};
+    sparkles(cpos.x, cpos.y, 10);
+    enemy.hp = Math.max(1, Math.round(enemy.maxhp*0.5));
+    streak++;
+    $("#f-enemy").classList.remove("bosshalo");
+    const bossTag = enemy.boss ? " ALPHA" : "";
+    if(enemy.boss){ enemy.alpha = true; delete enemy.boss; stats.alphaCaught++; }
+    enemy.status = null;
+    stats.captures++;
+    stats.caughtLines[enemy.line.type] = 1;
+    checkAch();
+    if(team.length < 3){
+      team.push(enemy);
+      await say("Gotcha ! "+stage(enemy).name+bossTag+" rejoint l'équipe !", 1000);
+    }else{
+      box.push(enemy);
+      await say("Gotcha ! "+stage(enemy).name+bossTag+" est envoyé dans la Boîte à créatures.", 1000);
+    }
+    await questProgress("capture");
+    cap.style.display = "none";
+    tickBuffs();
+    afterVictory();
+  }else{
+    sfx.fail();
+    await anim("#capsule","burst",400);
+    cap.style.display = "none";
+    $("#f-enemy").style.opacity = 1;
+    await anim("#f-enemy","appear",500);
+    await say("Mince ! "+stage(enemy).name+" s'est libéré !", 700);
+    await enemyTurn();
+  }
+}
+
+/* =================== APPARITIONS =================== */
+function spawnPlayer(){
+  const p = player();
+  stats.seen[stage(p).id] = 1;
+  drawSprite($("#cv-player"), stage(p).id);
+  setHolderStyle("#f-player .holder", p.line.ghost);
+  $("#f-player").style.opacity = 1;
+  anim("#f-player","appear",500);
+  refreshBars();
+}
+async function nextEnemy(){
+  const pool = LINES.filter(l => l !== player().line);
+  const line = pool[Math.floor(Math.random()*pool.length)];
+  if(bossPending){
+    bossPending = false;
+    const lvl = player().lvl + 3;
+    enemy = makeMon(line, 2, lvl);
+    enemy.maxhp = Math.round(enemy.maxhp*1.6); enemy.hp = enemy.maxhp;
+    enemy.atk = Math.round(enemy.atk*1.25);
+    enemy.boss = true;
+    stats.seen[stage(enemy).id] = 1;
+    drawSprite($("#cv-enemy"), stage(enemy).id, true);
+    $("#cv-enemy").style.width = $("#cv-enemy").style.height = "126px";
+    setHolderStyle("#f-enemy .holder", line.ghost);
+    $("#f-enemy").style.opacity = 1;
+    sfx.boss();
+    $("#f-enemy").classList.add("bosshalo");
+    refreshBars();
+    await say("⚠ GRONDEMENT… Un "+stage(enemy).name+" ALPHA surgit !! (N."+lvl+")", 1100);
+    busy = false;
+    mainMenu();
+    return;
+  }
+  $("#cv-enemy").style.width = $("#cv-enemy").style.height = "104px";
+  const lvl = Math.max(2, Math.min(player().lvl + 2, 2 + Math.floor(streak*0.8) + Math.floor(Math.random()*2)));
+  const si = stageForLvl(lvl);
+  enemy = makeMon(line, si, lvl);
+  stats.seen[stage(enemy).id] = 1;
+  drawSprite($("#cv-enemy"), stage(enemy).id, true);
+  setHolderStyle("#f-enemy .holder", line.ghost);
+  $("#f-enemy").style.opacity = 1;
+  await anim("#f-enemy","appear",500);
+  refreshBars();
+  await say("Un "+stage(enemy).name+" sauvage apparaît ! (N."+lvl+")", 600);
+  busy = false;
+  mainMenu();
+}
+
+</script>
+<script>
+/* =================== PNJ & QUÊTES =================== */
+const NPCS = [
+ {id:"npc_hiker", name:"Marcel le Randonneur", lines:[
+  "J'ai croisé un Rocatitan une fois. J'ai encore les semelles qui tremblent.",
+  "Le secret des Hautes Herbes ? De bonnes chaussettes, gamin·e.",
+  "Un jour j'ai voulu caresser un Bavou. Trois lessives. TROIS.",
+  "Les Spectrou n'existent pas. C'est mon reflet qui me suit, c'est tout. Hein ?",
+ ]},
+ {id:"npc_mamie", name:"Mamie Hortense", lines:[
+  "De mon temps, les capsules étaient en bois. Et on était contents.",
+  "Mon défunt Polairon ronflait si fort qu'il faisait des avalanches.",
+  "Tu as bonne mine. Tes créatures mangent assez ? Tiens, reste pas là.",
+  "Le petit Drakindo du voisin a encore brûlé ma haie. Quelle époque.",
+ ]},
+ {id:"npc_kid", name:"P'tite Lou", lines:[
+  "Mon papa dit qu'un Vasaroi vit dans les égouts. J'veux le voir !!",
+  "Tu savais que les Zappix font griller les chamallows ? Enfin… presque.",
+  "Un jour j'aurai un Drakolosse. Et j'irai à l'école EN VOLANT.",
+  "Pchhh… t'as vu un Spectroi toi ? Il paraît que sa couronne flotte !",
+ ]},
+];
+const QUEST_DEFS = [
+ {type:"beat", need:3, mk:()=>({text:"Mets K.O. 3 créatures sauvages", t:null}), reward:{caps:2}},
+ {type:"beatType", need:2, mk:()=>{const t=Object.keys(EFF).filter(x=>x!=="Normal")[Math.floor(Math.random()*9)]; return {text:"Mets K.O. 2 créatures de type "+t, t};}, reward:{buff:"force"}},
+ {type:"capture", need:1, mk:()=>({text:"Capture 1 créature", t:null}), reward:{potion:1, rappel:1}},
+ {type:"evolve", need:1, mk:()=>({text:"Fais évoluer 1 créature", t:null}), reward:{buff:"encens", caps:1}},
+];
+let quest = null;
+async function questProgress(type, t){
+  if(!quest || quest.done || quest.type !== type) return;
+  if(quest.type==="beatType" && quest.t !== t) return;
+  quest.got++;
+  if(quest.got >= quest.need){
+    quest.done = true;
+    sfx.lvl();
+    await say("Quête accomplie ! Retourne voir "+NPCS[quest.npcIdx].name+" au campement.", 1100);
+  }else{
+    await say("(Quête : "+quest.got+"/"+quest.need+")", 450);
+  }
+}
+function grantReward(r){
+  const got = [];
+  if(r.caps){ capsules = Math.min(6, capsules+r.caps); got.push("+"+r.caps+" capsule"+(r.caps>1?"s":"")); }
+  if(r.potion){ potions = Math.min(5, potions+r.potion); got.push("+"+r.potion+" Potion"); }
+  if(r.rappel){ rappels = Math.min(3, rappels+r.rappel); got.push("+"+r.rappel+" Rappel"); }
+  if(r.buff){ buffs[r.buff] = Math.min(6, buffs[r.buff]+3); got.push(ITEMS[r.buff].label+" (3 combats)"); }
+  return got.join(" · ");
+}
+function npcBox(npcIdx, text, buttons){
+  const npc = NPCS[npcIdx];
+  const b = document.createElement("div");
+  b.className = "npcbox";
+  const slot = document.createElement("div");
+  slot.appendChild(makeSpriteCanvas(npc.id, 46));
+  b.appendChild(slot);
+  const tx = document.createElement("div");
+  tx.className = "ntxt";
+  tx.innerHTML = '<div class="nname">'+npc.name+'</div><div class="nsay">« '+text+' »</div>';
+  const btns = document.createElement("div");
+  btns.className = "nbtns";
+  (buttons||[]).forEach(bt=>{
+    const btn = document.createElement("button");
+    btn.className = "mini-btn"; btn.textContent = bt.label;
+    btn.onclick = ()=>{ sfx.click(); bt.fn(); };
+    btns.appendChild(btn);
+  });
+  tx.appendChild(btns);
+  b.appendChild(tx);
+  return b;
+}
+function renderQuestLine(){
+  const qz = $("#camp-quest");
+  qz.innerHTML = "";
+  if(quest && !quest.done){
+    const d = document.createElement("div");
+    d.className = "questline";
+    d.innerHTML = "◈ <b>Quête en cours</b> — "+quest.text+" <b>("+quest.got+"/"+quest.need+")</b> pour "+NPCS[quest.npcIdx].name;
+    qz.appendChild(d);
+  }
+}
+function maybeNpc(){
+  const zone = $("#camp-npc");
+  zone.innerHTML = "";
+  // quête terminée -> le PNJ revient remettre la récompense
+  if(quest && quest.done){
+    const q = quest;
+    zone.appendChild(npcBox(q.npcIdx, "Tu as réussi ! Comme promis, voilà pour toi.", [
+      {label:"✦ Récompense", fn:()=>{
+        const got = grantReward(q.rewardObj);
+        stats.quests++; checkAch();
+        quest = null;
+        campMsg("Récompense reçue : "+got);
+        sfx.catch();
+        $("#camp-npc").innerHTML = "";
+        renderQuestLine(); renderCamp();
+      }},
+    ]));
+    return;
+  }
+  if(Math.random() > 0.65) return; // parfois, personne au camp
+  const npcIdx = Math.floor(Math.random()*NPCS.length);
+  const npc = NPCS[npcIdx];
+  const offerQuest = !quest && Math.random() < 0.55;
+  if(offerQuest){
+    const def = QUEST_DEFS[Math.floor(Math.random()*QUEST_DEFS.length)];
+    const made = def.mk();
+    zone.appendChild(npcBox(npcIdx, "Hé, dresseur·euse ! Un service à te demander : "+made.text.toLowerCase()+", et je te revaudrai ça.", [
+      {label:"✔ Accepter", fn:()=>{
+        quest = {npcIdx, type:def.type, t:made.t, need:def.need, got:0, done:false, text:made.text, rewardObj:def.reward};
+        campMsg("Quête acceptée !");
+        $("#camp-npc").innerHTML = "";
+        renderQuestLine();
+      }},
+      {label:"✕ Plus tard", fn:()=>{ $("#camp-npc").innerHTML = ""; }},
+    ]));
+  }else{
+    const line = npc.lines[Math.floor(Math.random()*npc.lines.length)];
+    zone.appendChild(npcBox(npcIdx, line, [
+      {label:"…d'accord ?", fn:()=>{ $("#camp-npc").innerHTML = ""; }},
+    ]));
+  }
+}
+
+/* =================== SAUVEGARDE PAR CODE =================== */
+function saveCode(){
+  const ser = m=>({l:LINES.indexOf(m.line), si:m.si, lvl:m.lvl, hp:m.hp, xp:m.xp, a:m.alpha?1:0, mh:m.maxhp, at:m.atk, st:m.status?m.status.k:0});
+  const d = {v:1, team:team.map(ser), box:box.map(ser), active, streak, capsules, potions, rappels,
+    buffs, camps, bossPending,
+    quest: quest ? {n:quest.npcIdx, type:quest.type, t:quest.t, need:quest.need, got:quest.got, done:quest.done, text:quest.text, rw:quest.rewardObj} : null,
+    stats: Object.assign({}, stats, {playMs: totalPlayMs()}), ach: unlocked};
+  return btoa(unescape(encodeURIComponent(JSON.stringify(d))));
+}
+function loadCode(code){
+  try{
+    const d = JSON.parse(decodeURIComponent(escape(atob(code.trim()))));
+    if(!d.team || !d.team.length) return false;
+    const de = s=>{
+      const m = makeMon(LINES[s.l], s.si, s.lvl);
+      if(s.mh) m.maxhp = s.mh;
+      if(s.at) m.atk = s.at;
+      if(s.a) m.alpha = true;
+      if(s.st) m.status = {k:s.st};
+      m.hp = Math.max(0, Math.min(m.maxhp, s.hp)); m.xp = s.xp||0;
+      return m;
+    };
+    team = d.team.map(de); box = (d.box||[]).map(de);
+    active = Math.min(d.active||0, team.length-1);
+    streak = d.streak||0; capsules = d.capsules??4; potions = d.potions??3; rappels = d.rappels??1;
+    buffs = Object.assign({force:0,garde:0,charme:0,encens:0}, d.buffs||{});
+    camps = d.camps||0; bossPending = !!d.bossPending;
+    quest = d.quest ? {npcIdx:d.quest.n, type:d.quest.type, t:d.quest.t, need:d.quest.need, got:d.quest.got, done:d.quest.done, text:d.quest.text, rewardObj:d.quest.rw} : null;
+    if(d.stats) stats = Object.assign(freshStats(), d.stats);
+    if(d.ach) unlocked = d.ach;
+    playStart = Date.now();
+    return true;
+  }catch(e){ return false; }
+}
+
+/* =================== CAMPEMENT =================== */
+function campMsg(t){ $("#camp-msg").textContent = t; }
+function enterCamp(){
+  busy = true;
+  camps++;
+  if(camps % 3 === 0) bossPending = true;
+  [...team, ...box].forEach(m=>{ m.hp = m.maxhp; m.status = null; });
+  rappels = Math.min(3, rappels + 1);
+  $("#camp-note").innerHTML = "Toute l'équipe est <b>soignée et réanimée</b> ! Tu reçois <b>+1 Rappel</b>.<br>Les Potions, elles, se trouvent sur les adversaires vaincus…" +
+    (bossPending ? "<br><b style='color:#8a2a20'>⚠ Rumeur : une créature ALPHA rôde sur la route. Prépare-toi !</b>" : "<br>Prochain campement dans "+CAMP_EVERY+" victoires.");
+  campMsg("");
+  $("#save-output").style.display = "none";
+  show("#v-camp");
+  maybeNpc();
+  renderQuestLine();
+  renderCamp();
+  sfx.heal();
+  campSnapshot = saveCode(); // point de reprise en cas de défaite
+}
+function resumeFromCode(){
+  busy = true;
+  $("#camp-note").innerHTML = "<b>Partie chargée !</b> Organise ton équipe, puis reprends la route." +
+    (bossPending ? "<br><b style='color:#8a2a20'>⚠ Une créature ALPHA t'attend dehors…</b>" : "");
+  campMsg("");
+  $("#camp-npc").innerHTML = "";
+  $("#save-output").style.display = "none";
+  show("#v-camp");
+  renderQuestLine();
+  renderCamp();
+  refreshBars();
+}
+function campRow(m, where, idx){
+  const row = document.createElement("div");
+  row.className = "crow" + (m.hp<=0 ? " ko" : "");
+  const slot = document.createElement("div");
+  slot.appendChild(makeSpriteCanvas(stage(m).id, 38));
+  row.appendChild(slot);
+  const info = document.createElement("div");
+  info.className = "cinfo";
+  const isLead = (where==="team" && idx===active);
+  info.innerHTML = '<div class="cname">'+(isLead?'<span class="lead">★</span> ':'')+stage(m).name+(m.alpha?' <span style="color:#8a2a20">α</span>':'')+
+    ' <span style="color:'+TYPE_COLORS[m.line.type]+'">·</span> N.'+m.lvl+'</div>'+
+    '<div class="chp">'+m.hp+'/'+m.maxhp+' PV · '+m.line.type+'</div>'+
+    '<div class="minihp"><i style="width:'+(m.hp/m.maxhp*100)+'%"></i></div>';
+  row.appendChild(info);
+  const btns = document.createElement("div");
+  btns.className = "cbtns";
+  if(where==="team"){
+    const b1 = document.createElement("button");
+    b1.className = "mini-btn"; b1.textContent = "★ 1er";
+    b1.disabled = isLead;
+    b1.onclick = ()=>{ sfx.click();
+      const [mv] = team.splice(idx,1); team.unshift(mv); active = 0;
+      campMsg(stage(mv).name+" ouvrira le prochain combat.");
+      renderCamp(); };
+    btns.appendChild(b1);
+    const b2 = document.createElement("button");
+    b2.className = "mini-btn"; b2.textContent = "▼ Boîte";
+    b2.disabled = team.length<=1;
+    b2.onclick = ()=>{ sfx.click();
+      const [mv] = team.splice(idx,1); box.push(mv); active = 0;
+      campMsg(stage(mv).name+" se repose dans la boîte.");
+      renderCamp(); };
+    btns.appendChild(b2);
+  }else{
+    const b1 = document.createElement("button");
+    b1.className = "mini-btn"; b1.textContent = "▲ Équipe";
+    b1.disabled = team.length>=3;
+    b1.onclick = ()=>{ sfx.click();
+      const [mv] = box.splice(idx,1); team.push(mv); active = 0;
+      campMsg(stage(mv).name+" rejoint l'équipe !");
+      renderCamp(); };
+    btns.appendChild(b1);
+    const b2 = document.createElement("button");
+    b2.className = "mini-btn warn"; b2.textContent = "✕ Relâcher";
+    b2.onclick = ()=>{ sfx.click();
+      const [mv] = box.splice(idx,1);
+      capsules = Math.min(6, capsules + 1);
+      campMsg(stage(mv).name+" repart dans les Hautes Herbes… +1 capsule.");
+      renderCamp(); };
+    btns.appendChild(b2);
+  }
+  row.appendChild(btns);
+  return row;
+}
+function renderCamp(){
+  const tb = $("#camp-team"), bb = $("#camp-box");
+  tb.innerHTML = ""; bb.innerHTML = "";
+  team.forEach((m,i)=>tb.appendChild(campRow(m,"team",i)));
+  $("#box-count").textContent = box.length;
+  if(box.length===0){
+    const e = document.createElement("div");
+    e.className = "boxempty";
+    e.textContent = "Vide. Capture des créatures quand l'équipe est pleine : elles arrivent ici.";
+    bb.appendChild(e);
+  }else{
+    box.forEach((m,i)=>bb.appendChild(campRow(m,"box",i)));
+  }
+}
+async function leaveCamp(){
+  show("#v-battle");
+  spawnPlayer();
+  $("#f-enemy").style.opacity = 0;
+  setActions([]);
+  await say("En route ! L'aventure continue…", 500);
+  nextEnemy();
+}
+
+</script>
+<script>
+/* =================== STATS & SUCCÈS =================== */
+let stats = freshStats();
+let unlocked = {};
+let playStart = null, statsReturn = "#v-title", lastLine = null, campSnapshot = null;
+
+function freshStats(){
+  return {wins:0, captures:0, alphaWins:0, alphaCaught:0, evolutions:0, stage3:0, survivor:0,
+    maxStreak:0, drops:0, quests:0, dmgDealt:0, dmgTaken:0, capsThrown:0, statusInflicted:0,
+    seen:{}, caughtLines:{}, playMs:0};
+}
+function totalPlayMs(){ return stats.playMs + (playStart ? Date.now()-playStart : 0); }
+function fmtTime(ms){
+  const s = Math.floor(ms/1000), h = Math.floor(s/3600), m = Math.floor((s%3600)/60), x = s%60;
+  return (h ? h+"h " : "") + String(m).padStart(2,"0") + "min " + String(x).padStart(2,"0") + "s";
+}
+
+const ACH = [
+ {id:"first",  icon:"⚔", name:"Premier sang",        desc:"Gagner un combat",                 test:s=>s.wins>=1},
+ {id:"gotcha", icon:"◉", name:"Gotcha !",             desc:"Réussir une capture",              test:s=>s.captures>=1},
+ {id:"evo",    icon:"✦", name:"Métamorphose",         desc:"Faire évoluer une créature",        test:s=>s.evolutions>=1},
+ {id:"final",  icon:"★", name:"Forme finale",         desc:"Atteindre un stade 3",             test:s=>s.stage3>=1},
+ {id:"alphaw", icon:"Ω", name:"Tueur d'ALPHA",        desc:"Vaincre une créature ALPHA",        test:s=>s.alphaWins>=1},
+ {id:"alphac", icon:"α", name:"Dompteur d'ALPHA",     desc:"Capturer une créature ALPHA",       test:s=>s.alphaCaught>=1},
+ {id:"streak", icon:"♨", name:"Série chaude",         desc:"Atteindre une streak de 10",       test:s=>s.maxStreak>=10},
+ {id:"collec", icon:"❖", name:"Grand collectionneur", desc:"Capturer les 9 lignées",           test:s=>Object.keys(s.caughtLines).length>=9},
+ {id:"helper", icon:"✔", name:"Coup de main",         desc:"Terminer 3 quêtes de PNJ",         test:s=>s.quests>=3},
+ {id:"loot",   icon:"✚", name:"Fouineur",             desc:"Trouver 10 objets",                test:s=>s.drops>=10},
+ {id:"surv",   icon:"♥", name:"Survivant",            desc:"Gagner avec ≤ 10% de PV",          test:s=>s.survivor>=1},
+ {id:"toxic",  icon:"☠", name:"Toxicologue",          desc:"Infliger 5 états (brûlure, gel…)", test:s=>s.statusInflicted>=5},
+];
+function checkAch(){
+  for(const a of ACH){
+    if(!unlocked[a.id] && a.test(stats)){
+      unlocked[a.id] = 1;
+      toast("🏆 Succès débloqué : "+a.name);
+      sfx.lvl();
+    }
+  }
+}
+function toast(txt){
+  const t = document.createElement("div");
+  t.className = "toast"; t.textContent = txt;
+  document.querySelector(".console").appendChild(t);
+  setTimeout(()=>t.remove(), 2600);
+}
+
+/* ---- écran stats ---- */
+function openStats(from){
+  statsReturn = from;
+  renderStats();
+  show("#v-stats");
+}
+function renderStats(){
+  const rows = [
+    ["Temps de jeu", fmtTime(totalPlayMs())],
+    ["Combats gagnés", stats.wins],
+    ["Meilleure streak", stats.maxStreak],
+    ["Captures", stats.captures],
+    ["ALPHA vaincus / capturés", stats.alphaWins+" / "+stats.alphaCaught],
+    ["Évolutions", stats.evolutions],
+    ["Formes vues", Object.keys(stats.seen).length+" / 27"],
+    ["Lignées capturées", Object.keys(stats.caughtLines).length+" / 9"],
+    ["Objets trouvés", stats.drops],
+    ["Quêtes terminées", stats.quests],
+    ["États infligés", stats.statusInflicted],
+    ["Capsules lancées", stats.capsThrown],
+    ["Dégâts infligés / subis", stats.dmgDealt+" / "+stats.dmgTaken],
+  ];
+  $("#stats-rows").innerHTML = rows.map(([k,v])=>'<div class="statrow"><span>'+k+'</span><b>'+v+'</b></div>').join("");
+  const g = $("#ach-grid");
+  g.innerHTML = "";
+  const n = ACH.filter(a=>unlocked[a.id]).length;
+  $("#ach-count").textContent = n+" / "+ACH.length;
+  ACH.forEach(a=>{
+    const d = document.createElement("div");
+    d.className = "ach" + (unlocked[a.id] ? "" : " locked");
+    d.innerHTML = '<div class="an">'+a.icon+' '+a.name+'</div>'+a.desc;
+    g.appendChild(d);
+  });
+}
+
+</script>
+<script>
+/* =================== CONSTRUCTION DES ÉCRANS =================== */
+function buildTitle(){
+  const par = $("#parade");
+  par.innerHTML = "";
+  LINES.forEach(l=>{
+    const s = document.createElement("div");
+    s.className = "slot";
+    s.appendChild(makeSpriteCanvas(l.stages[0].id, 38));
+    par.appendChild(s);
+  });
+}
+function buildPick(){
+  const box = $("#pick-cards");
+  box.innerHTML = "";
+  LINES.filter(l=>l.starter).forEach(l=>{
+    const d = l.stages[0];
+    const c = document.createElement("div");
+    c.className = "card";
+    c.innerHTML = '<div class="nm">'+d.name+'</div>' +
+      '<span class="tpill" style="background:'+TYPE_COLORS[l.type]+'">'+l.type+'</span>';
+    const slot = document.createElement("div"); slot.className = "slot";
+    slot.appendChild(makeSpriteCanvas(d.id, 72));
+    c.insertBefore(slot, c.firstChild);
+    c.onmouseenter = ()=>{ $("#pick-desc").textContent = d.desc; };
+    c.onclick = ()=>{ sfx.lvl(); startGame(l); };
+    box.appendChild(c);
+  });
+}
+function buildDex(){
+  const box = $("#dex-lines");
+  box.innerHTML = "";
+  LINES.forEach((l,li)=>{
+    const wrap = document.createElement("div");
+    wrap.className = "dexline";
+    const h = document.createElement("h4");
+    h.innerHTML = 'Lignée n°'+(li+1)+' · <span style="color:'+TYPE_COLORS[l.type]+'">'+l.type+'</span>';
+    wrap.appendChild(h);
+    const grid = document.createElement("div");
+    grid.className = "linecards";
+    l.stages.forEach((st,si)=>{
+      const c = document.createElement("div");
+      c.className = "card";
+      c.innerHTML = '<div class="nm">'+st.name+'</div>' +
+        '<div class="meta">PV '+st.hp+' · ATQ '+st.atk+'</div>';
+      const slot = document.createElement("div"); slot.className = "slot";
+      if(l.ghost) slot.classList.add("float");
+      slot.appendChild(makeSpriteCanvas(st.id, 54));
+      c.insertBefore(slot, c.firstChild);
+      c.title = st.desc;
+      grid.appendChild(c);
+      if(si < 2){
+        const a = document.createElement("div");
+        a.className = "evoarrow";
+        a.innerHTML = '→<small>N.'+EVO_AT[si]+'</small>';
+        grid.appendChild(a);
+      }
+    });
+    wrap.appendChild(grid);
+    box.appendChild(wrap);
+  });
+}
+
+function startGame(line){
+  lastLine = line;
+  stats.playMs = totalPlayMs();
+  playStart = Date.now();
+  campSnapshot = null;
+  team = [makeMon(line, 0, 5)];
+  box = [];
+  active = 0; streak = 0; capsules = 4; potions = 3; rappels = 1; busy = true;
+  buffs = {force:0, garde:0, charme:0, encens:0};
+  camps = 0; bossPending = false; quest = null;
+  enemy = null;
+  show("#v-battle");
+  spawnPlayer();
+  $("#f-enemy").style.opacity = 0;
+  $("#capsule").style.display = "none";
+  setActions([]);
+  say("Bienvenue dans les Hautes Herbes, dresseur·euse !", 700).then(nextEnemy);
+}
+
+function gameOver(){
+  show("#v-over");
+  $("#btn-lastcamp").style.display = campSnapshot ? "" : "none";
+  $("#over-score").textContent = streak;
+  $("#over-msg").textContent = streak<=1 ? "victoire… courage !" :
+    streak<5 ? "victoires — pas mal !" :
+    streak<10 ? "victoires — beau parcours !" : "victoires — légendaire !";
+}
+
+/* =================== BOOT =================== */
+drawSprite($("#cv-capsule"), "capsule");
+buildTitle(); buildPick(); buildDex();
+$("#btn-start").onclick = ()=>{ sfx.click(); show("#v-pick"); };
+$("#btn-dex").onclick = ()=>{ sfx.click(); show("#v-dex"); };
+$("#btn-dex-back").onclick = ()=>{ sfx.click(); show("#v-title"); };
+$("#btn-retry").onclick = ()=>{ sfx.click(); show("#v-title"); };
+$("#btn-quick").onclick = ()=>{ sfx.click(); if(lastLine) startGame(lastLine); };
+$("#btn-lastcamp").onclick = ()=>{
+  sfx.click();
+  if(campSnapshot && loadCode(campSnapshot)){ sfx.heal(); resumeFromCode(); }
+};
+$("#btn-stats").onclick = ()=>{ sfx.click(); openStats("#v-title"); };
+$("#btn-camp-stats").onclick = ()=>{ sfx.click(); openStats("#v-camp"); };
+$("#btn-over-stats").onclick = ()=>{ sfx.click(); openStats("#v-over"); };
+$("#btn-stats-back").onclick = ()=>{ sfx.click(); show(statsReturn); };
+$("#btn-resume").onclick = ()=>{ sfx.click(); leaveCamp(); };
+$("#btn-save").onclick = ()=>{
+  sfx.click();
+  const ta = $("#save-output");
+  if(ta.style.display === "none"){
+    ta.value = saveCode();
+    ta.style.display = "block";
+    ta.focus(); ta.select();
+    campMsg("Copie ce code précieusement : il contient toute ta partie.");
+  }else{ ta.style.display = "none"; }
+};
+$("#btn-load").onclick = ()=>{ sfx.click(); $("#load-err").textContent=""; $("#load-input").value=""; show("#v-load"); };
+$("#btn-load-back").onclick = ()=>{ sfx.click(); show("#v-title"); };
+$("#btn-do-load").onclick = ()=>{
+  sfx.click();
+  if(loadCode($("#load-input").value)){ sfx.lvl(); resumeFromCode(); }
+  else{ sfx.fail(); $("#load-err").textContent = "Code invalide ou abîmé… vérifie le copier-coller."; }
+};
+$("#mute").onclick = ()=>{ muted = !muted; $("#mute").textContent = "SON : "+(muted?"OFF":"ON"); };
+show("#v-title");
+
+</script>
+</body>
+</html>

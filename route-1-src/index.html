@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ROUTE 1</title>
+<link rel="stylesheet" href="styles/console.css">
+<link rel="stylesheet" href="styles/screens.css">
+<link rel="stylesheet" href="styles/battle.css">
+</head>
+<body>
+<div class="console">
+  <div class="console-top">
+    <div class="brand">ROUTE 1<small>8 BIT</small></div>
+    <div class="power"><span class="led"></span>POWER</div>
+  </div>
+
+  <div class="bezel">
+    <div class="screen">
+
+      <!-- TITRE -->
+      <div class="view" id="v-title">
+        <div class="logo">ROUTE 1</div>
+        <div class="tagline">Attrape · Combats · Fais évoluer</div>
+        <div class="parade" id="parade"></div>
+        <button class="lcd-btn" id="btn-start">▶ Nouvelle aventure</button>
+        <button class="lcd-btn alt" id="btn-load">⌨ Continuer (code)</button>
+        <button class="lcd-btn alt" id="btn-stats">📊 Stats & Succès</button>
+        <button class="lcd-btn alt" id="btn-dex">Monstridex</button>
+        <div class="blink">Boss ALPHA · quêtes · code de sauvegarde au camp</div>
+      </div>
+
+      <!-- CHOIX DU STARTER -->
+      <div class="view" id="v-pick">
+        <div class="h-lcd">Choisis ton compagnon</div>
+        <div class="cards" id="pick-cards"></div>
+        <div class="dexdesc" id="pick-desc" style="text-align:center; margin-top:10px;">Chaque compagnon évolue 2 fois (N.9 puis N.15).</div>
+      </div>
+
+      <!-- STATS & SUCCÈS -->
+      <div class="view" id="v-stats">
+        <div class="h-lcd">📊 Stats &amp; Succès</div>
+        <div id="stats-rows"></div>
+        <div class="h2-lcd">Succès — <span id="ach-count">0 / 12</span></div>
+        <div class="achgrid" id="ach-grid"></div>
+        <div class="center-row"><button class="lcd-btn alt" id="btn-stats-back">Retour</button></div>
+      </div>
+
+      <!-- CHARGER UNE PARTIE -->
+      <div class="view" id="v-load">
+        <div class="h-lcd">⌨ Code de sauvegarde</div>
+        <div class="dexdesc">Colle ici le code obtenu au campement pour reprendre ton aventure.</div>
+        <textarea class="codearea" id="load-input" placeholder="Colle ton code ici…"></textarea>
+        <div class="loaderr" id="load-err"></div>
+        <div class="center-row">
+          <button class="lcd-btn" id="btn-do-load">Charger</button>
+          <button class="lcd-btn alt" id="btn-load-back">Retour</button>
+        </div>
+      </div>
+
+      <!-- DEX -->
+      <div class="view" id="v-dex">
+        <div class="h-lcd">Monstridex — 9 lignées</div>
+        <div id="dex-lines"></div>
+        <div class="center-row"><button class="lcd-btn alt" id="btn-dex-back">Retour</button></div>
+      </div>
+
+      <!-- COMBAT -->
+      <div class="view" id="v-battle">
+        <div class="arena" id="arena">
+          <span class="deco" style="top:96px; right:24px;">▒▒▒</span>
+          <span class="deco" style="bottom:8px; left:20px;">▒▒▒▒</span>
+          <div class="plate" id="plate-enemy">
+            <div class="row1"><span id="e-name">—</span><span class="stag" id="e-status"></span><span class="lvl" id="e-lvl">N.1</span></div>
+            <div class="hpbar"><div class="hpfill" id="e-hp"></div></div>
+          </div>
+          <div class="fighter" id="f-enemy"><div class="holder"><canvas class="sprite" id="cv-enemy" width="16" height="16" style="width:104px;height:104px;"></canvas></div></div>
+          <div class="fighter" id="f-player"><div class="holder"><canvas class="sprite" id="cv-player" width="16" height="16" style="width:128px;height:128px;"></canvas></div></div>
+          <div id="capsule"><canvas class="sprite" id="cv-capsule" width="12" height="12" style="width:30px;height:30px;"></canvas></div>
+          <div class="plate" id="plate-player">
+            <div class="row1"><span id="p-name">—</span><span class="stag" id="p-status"></span><span class="lvl" id="p-lvl">N.5</span></div>
+            <div class="hpbar"><div class="hpfill" id="p-hp"></div></div>
+            <div class="hptxt" id="p-hptxt">—</div>
+            <div class="xpbar"><div class="xpfill" id="p-xp"></div></div>
+            <div class="hptxt" id="buffs-ui" style="text-align:left; color:#a06a00;"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- CAMPEMENT -->
+      <div class="view" id="v-camp">
+        <div class="h-lcd">⛺ Campement</div>
+        <div class="campnote" id="camp-note">Toute l'équipe est soignée et réanimée !</div>
+        <div id="camp-npc"></div>
+        <div id="camp-quest"></div>
+        <div class="campmsg" id="camp-msg"></div>
+        <div class="h2-lcd">Équipe — 3 max · ★ = combat en premier</div>
+        <div id="camp-team"></div>
+        <div class="h2-lcd">Boîte à créatures — <span id="box-count">0</span> en réserve</div>
+        <div id="camp-box"></div>
+        <div class="center-row">
+          <button class="lcd-btn" id="btn-resume">▶ Reprendre la route</button>
+          <button class="lcd-btn alt" id="btn-save">💾 Code</button>
+          <button class="lcd-btn alt" id="btn-camp-stats">📊</button>
+        </div>
+        <textarea class="codearea" id="save-output" readonly style="display:none;"></textarea>
+      </div>
+
+      <!-- GAME OVER -->
+      <div class="view" id="v-over">
+        <div class="h-lcd" style="border:none;">Fin de l'aventure</div>
+        <div class="bigscore" id="over-score">0</div>
+        <div class="tagline" id="over-msg">victoires</div>
+        <button class="lcd-btn" id="btn-lastcamp">⛺ Reprendre au dernier camp</button>
+        <button class="lcd-btn alt" id="btn-quick">↺ Recommencer (même starter)</button>
+        <button class="lcd-btn alt" id="btn-over-stats">📊 Stats</button>
+        <button class="lcd-btn alt" id="btn-retry">Menu titre</button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- PANNEAU DE CONTRÔLE -->
+  <div class="panel" id="panel" style="display:none;">
+    <div class="msgbox" id="msg">…</div>
+    <div class="actions" id="actions"></div>
+  </div>
+
+  <div class="console-bottom">
+    <span>STREAK <b id="streak-ui" style="color:var(--accent2)">0</b> · CAMP DANS <b id="camp-ui" style="color:#7ad07a">3</b></span>
+    <button id="mute">SON : ON</button>
+    <div class="speaker"><i></i><i></i><i></i><i></i></div>
+  </div>
+</div>
+
+<script src="scripts/data.js"></script>
+<script src="scripts/audio.js"></script>
+<script src="scripts/engine.js"></script>
+<script src="scripts/battle.js"></script>
+<script src="scripts/camp.js"></script>
+<script src="scripts/stats.js"></script>
+<script src="scripts/main.js"></script>
+</body>
+</html>

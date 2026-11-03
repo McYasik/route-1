@@ -1,0 +1,101 @@
+/* ---------- COMBAT ---------- */
+#v-battle{padding:0;}
+.arena{
+  position:relative; height:218px; overflow:hidden;
+  background:
+    radial-gradient(ellipse 130px 30px at 76% 92px, rgba(44,51,36,.16), transparent 70%),
+    radial-gradient(ellipse 150px 34px at 26% 196px, rgba(44,51,36,.18), transparent 70%);
+}
+.arena .deco{position:absolute; font-size:10px; color:var(--ink2); opacity:.6; letter-spacing:1px;}
+.fighter{position:absolute; transition:opacity .3s;}
+#f-enemy{top:18px; right:34px;}
+#f-player{bottom:14px; left:38px;}
+.fighter .holder{animation:bob 1.4s ease-in-out infinite alternate;}
+#f-enemy .holder{animation-delay:.5s;}
+@keyframes bob{from{transform:translateY(0)}to{transform:translateY(-5px)}}
+.holder.float{animation:floaty 2.2s ease-in-out infinite alternate;}
+@keyframes floaty{from{transform:translateY(0)}to{transform:translateY(-10px)}}
+
+.fighter.lunge-r{animation:lungeR .45s ease;}
+@keyframes lungeR{30%{transform:translate(36px,-22px)}60%{transform:translate(46px,-28px)}100%{transform:none}}
+.fighter.lunge-l{animation:lungeL .45s ease;}
+@keyframes lungeL{30%{transform:translate(-36px,22px)}60%{transform:translate(-46px,28px)}100%{transform:none}}
+.fighter.hit{animation:hitshake .5s linear;}
+@keyframes hitshake{
+  0%,100%{transform:none; filter:none}
+  10%,50%{transform:translateX(-6px); filter:brightness(3) saturate(0)}
+  30%,70%{transform:translateX(6px); filter:brightness(1)}
+}
+.fighter.faint{animation:faint .8s ease forwards;}
+@keyframes faint{to{transform:translateY(70px); opacity:0}}
+.fighter.sucked{animation:sucked .55s ease-in forwards;}
+@keyframes sucked{40%{transform:scale(.6) rotate(15deg); filter:brightness(2.4)} to{transform:scale(0) rotate(160deg) translateY(-10px); opacity:0;}}
+.fighter.appear{animation:appear .5s cubic-bezier(.2,1.5,.4,1);}
+@keyframes appear{from{transform:scale(0); opacity:0}}
+.fighter.evolving{animation:evoflash 2.2s ease;}
+@keyframes evoflash{
+  0%{filter:none}
+  15%{filter:brightness(8) saturate(0)}
+  30%{filter:brightness(1.5)}
+  45%{filter:brightness(8) saturate(0); transform:scale(1.08)}
+  60%{filter:brightness(2)}
+  75%{filter:brightness(9) saturate(0); transform:scale(1.12)}
+  100%{filter:none; transform:none}
+}
+
+/* capsule lancée */
+#capsule{position:absolute; z-index:40; display:none; will-change:transform;}
+#capsule.wobble{animation:wob .45s ease-in-out;}
+@keyframes wob{0%,100%{transform:rotate(0)}25%{transform:rotate(-24deg)}70%{transform:rotate(24deg)}}
+#capsule.locked{animation:lockflash .5s ease;}
+@keyframes lockflash{30%{filter:brightness(3)}100%{filter:none}}
+#capsule.burst{animation:capburst .4s ease forwards;}
+@keyframes capburst{40%{transform:scale(1.4); filter:brightness(4)} to{transform:scale(0); opacity:0}}
+
+.plate{
+  position:absolute; z-index:20; background:rgba(255,255,255,.55);
+  border:2px solid var(--ink); border-radius:6px; padding:6px 9px; min-width:158px;
+  backdrop-filter:blur(1px);
+}
+#plate-enemy{top:12px; left:12px;}
+#plate-player{bottom:12px; right:12px;}
+.plate .row1{display:flex; justify-content:space-between; gap:8px; font-size:11px; font-weight:bold; letter-spacing:1px;}
+.plate .lvl{color:var(--ink2); font-weight:bold;}
+.hpbar{height:8px; border:1.5px solid var(--ink); border-radius:5px; margin-top:5px; overflow:hidden; background:rgba(44,51,36,.12);}
+.hpfill{height:100%; width:100%; background:var(--hp-ok); transition:width .55s ease, background .3s;}
+.hptxt{font-size:9px; text-align:right; margin-top:2px; color:var(--ink2); letter-spacing:1px;}
+.xpbar{height:4px; background:rgba(44,51,36,.12); border-radius:3px; margin-top:4px; overflow:hidden;}
+.xpfill{height:100%; background:#5a7ad8; transition:width .5s;}
+
+.particle{position:absolute; width:8px; height:8px; z-index:30; pointer-events:none; animation:part .6s ease-out forwards;}
+@keyframes part{from{opacity:1; transform:translate(0,0) scale(1)} to{opacity:0; transform:translate(var(--dx),var(--dy)) scale(.3)}}
+.spark{position:absolute; z-index:42; pointer-events:none; color:var(--accent2); font-weight:bold; font-size:12px; animation:part .8s ease-out forwards;}
+.zztxt{position:absolute; z-index:35; font-weight:bold; font-size:13px; pointer-events:none; animation:rise .8s ease-out forwards; letter-spacing:1px;}
+@keyframes rise{from{opacity:1; transform:translateY(0)} to{opacity:0; transform:translateY(-26px)}}
+
+/* panneau console */
+.panel{margin-top:14px;}
+.msgbox{
+  background:var(--lcd); color:var(--ink); border-radius:6px; min-height:54px;
+  padding:9px 12px; font-size:12.5px; line-height:1.45; font-weight:bold;
+  box-shadow:inset 0 2px 6px rgba(0,0,0,.25); border:3px solid var(--ink);
+}
+.actions{display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px; min-height:88px;}
+.act{
+  font-family:inherit; font-size:12px; font-weight:bold; letter-spacing:1px; text-transform:uppercase;
+  border:none; border-radius:8px; padding:11px 8px; cursor:pointer;
+  background:linear-gradient(180deg,#3a4370,#2c3358); color:var(--lcd);
+  box-shadow:0 4px 0 #151a30; transition:transform .06s;
+}
+.act:active{transform:translateY(3px); box-shadow:0 1px 0 #151a30;}
+.act:disabled{opacity:.35; cursor:default;}
+.act.main{background:linear-gradient(180deg,#ff8a72,var(--accent)); color:#3a1410; box-shadow:0 4px 0 #8a2a20;}
+.act.main:active{box-shadow:0 1px 0 #8a2a20;}
+.act small{display:block; font-size:9px; opacity:.75; margin-top:2px; text-transform:none; letter-spacing:0;}
+.console-bottom{display:flex; justify-content:space-between; align-items:center; margin-top:14px; font-size:9px; letter-spacing:2px; color:#7a83b8;}
+.speaker{display:flex; gap:4px;}
+.speaker i{width:4px; height:22px; background:#141830; border-radius:2px; display:block;}
+#mute{background:none; border:1px solid #3a4370; color:#7a83b8; border-radius:4px; font-family:inherit; font-size:9px; letter-spacing:2px; padding:4px 8px; cursor:pointer;}
+
+#v-over.on{display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; text-align:center;}
+.bigscore{font-size:30px; font-weight:bold; letter-spacing:4px;}

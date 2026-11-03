@@ -1,0 +1,265 @@
+/* =================== PNJ & QUÊTES =================== */
+const NPCS = [
+ {id:"npc_hiker", name:"Marcel le Randonneur", lines:[
+  "J'ai croisé un Rocatitan une fois. J'ai encore les semelles qui tremblent.",
+  "Le secret des Hautes Herbes ? De bonnes chaussettes, gamin·e.",
+  "Un jour j'ai voulu caresser un Bavou. Trois lessives. TROIS.",
+  "Les Spectrou n'existent pas. C'est mon reflet qui me suit, c'est tout. Hein ?",
+ ]},
+ {id:"npc_mamie", name:"Mamie Hortense", lines:[
+  "De mon temps, les capsules étaient en bois. Et on était contents.",
+  "Mon défunt Polairon ronflait si fort qu'il faisait des avalanches.",
+  "Tu as bonne mine. Tes créatures mangent assez ? Tiens, reste pas là.",
+  "Le petit Drakindo du voisin a encore brûlé ma haie. Quelle époque.",
+ ]},
+ {id:"npc_kid", name:"P'tite Lou", lines:[
+  "Mon papa dit qu'un Vasaroi vit dans les égouts. J'veux le voir !!",
+  "Tu savais que les Zappix font griller les chamallows ? Enfin… presque.",
+  "Un jour j'aurai un Drakolosse. Et j'irai à l'école EN VOLANT.",
+  "Pchhh… t'as vu un Spectroi toi ? Il paraît que sa couronne flotte !",
+ ]},
+];
+const QUEST_DEFS = [
+ {type:"beat", need:3, mk:()=>({text:"Mets K.O. 3 créatures sauvages", t:null}), reward:{caps:2}},
+ {type:"beatType", need:2, mk:()=>{const t=Object.keys(EFF).filter(x=>x!=="Normal")[Math.floor(Math.random()*9)]; return {text:"Mets K.O. 2 créatures de type "+t, t};}, reward:{buff:"force"}},
+ {type:"capture", need:1, mk:()=>({text:"Capture 1 créature", t:null}), reward:{potion:1, rappel:1}},
+ {type:"evolve", need:1, mk:()=>({text:"Fais évoluer 1 créature", t:null}), reward:{buff:"encens", caps:1}},
+];
+let quest = null;
+async function questProgress(type, t){
+  if(!quest || quest.done || quest.type !== type) return;
+  if(quest.type==="beatType" && quest.t !== t) return;
+  quest.got++;
+  if(quest.got >= quest.need){
+    quest.done = true;
+    sfx.lvl();
+    await say("Quête accomplie ! Retourne voir "+NPCS[quest.npcIdx].name+" au campement.", 1100);
+  }else{
+    await say("(Quête : "+quest.got+"/"+quest.need+")", 450);
+  }
+}
+function grantReward(r){
+  const got = [];
+  if(r.caps){ capsules = Math.min(6, capsules+r.caps); got.push("+"+r.caps+" capsule"+(r.caps>1?"s":"")); }
+  if(r.potion){ potions = Math.min(5, potions+r.potion); got.push("+"+r.potion+" Potion"); }
+  if(r.rappel){ rappels = Math.min(3, rappels+r.rappel); got.push("+"+r.rappel+" Rappel"); }
+  if(r.buff){ buffs[r.buff] = Math.min(6, buffs[r.buff]+3); got.push(ITEMS[r.buff].label+" (3 combats)"); }
+  return got.join(" · ");
+}
+function npcBox(npcIdx, text, buttons){
+  const npc = NPCS[npcIdx];
+  const b = document.createElement("div");
+  b.className = "npcbox";
+  const slot = document.createElement("div");
+  slot.appendChild(makeSpriteCanvas(npc.id, 46));
+  b.appendChild(slot);
+  const tx = document.createElement("div");
+  tx.className = "ntxt";
+  tx.innerHTML = '<div class="nname">'+npc.name+'</div><div class="nsay">« '+text+' »</div>';
+  const btns = document.createElement("div");
+  btns.className = "nbtns";
+  (buttons||[]).forEach(bt=>{
+    const btn = document.createElement("button");
+    btn.className = "mini-btn"; btn.textContent = bt.label;
+    btn.onclick = ()=>{ sfx.click(); bt.fn(); };
+    btns.appendChild(btn);
+  });
+  tx.appendChild(btns);
+  b.appendChild(tx);
+  return b;
+}
+function renderQuestLine(){
+  const qz = $("#camp-quest");
+  qz.innerHTML = "";
+  if(quest && !quest.done){
+    const d = document.createElement("div");
+    d.className = "questline";
+    d.innerHTML = "◈ <b>Quête en cours</b> — "+quest.text+" <b>("+quest.got+"/"+quest.need+")</b> pour "+NPCS[quest.npcIdx].name;
+    qz.appendChild(d);
+  }
+}
+function maybeNpc(){
+  const zone = $("#camp-npc");
+  zone.innerHTML = "";
+  // quête terminée -> le PNJ revient remettre la récompense
+  if(quest && quest.done){
+    const q = quest;
+    zone.appendChild(npcBox(q.npcIdx, "Tu as réussi ! Comme promis, voilà pour toi.", [
+      {label:"✦ Récompense", fn:()=>{
+        const got = grantReward(q.rewardObj);
+        stats.quests++; checkAch();
+        quest = null;
+        campMsg("Récompense reçue : "+got);
+        sfx.catch();
+        $("#camp-npc").innerHTML = "";
+        renderQuestLine(); renderCamp();
+      }},
+    ]));
+    return;
+  }
+  if(Math.random() > 0.65) return; // parfois, personne au camp
+  const npcIdx = Math.floor(Math.random()*NPCS.length);
+  const npc = NPCS[npcIdx];
+  const offerQuest = !quest && Math.random() < 0.55;
+  if(offerQuest){
+    const def = QUEST_DEFS[Math.floor(Math.random()*QUEST_DEFS.length)];
+    const made = def.mk();
+    zone.appendChild(npcBox(npcIdx, "Hé, dresseur·euse ! Un service à te demander : "+made.text.toLowerCase()+", et je te revaudrai ça.", [
+      {label:"✔ Accepter", fn:()=>{
+        quest = {npcIdx, type:def.type, t:made.t, need:def.need, got:0, done:false, text:made.text, rewardObj:def.reward};
+        campMsg("Quête acceptée !");
+        $("#camp-npc").innerHTML = "";
+        renderQuestLine();
+      }},
+      {label:"✕ Plus tard", fn:()=>{ $("#camp-npc").innerHTML = ""; }},
+    ]));
+  }else{
+    const line = npc.lines[Math.floor(Math.random()*npc.lines.length)];
+    zone.appendChild(npcBox(npcIdx, line, [
+      {label:"…d'accord ?", fn:()=>{ $("#camp-npc").innerHTML = ""; }},
+    ]));
+  }
+}
+
+/* =================== SAUVEGARDE PAR CODE =================== */
+function saveCode(){
+  const ser = m=>({l:LINES.indexOf(m.line), si:m.si, lvl:m.lvl, hp:m.hp, xp:m.xp, a:m.alpha?1:0, mh:m.maxhp, at:m.atk, st:m.status?m.status.k:0});
+  const d = {v:1, team:team.map(ser), box:box.map(ser), active, streak, capsules, potions, rappels,
+    buffs, camps, bossPending,
+    quest: quest ? {n:quest.npcIdx, type:quest.type, t:quest.t, need:quest.need, got:quest.got, done:quest.done, text:quest.text, rw:quest.rewardObj} : null,
+    stats: Object.assign({}, stats, {playMs: totalPlayMs()}), ach: unlocked};
+  return btoa(unescape(encodeURIComponent(JSON.stringify(d))));
+}
+function loadCode(code){
+  try{
+    const d = JSON.parse(decodeURIComponent(escape(atob(code.trim()))));
+    if(!d.team || !d.team.length) return false;
+    const de = s=>{
+      const m = makeMon(LINES[s.l], s.si, s.lvl);
+      if(s.mh) m.maxhp = s.mh;
+      if(s.at) m.atk = s.at;
+      if(s.a) m.alpha = true;
+      if(s.st) m.status = {k:s.st};
+      m.hp = Math.max(0, Math.min(m.maxhp, s.hp)); m.xp = s.xp||0;
+      return m;
+    };
+    team = d.team.map(de); box = (d.box||[]).map(de);
+    active = Math.min(d.active||0, team.length-1);
+    streak = d.streak||0; capsules = d.capsules??4; potions = d.potions??3; rappels = d.rappels??1;
+    buffs = Object.assign({force:0,garde:0,charme:0,encens:0}, d.buffs||{});
+    camps = d.camps||0; bossPending = !!d.bossPending;
+    quest = d.quest ? {npcIdx:d.quest.n, type:d.quest.type, t:d.quest.t, need:d.quest.need, got:d.quest.got, done:d.quest.done, text:d.quest.text, rewardObj:d.quest.rw} : null;
+    if(d.stats) stats = Object.assign(freshStats(), d.stats);
+    if(d.ach) unlocked = d.ach;
+    playStart = Date.now();
+    return true;
+  }catch(e){ return false; }
+}
+
+/* =================== CAMPEMENT =================== */
+function campMsg(t){ $("#camp-msg").textContent = t; }
+function enterCamp(){
+  busy = true;
+  camps++;
+  if(camps % 3 === 0) bossPending = true;
+  [...team, ...box].forEach(m=>{ m.hp = m.maxhp; m.status = null; });
+  rappels = Math.min(3, rappels + 1);
+  $("#camp-note").innerHTML = "Toute l'équipe est <b>soignée et réanimée</b> ! Tu reçois <b>+1 Rappel</b>.<br>Les Potions, elles, se trouvent sur les adversaires vaincus…" +
+    (bossPending ? "<br><b style='color:#8a2a20'>⚠ Rumeur : une créature ALPHA rôde sur la route. Prépare-toi !</b>" : "<br>Prochain campement dans "+CAMP_EVERY+" victoires.");
+  campMsg("");
+  $("#save-output").style.display = "none";
+  show("#v-camp");
+  maybeNpc();
+  renderQuestLine();
+  renderCamp();
+  sfx.heal();
+  campSnapshot = saveCode(); // point de reprise en cas de défaite
+}
+function resumeFromCode(){
+  busy = true;
+  $("#camp-note").innerHTML = "<b>Partie chargée !</b> Organise ton équipe, puis reprends la route." +
+    (bossPending ? "<br><b style='color:#8a2a20'>⚠ Une créature ALPHA t'attend dehors…</b>" : "");
+  campMsg("");
+  $("#camp-npc").innerHTML = "";
+  $("#save-output").style.display = "none";
+  show("#v-camp");
+  renderQuestLine();
+  renderCamp();
+  refreshBars();
+}
+function campRow(m, where, idx){
+  const row = document.createElement("div");
+  row.className = "crow" + (m.hp<=0 ? " ko" : "");
+  const slot = document.createElement("div");
+  slot.appendChild(makeSpriteCanvas(stage(m).id, 38));
+  row.appendChild(slot);
+  const info = document.createElement("div");
+  info.className = "cinfo";
+  const isLead = (where==="team" && idx===active);
+  info.innerHTML = '<div class="cname">'+(isLead?'<span class="lead">★</span> ':'')+stage(m).name+(m.alpha?' <span style="color:#8a2a20">α</span>':'')+
+    ' <span style="color:'+TYPE_COLORS[m.line.type]+'">·</span> N.'+m.lvl+'</div>'+
+    '<div class="chp">'+m.hp+'/'+m.maxhp+' PV · '+m.line.type+'</div>'+
+    '<div class="minihp"><i style="width:'+(m.hp/m.maxhp*100)+'%"></i></div>';
+  row.appendChild(info);
+  const btns = document.createElement("div");
+  btns.className = "cbtns";
+  if(where==="team"){
+    const b1 = document.createElement("button");
+    b1.className = "mini-btn"; b1.textContent = "★ 1er";
+    b1.disabled = isLead;
+    b1.onclick = ()=>{ sfx.click();
+      const [mv] = team.splice(idx,1); team.unshift(mv); active = 0;
+      campMsg(stage(mv).name+" ouvrira le prochain combat.");
+      renderCamp(); };
+    btns.appendChild(b1);
+    const b2 = document.createElement("button");
+    b2.className = "mini-btn"; b2.textContent = "▼ Boîte";
+    b2.disabled = team.length<=1;
+    b2.onclick = ()=>{ sfx.click();
+      const [mv] = team.splice(idx,1); box.push(mv); active = 0;
+      campMsg(stage(mv).name+" se repose dans la boîte.");
+      renderCamp(); };
+    btns.appendChild(b2);
+  }else{
+    const b1 = document.createElement("button");
+    b1.className = "mini-btn"; b1.textContent = "▲ Équipe";
+    b1.disabled = team.length>=3;
+    b1.onclick = ()=>{ sfx.click();
+      const [mv] = box.splice(idx,1); team.push(mv); active = 0;
+      campMsg(stage(mv).name+" rejoint l'équipe !");
+      renderCamp(); };
+    btns.appendChild(b1);
+    const b2 = document.createElement("button");
+    b2.className = "mini-btn warn"; b2.textContent = "✕ Relâcher";
+    b2.onclick = ()=>{ sfx.click();
+      const [mv] = box.splice(idx,1);
+      capsules = Math.min(6, capsules + 1);
+      campMsg(stage(mv).name+" repart dans les Hautes Herbes… +1 capsule.");
+      renderCamp(); };
+    btns.appendChild(b2);
+  }
+  row.appendChild(btns);
+  return row;
+}
+function renderCamp(){
+  const tb = $("#camp-team"), bb = $("#camp-box");
+  tb.innerHTML = ""; bb.innerHTML = "";
+  team.forEach((m,i)=>tb.appendChild(campRow(m,"team",i)));
+  $("#box-count").textContent = box.length;
+  if(box.length===0){
+    const e = document.createElement("div");
+    e.className = "boxempty";
+    e.textContent = "Vide. Capture des créatures quand l'équipe est pleine : elles arrivent ici.";
+    bb.appendChild(e);
+  }else{
+    box.forEach((m,i)=>bb.appendChild(campRow(m,"box",i)));
+  }
+}
+async function leaveCamp(){
+  show("#v-battle");
+  spawnPlayer();
+  $("#f-enemy").style.opacity = 0;
+  setActions([]);
+  await say("En route ! L'aventure continue…", 500);
+  nextEnemy();
+}
