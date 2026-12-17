@@ -12,11 +12,14 @@ function drawSprite(canvas, id, flip=false){
     }
   });
 }
-function makeSpriteCanvas(id, size){
+// Vignette : les créatures passent par leur bande pixel art (sprites.js), les PNJ et la capsule
+// gardent leur grille 16x16.
+function makeSpriteCanvas(id, size, echelleCommune){
   const c = document.createElement("canvas");
-  c.width = 16; c.height = 16; c.className = "sprite";
+  c.className = "sprite";
   c.style.width = c.style.height = size + "px";
-  drawSprite(c, id);
+  if(SHEETS[id]) drawThumb(c, id, size, echelleCommune);
+  else{ c.width = 16; c.height = 16; drawSprite(c, id); }
   return c;
 }
 
@@ -72,6 +75,10 @@ function refreshBars(){
   $("#p-lvl").textContent = "N."+p.lvl;
   setStag("#p-status", p.status);
   $("#p-xp").style.width = (p.xp/xpNeed(p)*100)+"%";
+  // Les poses suivent l'état : chaque rafraîchissement remet les combattants en pose de repos
+  // (ou d'effet), ce qui clôt aussi une pose d'attaque.
+  drawFighter(p, false);
+  if(enemy) drawFighter(enemy, true);
   if(enemy){
     const er = Math.max(0,enemy.hp)/enemy.maxhp;
     $("#e-hp").style.width = (er*100)+"%";

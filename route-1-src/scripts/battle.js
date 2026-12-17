@@ -126,6 +126,7 @@ async function enemyTurn(){
   const opts = enemy.moves.map((_,i)=>moveOf(enemy,i));
   opts.sort((a,b)=> effMult(b.t,p.line.type)*b.p - effMult(a.t,p.line.type)*a.p);
   const m = (Math.random()<0.7) ? opts[0] : opts[Math.floor(Math.random()*opts.length)];
+  drawFighter(enemy, true, "attaque"); // refreshBars, après le coup, la remet au repos
   await say(stage(enemy).name+" sauvage utilise "+m.n+" !", 250);
   sfx.atk();
   await anim("#f-enemy","lunge-l",450);
@@ -163,7 +164,7 @@ async function checkEvolution(p){
     p.hp = Math.min(newMax, p.hp + (newMax - p.maxhp));
     p.maxhp = newMax;
     p.atk = st.atk + Math.floor((p.lvl-1)*1.4);
-    drawSprite($("#cv-player"), st.id);
+    drawFighter(p, false);
     await evoAnim;
     const c = arenaPos($("#f-player"));
     sparkles(c.x, c.y, 14);
@@ -179,6 +180,9 @@ async function checkEvolution(p){
 
 async function enemyFaints(){
   sfx.faint();
+  // Pose K.O. tenue un instant, puis la chute habituelle.
+  drawFighter(enemy, true, "ko");
+  await sleep(450);
   await anim("#f-enemy","faint",800);
   $("#f-enemy").style.opacity = 0;
   streak++;
@@ -382,7 +386,7 @@ async function tryCapture(){
 function spawnPlayer(){
   const p = player();
   stats.seen[stage(p).id] = 1;
-  drawSprite($("#cv-player"), stage(p).id);
+  drawFighter(p, false);
   setHolderStyle("#f-player .holder", p.line.ghost);
   $("#f-player").style.opacity = 1;
   anim("#f-player","appear",500);
@@ -399,8 +403,7 @@ async function nextEnemy(){
     enemy.atk = Math.round(enemy.atk*1.25);
     enemy.boss = true;
     stats.seen[stage(enemy).id] = 1;
-    drawSprite($("#cv-enemy"), stage(enemy).id, true);
-    $("#cv-enemy").style.width = $("#cv-enemy").style.height = "126px";
+    drawFighter(enemy, true); // l'Alpha est un stade 3 : déjà le plus grand, le halo le distingue
     setHolderStyle("#f-enemy .holder", line.ghost);
     $("#f-enemy").style.opacity = 1;
     sfx.boss();
@@ -411,12 +414,11 @@ async function nextEnemy(){
     mainMenu();
     return;
   }
-  $("#cv-enemy").style.width = $("#cv-enemy").style.height = "104px";
   const lvl = Math.max(2, Math.min(player().lvl + 2, 2 + Math.floor(streak*0.8) + Math.floor(Math.random()*2)));
   const si = stageForLvl(lvl);
   enemy = makeMon(line, si, lvl);
   stats.seen[stage(enemy).id] = 1;
-  drawSprite($("#cv-enemy"), stage(enemy).id, true);
+  drawFighter(enemy, true);
   setHolderStyle("#f-enemy .holder", line.ghost);
   $("#f-enemy").style.opacity = 1;
   await anim("#f-enemy","appear",500);

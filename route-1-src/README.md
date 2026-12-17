@@ -7,7 +7,9 @@ Jeu de combat/capture de créatures en pixel art, jouable dans le navigateur.
 - `styles/console.css` — coque de la console, panneau de contrôle, boutons
 - `styles/screens.css` — écrans (titre, choix, dex, campement, stats, game over)
 - `styles/battle.css` — arène, combattants, capsule, animations
-- `scripts/data.js` — sprites (30), types, lignées, attaques, objets, états
+- `scripts/data.js` — types, lignées, attaques, objets, états ; grilles 16x16 des PNJ, de la capsule, et des créatures en secours
+- `scripts/sprites.js` — chargement et dessin des sprites pixel art des créatures (poses face, attaque, dos, effet, K.O.)
+- `sprites/<créature>.png` — une bande de 6 cases de 160x128 par créature : face, attaque, dos, puis la planche « K.O. ou sous effet » (ordre K.O., effet pour la lignée Feu ; effet, K.O., dos pour les autres)
 - `scripts/audio.js` — synthèse sonore (WebAudio)
 - `scripts/engine.js` — rendu, état du jeu, UI, menus
 - `scripts/battle.js` — combat, capture, évolutions, boss, états
@@ -16,7 +18,12 @@ Jeu de combat/capture de créatures en pixel art, jouable dans le navigateur.
 - `scripts/main.js` — construction des écrans et démarrage
 
 ## Build mono-fichier
-`node build.js` → génère `dist/route-1.html` (tout-en-un, pratique à partager).
+`node build.js` → génère `dist/route-1.html` (tout-en-un, pratique à partager). Les sprites y sont
+embarqués en base64.
+
+Ouvert directement en `file://`, `index.html` marche, mais le navigateur interdit d'y lire les
+pixels des images : les vignettes ne sont alors pas recadrées. Servi en local (http), ou en
+version tout-en-un, tout est normal.
 
 ## Réglages rapides
 - `CAMP_EVERY` (engine.js) : fréquence des campements

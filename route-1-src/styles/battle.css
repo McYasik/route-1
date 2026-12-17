@@ -1,10 +1,13 @@
 /* ---------- COMBAT ---------- */
 #v-battle{padding:0;}
 .arena{
-  position:relative; height:218px; overflow:hidden;
+  /* Toute la hauteur de l'écran : deux stades 3 (92 px dans des cases de 128) tiennent sans
+     passer sous les plaques, et les combattants restent bien séparés. */
+  position:relative; height:330px; overflow:hidden;
   background:
-    radial-gradient(ellipse 130px 30px at 76% 92px, rgba(44,51,36,.16), transparent 70%),
-    radial-gradient(ellipse 150px 34px at 26% 196px, rgba(44,51,36,.18), transparent 70%);
+    /* ombres au sol, à hauteur des pieds : bas des cases de 128 px, moins la marge de 3 px */
+    radial-gradient(ellipse 130px 26px at 73% 141px, rgba(44,51,36,.16), transparent 70%),
+    radial-gradient(ellipse 150px 30px at 28% 311px, rgba(44,51,36,.18), transparent 70%);
 }
 .arena .deco{position:absolute; font-size:10px; color:var(--ink2); opacity:.6; letter-spacing:1px;}
 .fighter{position:absolute; transition:opacity .3s;}

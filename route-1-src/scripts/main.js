@@ -44,7 +44,7 @@ function buildDex(){
         '<div class="meta">PV '+st.hp+' · ATQ '+st.atk+'</div>';
       const slot = document.createElement("div"); slot.className = "slot";
       if(l.ghost) slot.classList.add("float");
-      slot.appendChild(makeSpriteCanvas(st.id, 54));
+      slot.appendChild(makeSpriteCanvas(st.id, 54, true));
       c.insertBefore(slot, c.firstChild);
       c.title = st.desc;
       grid.appendChild(c);
@@ -90,7 +90,8 @@ function gameOver(){
 
 /* =================== BOOT =================== */
 drawSprite($("#cv-capsule"), "capsule");
-buildTitle(); buildPick(); buildDex();
+// Les vignettes lisent les bandes de sprites : on attend leur chargement pour construire les écrans.
+loadSheets().then(()=>{ buildTitle(); buildPick(); buildDex(); });
 $("#btn-start").onclick = ()=>{ sfx.click(); show("#v-pick"); };
 $("#btn-dex").onclick = ()=>{ sfx.click(); show("#v-dex"); };
 $("#btn-dex-back").onclick = ()=>{ sfx.click(); show("#v-title"); };

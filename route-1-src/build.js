@@ -4,8 +4,23 @@ const fs = require('fs'), path = require('path');
 let html = fs.readFileSync('index.html', 'utf8');
 html = html.replace(/<link rel="stylesheet" href="([^"]+)">/g,
   (_, p) => '<style>\n' + fs.readFileSync(p, 'utf8') + '\n</style>');
+
+// Les bandes de sprites sont embarquées en base64 : le fichier se partage seul, sans dossier.
+const sheets = {};
+for (const f of fs.readdirSync('sprites').filter(f => f.endsWith('.png')).sort()) {
+  sheets[path.basename(f, '.png')] =
+    'data:image/png;base64,' + fs.readFileSync(path.join('sprites', f)).toString('base64');
+}
+const inline = js => {
+  const avant = 'const SHEET_INLINE = null;';
+  if (!js.includes(avant)) return js;
+  return js.replace(avant, 'const SHEET_INLINE = ' + JSON.stringify(sheets) + ';');
+};
+
 html = html.replace(/<script src="([^"]+)"><\/script>/g,
-  (_, p) => '<script>\n' + fs.readFileSync(p, 'utf8') + '\n</script>');
+  // Fonction de remplacement : un contenu qui porte des « $ » n'est pas réinterprété.
+  (_, p) => '<script>\n' + inline(fs.readFileSync(p, 'utf8')) + '\n</script>');
 fs.mkdirSync('dist', {recursive:true});
 fs.writeFileSync('dist/route-1.html', html);
-console.log('dist/route-1.html généré (' + html.length + ' caractères)');
+console.log('dist/route-1.html généré (' + html.length + ' caractères, '
+  + Object.keys(sheets).length + ' planches de sprites)');
