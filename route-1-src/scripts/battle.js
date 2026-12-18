@@ -91,6 +91,7 @@ async function playerAttack(i){
     if(p.hp<=0){ await playerFaints(); return; }
     await enemyTurn(); return;
   }
+  drawFighter(p, false, "attaque"); // refreshBars, après le coup, la remet au repos
   await say(stage(p).name+" utilise "+m.n+" !", 250);
   sfx.atk();
   await anim("#f-player","lunge-r",450);
@@ -270,6 +271,9 @@ function afterVictory(){
 
 async function playerFaints(){
   sfx.faint();
+  // Pose K.O. tenue un instant, puis la chute habituelle, comme pour l'adversaire.
+  drawFighter(player(), false, "ko");
+  await sleep(450);
   await anim("#f-player","faint",800);
   $("#f-player").style.opacity = 0;
   player().status = null;

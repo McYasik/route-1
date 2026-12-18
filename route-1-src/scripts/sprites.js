@@ -1,7 +1,9 @@
 /* =================== PLANCHES DE SPRITES (pixel art 160x128) =================== */
 // Chaque créature a une bande PNG de 6 cases de 160x128, nettoyée depuis les planches dessinées :
 // face, attaque, dos, puis les 3 poses de la planche « K.O. ou sous effet ».
-// Les grilles 16x16 de data.js restent le rendu de secours si une bande ne charge pas.
+// Facultatif : une bande `<id>-dos` de 2 cases (dos attaque, dos sonnée) pour le monstre du joueur,
+// et une case pour chaque PNJ et pour la capsule. Ce qui manque garde son rendu actuel : la pose
+// de dos fixe, les grilles 16x16 de data.js.
 
 const CELL_W = 160, CELL_H = 128;
 
@@ -15,11 +17,16 @@ const POSE_KO = {Feu:{ko:3, effet:4}, autre:{effet:3, ko:4}};
 
 const SHEETS = {};
 
-// Charge toutes les bandes avant de construire les écrans. Une bande en échec n'empêche pas le
-// jeu de démarrer : la créature garde son sprite de secours.
+const UNIQUES = ["npc_hiker", "npc_mamie", "npc_kid", "capsule"];
+
+// Charge toutes les bandes avant de construire les écrans. Une bande absente ou en échec
+// n'empêche pas le jeu de démarrer : son sujet garde son rendu de secours.
 function loadSheets(){
-  const ids = LINES.flatMap(l => l.stages.map(st => st.id));
+  const creatures = LINES.flatMap(l => l.stages.map(st => st.id));
+  const ids = [...creatures, ...creatures.map(id => id + "-dos"), ...UNIQUES];
   return Promise.all(ids.map(id => new Promise(res => {
+    // Version tout-en-un : seules les bandes embarquées existent, inutile de chercher les autres.
+    if(SHEET_INLINE && !SHEET_INLINE[id]) return res();
     const im = new Image();
     im.onload = () => { SHEETS[id] = im; res(); };
     im.onerror = () => res();
@@ -32,18 +39,25 @@ function poseIndex(line, pose){
   return (POSE_KO[line.type] || POSE_KO.autre)[pose];
 }
 
-// Dessine une pose dans un canvas de combat (160x128). Sans bande, retombe sur la grille 16x16,
-// agrandie x7 et posée en bas de la case comme les nouvelles poses.
-function drawPose(canvas, line, id, pose, flipSecours){
+// Dessine une case d'une bande dans un canvas de combat (160x128), en miroir si demandé.
+function drawCell(canvas, im, index, miroir){
   canvas.width = CELL_W; canvas.height = CELL_H;
   const ctx = canvas.getContext("2d");
   ctx.imageSmoothingEnabled = false;
   ctx.clearRect(0, 0, CELL_W, CELL_H);
+  if(miroir){ ctx.translate(CELL_W, 0); ctx.scale(-1, 1); }
+  ctx.drawImage(im, index*CELL_W, 0, CELL_W, CELL_H, 0, 0, CELL_W, CELL_H);
+}
+
+// Dessine une pose dans un canvas de combat. Sans bande, retombe sur la grille 16x16, agrandie x7
+// et posée en bas de la case comme les nouvelles poses.
+function drawPose(canvas, line, id, pose, flipSecours, miroir){
   const im = SHEETS[id];
-  if(im){
-    ctx.drawImage(im, poseIndex(line, pose)*CELL_W, 0, CELL_W, CELL_H, 0, 0, CELL_W, CELL_H);
-    return;
-  }
+  if(im) return drawCell(canvas, im, poseIndex(line, pose), miroir);
+  canvas.width = CELL_W; canvas.height = CELL_H;
+  const ctx = canvas.getContext("2d");
+  ctx.imageSmoothingEnabled = false;
+  ctx.clearRect(0, 0, CELL_W, CELL_H);
   const petit = document.createElement("canvas");
   petit.width = petit.height = 16;
   drawSprite(petit, id, flipSecours);
@@ -51,14 +65,27 @@ function drawPose(canvas, line, id, pose, flipSecours){
 }
 
 // Pose de repos d'un combattant : de face pour l'adversaire, de dos pour le monstre du joueur.
-// Sous un état (brûlure, gel…), l'adversaire prend sa pose d'effet.
+// Sous un état (brûlure, gel…), chacun prend sa pose d'effet.
 function idlePose(m, isEnemy){
-  if(!isEnemy) return "dos";
-  return m.status ? "effet" : "face";
+  if(isEnemy) return m.status ? "effet" : "face";
+  return m.status ? "effet" : "dos";
 }
 function drawFighter(m, isEnemy, pose){
-  const cv = $(isEnemy ? "#cv-enemy" : "#cv-player");
-  drawPose(cv, m.line, stage(m).id, pose || idlePose(m, isEnemy), isEnemy);
+  const cv = $(isEnemy ? "#cv-enemy" : "#cv-player"), id = stage(m).id;
+  pose = pose || idlePose(m, isEnemy);
+  if(!isEnemy){
+    // Le K.O. de face sert aussi au joueur : couchée, la créature se lit dans les deux sens. En
+    // miroir, sa tête pointe vers l'adversaire.
+    if(pose === "ko") return drawPose(cv, m.line, id, "ko", false, true);
+    // Attaque et effet vus de dos, si la bande de dos existe ; sinon la pose de dos fixe, car la
+    // pose de face montrerait soudain le visage du monstre qu'on voit de dos.
+    if(pose === "attaque" || pose === "effet"){
+      const dos = SHEETS[id + "-dos"];
+      if(dos) return drawCell(cv, dos, pose === "attaque" ? 0 : 1);
+      pose = "dos";
+    }
+  }
+  drawPose(cv, m.line, id, pose, isEnemy);
 }
 
 // Recadre la pose de face sur la créature : sert aux vignettes (titre, choix, Monstridex, camp).

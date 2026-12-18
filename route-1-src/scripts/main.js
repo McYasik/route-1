@@ -89,9 +89,13 @@ function gameOver(){
 }
 
 /* =================== BOOT =================== */
-drawSprite($("#cv-capsule"), "capsule");
 // Les vignettes lisent les bandes de sprites : on attend leur chargement pour construire les écrans.
-loadSheets().then(()=>{ buildTitle(); buildPick(); buildDex(); });
+// La capsule aussi : son sprite pixel art, s'il existe, remplace sa grille 16x16.
+loadSheets().then(()=>{
+  if(SHEETS.capsule) drawThumb($("#cv-capsule"), "capsule", 30);
+  else drawSprite($("#cv-capsule"), "capsule");
+  buildTitle(); buildPick(); buildDex();
+});
 $("#btn-start").onclick = ()=>{ sfx.click(); show("#v-pick"); };
 $("#btn-dex").onclick = ()=>{ sfx.click(); show("#v-dex"); };
 $("#btn-dex-back").onclick = ()=>{ sfx.click(); show("#v-title"); };
