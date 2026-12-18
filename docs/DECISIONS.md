@@ -1,0 +1,179 @@
+# Route 1 : journal des décisions
+
+Chaque entrée : la décision, sa raison et ce qu'on a écarté. On ajoute, on ne réécrit pas ; une
+décision remplacée est marquée « remplacée par Dn ».
+
+## D1. Une partie est une Route qui se termine (2026-12-18)
+
+- **Décision** : une Route de 10 étapes, gardien compris, puis un écran de fin (formulation précisée
+  par D13). Le mode infini
+  actuel devient l'« Au-delà », proposé après la victoire.
+- **Raison** : sans fin, une session courte ne se conclut pas, et une longue lasse.
+- **Écarté** :
+  - supprimer le mode infini, parce qu'on améliore sans retirer ce qui marche ;
+  - remplacer le score de série, qui reste dans l'Au-delà.
+
+## D2. Une carte entière visible, pas des choix à l'aveugle (2026-12-18)
+
+- **Décision** : une carte à embranchements visible dès le départ, inspirée des jeux à chemins.
+- **Raison** : décider étape par étape entre deux boutons ne permet pas de planifier ; voir toute
+  la carte, si.
+- **Écarté** :
+  - 2 boutons après chaque combat ;
+  - 3 zones de 4 étapes enchaînées.
+
+## D3. Débloquer des choix, jamais de la puissance (2026-12-18)
+
+- **Décision** : l'Héritage ouvre des départs, des Routes et le Carnet, mais aucun bonus chiffré
+  permanent.
+- **Raison** : la progression permanente en puissance vide les premières étapes de leur intérêt et
+  pousse au farm.
+- **Écarté** : les améliorations permanentes de statistiques.
+
+## D4. Carte régénérée depuis une graine (2026-12-18)
+
+- **Décision** : la carte n'est jamais stockée ; `genRoute(routeId, seed)` la redonne.
+- **Raison** : le code de sauvegarde reste court, et les tests sont reproductibles.
+
+## D5. Le type du gardien est annoncé dès le départ (2026-12-18)
+
+- **Raison** : c'est ce qui donne un but au trajet (« je capture ce qui le bat »).
+- **Écarté** : le gardien surprise.
+
+## D6. La Greffe est mise en réserve (2026-12-18)
+
+- **Raison** : bonne mécanique signature, mais elle ajoute une règle. On veut d'abord vérifier que
+  la carte suffit à rendre le jeu prenant.
+- **Revoir** après la partie test du lot 2.
+
+## D7. Pas de suppression dans l'existant (2026-12-18)
+
+- **Décision** : on garde la série, les 4 bonus temporaires et les quêtes « mets K.O. 3
+  créatures », que la conception proposait de retirer.
+- **Raison** : ils ne gênent pas la Route et vivent dans l'Au-delà.
+
+## D8. Les étapes sont des boutons HTML posés sur un tracé SVG (2026-12-18)
+
+- **Raison** : accessibilité (clavier, libellés, focus) acquise sans effort, contrairement à des
+  formes SVG cliquables.
+
+## D9. Le premier chantier se limite à la Route 1, la Lisière (2026-12-18)
+
+- **Décision** : herbes en bas, forêt en haut, l'Alpha comme seul gardien. Le Rival et les autres
+  Routes viennent ensuite.
+
+---
+
+Décisions D10 à D23 : relecture externe du dossier v1, triée point par point le 2026-12-18. Les
+points qui reposaient sur une mauvaise lecture du moteur sont écartés : la capture ne donne déjà ni
+XP ni capsule, la Boîte ne s'échange qu'au campement, et le code de sauvegarde gère déjà l'Unicode.
+
+## D10. La défaite clôt la Route ; la reprise devient un entraînement (2026-12-18, confirmée par Yasik)
+
+- **Décision** :
+  - toute l'équipe K.O., la Route est terminée officiellement ;
+  - la reprise au dernier campement reste possible, mais en entraînement (`run.practice`), sans
+    aucun déblocage permanent ;
+  - les découvertes faites (créatures vues, événements) sont gardées.
+- **Raison** : une reprise illimitée annule la défaite et la durée de 15 à 20 minutes.
+- **Écarté** :
+  - la défaite sèche, sans reprise : trop punitive ;
+  - la reprise qui vaut victoire normale.
+
+## D11. La Veillée : un soin partiel avant le gardien (2026-12-18, confirmée par Yasik)
+
+- **Décision** : le campement de la rangée 9 rend 50 % des PV aux créatures vivantes, réanime à
+  25 % et retire les états. Il garde la Boîte et la sauvegarde.
+- **Raison** : un soin complet efface toute l'usure juste avant le combat qui conclut la Route. Le
+  gardien doit juger ce qu'on a construit.
+- **Écarté** : le soin complet.
+
+## D12. La carte dit ce qu'il y a ; aucun événement ne la modifie (2026-12-18)
+
+- **Décision** :
+  - les événements sont tirés à la génération et affichés par leur nom et un indice ;
+  - aucun effet d'événement ne change une case future. `orage` et `empreintes` sont réécrits avec
+    des effets immédiats, et le pari de Lou devient un défi de combat.
+- **Raison** : un « ? » est une loterie, et une carte qui change après lecture trahit le pilier 1.
+- **Écarté** : les modifications visibles de cases, qui supposaient une couche d'état
+  supplémentaire.
+
+## D13. Le contrat de génération porte sur les chemins, pas sur les rangées (2026-12-18)
+
+- **Décision** :
+  - rangée 1 à 2 cases, rangée 5 à 3 ou 4 cases ;
+  - par chemin : entre 4 et 8 combats, au plus 2 féroces, au moins 3 vrais choix, et des chemins
+    avec et sans campement ;
+  - énumération exhaustive des chemins, 64 essais, puis une carte de secours ;
+  - les poids d'étapes sont relatifs ;
+  - on retire l'invariant « deux graines donnent deux cartes différentes » ;
+  - une Route compte 10 étapes, gardien compris.
+- **Raison** : les contraintes de la v1 étaient incompatibles entre elles (rangée de 2 cases,
+  2 combats obligatoires et un campement), et ce qui compte, c'est ce qu'un joueur rencontre sur
+  son trajet.
+
+## D14. Le gardien n'est capturable que sous 25 % de ses PV (2026-12-18)
+
+- **Raison** : avec la formule actuelle, 6 capsules lancées sur un Alpha en pleine santé réussissent
+  environ 47 % du temps (72 % avec le Charme). On doit d'abord dominer le gardien.
+
+## D15. Aucune puissance permanente, même petite (2026-12-18, précise D3)
+
+- **Décision** : on retire les « souvenirs de départ » qui donnaient des objets ; la provenance d'un
+  départ débloqué les remplace, sans effet mécanique.
+
+## D16. Pas de record de temps dans le Carnet (2026-12-18)
+
+- **Raison** : il pousserait à sauter les événements et les combats. La durée reste dans le bilan.
+
+## D17. Une simulation qui partage le moteur, et des cibles revues (2026-12-18)
+
+- **Décision** :
+  - le cœur de combat est extrait en `rules.js`, pur, appelé par le jeu comme par la simulation ;
+  - 6 bots ; mesures par départ et par gardien ;
+  - graines de réglage et graines de contrôle.
+- **Écarté** :
+  - une simulation qui réécrit le combat à part : on équilibrerait un jeu qui n'existe pas ;
+  - la cible « fonceur sous 35 % », qui punissait un style de jeu viable.
+
+## D18. Émotions visées : l'attachement, puis la préparation, puis la surprise (2026-12-18, confirmée par Yasik)
+
+- **Raison** : on vient pour les créatures, on revient pour essayer d'autres chemins. Cet ordre
+  arbitre le contenu, la difficulté et le bilan.
+
+## D19. Après une première victoire, on peut choisir son gardien (2026-12-18, confirmée par Yasik)
+
+- **Décision** : au départ d'une Route déjà franchie, le gardien est « au hasard » ou choisi dans
+  sa liste.
+- **Raison** : on peut viser une lignée à débloquer sans attendre le bon tirage pendant des
+  parties ; la capture reste difficile.
+- **Écarté** : la variante « une autre présence » proposée en relecture. Les lignées absentes de
+  la Lisière viendront avec les Routes suivantes, et l'Au-delà les offre déjà.
+
+## D20. Le Rival s'appelle Savin, et on le choisit (2026-12-18)
+
+- **Décision** :
+  - on le choisit comme gardien au départ, il n'est jamais imposé ;
+  - 3 créatures au plus ;
+  - sa mémoire change ses répliques, jamais sa force ;
+  - pas de capture, pas de déblocage de départ.
+- **Raison** : imposé, il volerait une occasion de capturer un Alpha.
+
+## D21. Des budgets de complexité (2026-12-18)
+
+- **Décision** : les plafonds de `GDD.md` §4.2, avec une seule quête, un seul défi en attente, aucun
+  nouvel indicateur chiffré, etc. Dépasser un plafond demande une nouvelle décision.
+- **Raison** : le risque principal n'est pas le manque de contenu, mais l'empilement de petites
+  règles raisonnables.
+
+## D22. L'attaque forte limitée est abandonnée ; la chance d'état reste une expérience (2026-12-18)
+
+- **Raison** :
+  - l'attaque forte limitée est une règle de plus pour un problème non diagnostiqué ;
+  - à 20 %, les états deviennent la norme et le hasard pèse sur les défaites. On compare 7, 12 et
+    20 % en simulation, pour information.
+
+## D23. La Greffe reste en réserve, avec un critère de retour (2026-12-18, précise D6)
+
+- **Critère** : elle ne revient que si une partie test montre que la composition d'équipe manque de
+  profondeur.
