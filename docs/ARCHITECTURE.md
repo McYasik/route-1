@@ -105,12 +105,16 @@ on a joué.
 4. Attribuer les natures selon les poids renormalisés (`CONTENU.md` §1).
 5. Attribuer les lignées et les niveaux des combats, l'événement de chaque étape `event` et le PNJ
    de chaque étape `npc`.
-6. Énumérer **tous** les chemins complets et vérifier le contrat ci-dessous. La carte compte au plus
+6. **Réparer** : sur un chemin qui manque de combats ou de vrais choix, ou qui a trop de féroces,
+   changer la nature d'une case de ce chemin, puis recommencer, au plus 40 fois (`reparer()`).
+   Sans cette étape, plus d'une tentative sur deux échouait (mesure du lot 1).
+7. Énumérer **tous** les chemins complets et vérifier le contrat ci-dessous. La carte compte au plus
    quelques centaines de chemins, donc l'énumération reste immédiate.
-7. En cas d'échec, recommencer à l'étape 2 avec le générateur qui avance, donc de façon
+8. En cas d'échec, recommencer à l'étape 2 avec le générateur qui avance, donc de façon
    déterministe, au plus 64 fois. Au-delà, prendre la **carte de secours** : une carte fixe
-   valide, paramétrée par le gardien et le groupe de lignées, avec `fallback:true`, jamais vue par
-   les tests sur 10 000 graines.
+   valide, paramétrée par le gardien (la première carte valide d'une suite de graines fixe), avec
+   `fallback:true`. Mesure du lot 1 : 0 carte de secours sur 10 000 graines, 1,4 tentative en
+   moyenne.
 
 **Contrat (invariants)**, tous vérifiés par `route.test.js` :
 
