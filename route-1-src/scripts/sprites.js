@@ -19,9 +19,9 @@ const SHEETS = {};
 
 const UNIQUES = ["npc_hiker", "npc_mamie", "npc_kid", "capsule"];
 // Bandes de dos facultatives réellement fournies. Les déclarer évite de chercher des fichiers
-// absents, ce qui remplit la console d'erreurs en file://. La série rétro n'en a pas encore :
-// le monstre du joueur garde sa pose de dos fixe en attaque et sous effet.
-const BANDES_DOS = [];
+// absents, ce qui remplit la console d'erreurs en file://. Une créature absente de la liste
+// garde sa pose de dos fixe en attaque et sous effet. La série rétro les a toutes.
+const BANDES_DOS = LINES.flatMap(l => l.stages.map(st => st.id));
 
 // Charge toutes les bandes avant de construire les écrans. Une bande absente ou en échec
 // n'empêche pas le jeu de démarrer : son sujet garde son rendu de secours.

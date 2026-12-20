@@ -10,8 +10,8 @@ Jeu de combat/capture de créatures en pixel art, jouable dans le navigateur.
 - `scripts/data.js` — types, lignées, attaques, objets, états ; grilles 16x16 des PNJ, de la capsule, et des créatures en secours
 - `scripts/sprites.js` — chargement et dessin des sprites pixel art des créatures (poses face, attaque, dos, effet, K.O.)
 - `sprites/<créature>.png` — une bande de 6 cases de 160x128 par créature, série rétro (gros pixels en blocs de 2x2) : face, attaque, dos, puis effet, K.O., dos bis
-- `sprites/<créature>-dos.png` (facultatif, à déclarer dans `BANDES_DOS` de `sprites.js`) — 2 cases : dos attaque, dos sonnée, pour le monstre du joueur. Sans elle, il garde sa pose de dos fixe ; son K.O. reprend la pose K.O. de face, en miroir. Aucune pour l'instant dans la série rétro
-- `sprites/npc_hiker.png`, `npc_mamie.png`, `npc_kid.png`, `capsule.png` (facultatifs) — une case chacun ; sans eux, les grilles 16x16 de `data.js`
+- `sprites/<créature>-dos.png` (liste `BANDES_DOS` de `sprites.js`, toutes les créatures en rétro) — 2 cases : dos attaque, dos sonnée, pour le monstre du joueur. Une créature retirée de la liste garde sa pose de dos fixe ; son K.O. reprend la pose K.O. de face, en miroir
+- `sprites/npc_hiker.png`, `npc_mamie.png`, `npc_kid.png`, `capsule.png` (facultatifs) — une case chacun, série rétro à grille fine (blocs de 1) ; sans eux, les grilles 16x16 de `data.js`
 - `scripts/audio.js` — synthèse sonore (WebAudio)
 - `scripts/engine.js` — rendu, état du jeu, UI, menus
 - `scripts/battle.js` — combat, capture, évolutions, boss, états
