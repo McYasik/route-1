@@ -89,7 +89,7 @@ async function playerAttack(i){
   sfx.atk();
   await anim("#f-player","lunge-r",450);
   let {dmg, eff} = damage(p, m, enemy);
-  if(buffs.force>0) dmg = Math.round(dmg*1.25);
+  if(buffActive("force")) dmg = Math.round(dmg*1.25);
   enemy.hp -= dmg;
   stats.dmgDealt += dmg;
   sfx.hit();
@@ -121,11 +121,11 @@ async function enemyTurn(){
   opts.sort((a,b)=> effMult(b.t,p.line.type)*b.p - effMult(a.t,p.line.type)*a.p);
   const m = (Math.random()<0.7) ? opts[0] : opts[Math.floor(Math.random()*opts.length)];
   drawFighter(enemy, true, "attaque"); // refreshBars, après le coup, la remet au repos
-  await say(stage(enemy).name+" sauvage utilise "+m.n+" !", 250);
+  await say(stage(enemy).name+(enemy.boss ? " ALPHA" : " sauvage")+" utilise "+m.n+" !", 250);
   sfx.atk();
   await anim("#f-enemy","lunge-l",450);
   let {dmg, eff} = damage(enemy, m, p);
-  if(buffs.garde>0) dmg = Math.max(1, Math.round(dmg*0.75));
+  if(buffActive("garde")) dmg = Math.max(1, Math.round(dmg*0.75));
   p.hp -= dmg;
   stats.dmgTaken += dmg;
   sfx.hit();
@@ -184,12 +184,12 @@ async function enemyFaints(){
   stats.wins++;
   if(wasBoss) stats.alphaWins++;
   if(p.hp / p.maxhp <= 0.10) stats.survivor = 1;
-  const gain = xpGain(enemy, buffs.encens>0);
+  const gain = xpGain(enemy, buffActive("encens"));
   if(wasBoss){
     capsules = Math.min(6, capsules + 2);
     await say("INCROYABLE ! Le "+stage(enemy).name+" ALPHA est vaincu ! +"+gain+" XP · +3 capsules !", 1100);
   }else{
-    await say(stage(enemy).name+" est K.O. ! +"+gain+" XP"+(buffs.encens>0?" (encens ✶)":"")+" · +1 capsule", 700);
+    await say(stage(enemy).name+" est K.O. ! +"+gain+" XP"+(buffActive("encens")?" (encens ✶)":"")+" · +1 capsule", 700);
   }
   if(streak > stats.maxStreak) stats.maxStreak = streak;
   checkAch();
@@ -242,7 +242,22 @@ async function enemyFaints(){
   await sleep(300);
   afterVictory();
 }
-function afterVictory(){
+// Unique sortie d'un combat gagné, par K.O. ou par capture. Sur une Route, la suite dépend du
+// contexte du combat (enemy.ctx), pas de la nature de la case (ARCHITECTURE.md 3.5).
+async function afterVictory(){
+  if(inRoute()){
+    const ctx = enemy.ctx;
+    if(ctx === "fierce") run.log.fierce++;
+    if(ctx === "guardian"){ resolveNode(run.pos); endRoute("win"); return; }
+    // Récompense provisoire d'une féroce : 2 objets garantis, avant le « 1 parmi 3 » du lot 4.
+    if(ctx === "fierce"){
+      await say("Une rencontre féroce rapporte gros !", 500);
+      for(let i = 0; i < 2; i++) await giveDrop(drawLoot());
+    }
+    resolveNode(run.pos);
+    backToMap();
+    return;
+  }
   if(streak > 0 && streak % CAMP_EVERY === 0) enterCamp();
   else nextEnemy();
 }
@@ -315,7 +330,7 @@ async function tryCapture(){
   await capsuleDrop();                        // la capsule tombe et rebondit
   // secousses (plus le monstre est en forme, plus il y en a de tendues)
   // Issue tirée d'avance (rules.js) ; l'animation montre les secousses tenues.
-  const {caught, wobbles} = captureRoll(captureChance(enemy, buffs.charme>0));
+  const {caught, wobbles} = captureRoll(captureChance(enemy, buffActive("charme")));
   const escaped = !caught;
   for(let i=0;i<wobbles;i++){
     await sleep(300);
@@ -333,6 +348,7 @@ async function tryCapture(){
     $("#f-enemy").classList.remove("bosshalo");
     const bossTag = enemy.boss ? " ALPHA" : "";
     if(enemy.boss){ enemy.alpha = true; delete enemy.boss; stats.alphaCaught++; }
+    if(inRoute()) run.log.captures.push(stage(enemy).id);
     enemy.status = null;
     stats.captures++;
     stats.caughtLines[enemy.line.type] = 1;
@@ -369,16 +385,47 @@ function spawnPlayer(){
   anim("#f-player","appear",500);
   refreshBars();
 }
-async function nextEnemy(){
+// Un Alpha : stade 3, PV ×1,6, attaque ×1,25.
+function makeAlpha(line, lvl){
+  const m = makeMon(line, 2, lvl);
+  m.maxhp = Math.round(m.maxhp*1.6); m.hp = m.maxhp;
+  m.atk = Math.round(m.atk*1.25);
+  m.boss = true;
+  return m;
+}
+// Adversaire suivant. Avec spec = {line, lvl, si, ctx} (étape de Route), cet adversaire-là ; sans
+// spec, le tirage de l'Au-delà.
+async function nextEnemy(spec){
+  if(spec){
+    const line = LINES[spec.line];
+    enemy = spec.ctx === "guardian" ? makeAlpha(line, spec.lvl) : makeMon(line, spec.si, spec.lvl);
+    enemy.ctx = spec.ctx;
+    stats.seen[stage(enemy).id] = 1;
+    drawFighter(enemy, true);
+    setHolderStyle("#f-enemy .holder", line.ghost);
+    $("#f-enemy").style.opacity = 1;
+    if(spec.ctx === "guardian"){
+      sfx.boss();
+      $("#f-enemy").classList.add("bosshalo");
+      refreshBars();
+      await say("La forêt se tait. Le "+stage(enemy).name+" ALPHA t'a vu·e arriver depuis longtemps.", 1100);
+    }else{
+      await anim("#f-enemy","appear",500);
+      refreshBars();
+      await say(spec.ctx === "fierce"
+        ? "Un "+stage(enemy).name+" féroce te barre la route ! (N."+enemy.lvl+")"
+        : "Un "+stage(enemy).name+" sauvage apparaît ! (N."+enemy.lvl+")", 600);
+    }
+    busy = false;
+    mainMenu();
+    return;
+  }
   const pool = LINES.filter(l => l !== player().line);
   const line = pool[Math.floor(Math.random()*pool.length)];
   if(bossPending){
     bossPending = false;
     const lvl = player().lvl + 3;
-    enemy = makeMon(line, 2, lvl);
-    enemy.maxhp = Math.round(enemy.maxhp*1.6); enemy.hp = enemy.maxhp;
-    enemy.atk = Math.round(enemy.atk*1.25);
-    enemy.boss = true;
+    enemy = makeAlpha(line, lvl);
     stats.seen[stage(enemy).id] = 1;
     drawFighter(enemy, true); // l'Alpha est un stade 3 : déjà le plus grand, le halo le distingue
     setHolderStyle("#f-enemy .holder", line.ghost);

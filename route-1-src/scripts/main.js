@@ -14,14 +14,17 @@ function buildPick(){
   box.innerHTML = "";
   LINES.filter(l=>l.starter).forEach(l=>{
     const d = l.stages[0];
-    const c = document.createElement("div");
+    // Un vrai bouton : il se choisit au clavier, et sa description s'affiche aussi au focus.
+    const c = document.createElement("button");
+    c.type = "button";
     c.className = "card";
-    c.innerHTML = '<div class="nm">'+d.name+'</div>' +
+    c.innerHTML = '<span class="nm">'+d.name+'</span>' +
       '<span class="tpill" style="background:'+TYPE_COLORS[l.type]+'">'+l.type+'</span>';
-    const slot = document.createElement("div"); slot.className = "slot";
+    c.setAttribute("aria-label", d.name+", type "+l.type+". "+d.desc);
+    const slot = document.createElement("span"); slot.className = "slot";
     slot.appendChild(makeSpriteCanvas(d.id, 72));
     c.insertBefore(slot, c.firstChild);
-    c.onmouseenter = ()=>{ $("#pick-desc").textContent = d.desc; };
+    c.onmouseenter = c.onfocus = ()=>{ $("#pick-desc").textContent = d.desc; };
     c.onclick = ()=>{ sfx.lvl(); startGame(l); };
     box.appendChild(c);
   });
@@ -60,7 +63,8 @@ function buildDex(){
   });
 }
 
-function startGame(line){
+// Une partie est une Route (lot 2) : la carte s'ouvre après le choix du compagnon.
+function startGame(line, routeId = "lisiere"){
   lastLine = line;
   stats.playMs = totalPlayMs();
   playStart = Date.now();
@@ -71,21 +75,39 @@ function startGame(line){
   buffs = {force:0, garde:0, charme:0, encens:0};
   camps = 0; bossPending = false; quest = null;
   enemy = null;
-  show("#v-battle");
-  spawnPlayer();
-  $("#f-enemy").style.opacity = 0;
-  $("#capsule").style.display = "none";
-  setActions([]);
-  say("Bienvenue dans les Hautes Herbes, dresseur·euse !", 700).then(nextEnemy);
+  newRun(routeId, null);
+  busy = false;
+  showMap();
 }
 
 function gameOver(){
-  show("#v-over");
+  if(inRoute()){
+    // Défaite sur une Route (D10) : la Route est terminée officiellement ; on peut s'entraîner
+    // depuis le dernier campement, sans rien débloquer.
+    run.resolved = true;
+    run.phase = "end";
+    run.log.outcome = "defeat";
+    $("#over-title").textContent = "Fin de la Route";
+    $("#over-score").textContent = rowOf(run.pos)+"/10";
+    $("#over-msg").textContent = "rangée atteinte";
+    $("#over-note").textContent = (run.lastCamp ? "" : "Cette fois, la Lisière était trop grande pour toi. ") +
+      (campSnapshot ? "Reviens au campement pour essayer autrement. Ce sera pour t'entraîner." : "");
+    $("#btn-lastcamp").textContent = "⛺ S'entraîner depuis le dernier campement";
+    $("#btn-quick").textContent = "↺ Nouvelle Route (même compagnon)";
+    $("#btn-lastcamp").style.display = campSnapshot ? "" : "none";
+    show("#v-over");
+    return;
+  }
+  $("#over-title").textContent = "Fin de l'aventure";
+  $("#over-note").textContent = "";
+  $("#btn-lastcamp").textContent = "⛺ Reprendre au dernier camp";
+  $("#btn-quick").textContent = "↺ Recommencer (même starter)";
   $("#btn-lastcamp").style.display = campSnapshot ? "" : "none";
   $("#over-score").textContent = streak;
   $("#over-msg").textContent = streak<=1 ? "victoire… courage !" :
     streak<5 ? "victoires — pas mal !" :
     streak<10 ? "victoires — beau parcours !" : "victoires — légendaire !";
+  show("#v-over");
 }
 
 /* =================== BOOT =================== */
@@ -101,10 +123,23 @@ $("#btn-dex").onclick = ()=>{ sfx.click(); show("#v-dex"); };
 $("#btn-dex-back").onclick = ()=>{ sfx.click(); show("#v-title"); };
 $("#btn-retry").onclick = ()=>{ sfx.click(); show("#v-title"); };
 $("#btn-quick").onclick = ()=>{ sfx.click(); if(lastLine) startGame(lastLine); };
+// Reprise au dernier campement. Sur une Route, c'est un entraînement : rien ne s'y débloque.
 $("#btn-lastcamp").onclick = ()=>{
   sfx.click();
-  if(campSnapshot && loadCode(campSnapshot)){ sfx.heal(); resumeFromCode(); }
+  if(campSnapshot && loadCode(campSnapshot).ok){
+    if(inRoute()) run.practice = true;
+    sfx.heal(); resumeFromCode();
+  }
 };
+$("#btn-beyond").onclick = ()=>{ sfx.click(); toBeyond(); };
+$("#btn-end-title").onclick = ()=>{ sfx.click(); show("#v-title"); };
+// Un clic sur le message ou l'arène passe le texte en cours.
+$("#msg").onclick = $("#arena").onclick = ()=>{ skipText = true; };
+document.addEventListener("keydown", e=>{
+  if(busy && (e.key === " " || e.key === "Enter") && e.target.tagName !== "BUTTON" && $("#v-battle").classList.contains("on")){
+    skipText = true; e.preventDefault();
+  }
+});
 $("#btn-stats").onclick = ()=>{ sfx.click(); openStats("#v-title"); };
 $("#btn-camp-stats").onclick = ()=>{ sfx.click(); openStats("#v-camp"); };
 $("#btn-over-stats").onclick = ()=>{ sfx.click(); openStats("#v-over"); };
@@ -124,8 +159,9 @@ $("#btn-load").onclick = ()=>{ sfx.click(); $("#load-err").textContent=""; $("#l
 $("#btn-load-back").onclick = ()=>{ sfx.click(); show("#v-title"); };
 $("#btn-do-load").onclick = ()=>{
   sfx.click();
-  if(loadCode($("#load-input").value)){ sfx.lvl(); resumeFromCode(); }
-  else{ sfx.fail(); $("#load-err").textContent = "Code invalide ou abîmé… vérifie le copier-coller."; }
+  const r = loadCode($("#load-input").value);
+  if(r.ok){ sfx.lvl(); resumeFromCode(); }
+  else{ sfx.fail(); $("#load-err").textContent = r.err; }
 };
 $("#mute").onclick = ()=>{ muted = !muted; $("#mute").textContent = "SON : "+(muted?"OFF":"ON"); };
 show("#v-title");

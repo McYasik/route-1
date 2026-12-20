@@ -30,6 +30,13 @@ let capsules = 4, potions = 3, rappels = 1, busy = false;
 let buffs = {force:0, garde:0, charme:0, encens:0};
 let camps = 0, bossPending = false;
 const CAMP_EVERY = 3;
+// Partie en cours sur une Route (ARCHITECTURE.md 3.4). null hors partie ; mode "infini" dans
+// l'Au-delà et pour les vieux codes v1.
+let run = null;
+const inRoute = () => !!(run && run.mode === "route");
+// Un bonus durable ne vaut que sur une Route en cours : il s'éteint dans l'Au-delà. Un bonus
+// temporaire et un durable identiques ne se cumulent pas.
+const buffActive = k => buffs[k] > 0 || !!(inRoute() && run.routeBuffs[k]);
 
 // makeMon, stage, moveOf, xpNeed et stageForLvl sont dans rules.js.
 const player = () => team[active];
@@ -39,18 +46,40 @@ function show(viewId){
   document.querySelectorAll(".view").forEach(v=>v.classList.remove("on"));
   $(viewId).classList.add("on");
   $("#panel").style.display = (viewId==="#v-battle") ? "block" : "none";
+  refreshBottom();
+  // Changement d'écran : le focus va au titre de l'écran (WCAG 2.4.3), sauf en combat où les
+  // boutons d'action le prennent dès qu'ils apparaissent.
+  if(viewId !== "#v-battle"){
+    const h = $(viewId).querySelector(".h-lcd");
+    if(h){ if(!h.hasAttribute("tabindex")) h.tabIndex = -1; h.focus({preventScroll:true}); }
+  }
 }
+// Bas de console : la rangée sur une Route, la série et le prochain campement dans l'Au-delà.
+function refreshBottom(){
+  const route = inRoute();
+  $("#bar-route").style.display = route ? "" : "none";
+  $("#bar-infini").style.display = route ? "none" : "";
+  if(route) $("#row-ui").textContent = rowOf(run.pos);
+}
+const rowOf = id => Number((/^r(\d+)/.exec(id || "") || [0, 0])[1]);
 
 /* =================== MESSAGES =================== */
 const sleep = ms => new Promise(r=>setTimeout(r,ms));
+// Un clic sur le message ou l'arène passe le texte en cours : il s'affiche en entier et l'attente
+// qui suit s'arrête. Les parties raccourcissent sans rien retirer.
+let skipText = false;
 async function say(txt, hold=900){
   const box = $("#msg");
+  skipText = false;
+  // Les lecteurs d'écran reçoivent le message entier d'un coup, pas lettre par lettre.
+  $("#msg-sr").textContent = txt;
   box.textContent = "";
   for(let i=0;i<txt.length;i++){
+    if(skipText){ box.textContent = txt; break; }
     box.textContent += txt[i];
     if(i%3===0) await sleep(11);
   }
-  await sleep(hold);
+  for(let t=0; t<hold && !skipText; t+=50) await sleep(Math.min(50, hold-t));
 }
 
 /* =================== UI COMBAT =================== */
@@ -79,12 +108,14 @@ function refreshBars(){
   }
   $("#streak-ui").textContent = streak;
   $("#camp-ui").textContent = CAMP_EVERY - (streak % CAMP_EVERY);
-  const bl = [];
-  if(buffs.force>0) bl.push("⚔FORCE×"+buffs.force);
-  if(buffs.garde>0) bl.push("⛨GARDE×"+buffs.garde);
-  if(buffs.charme>0) bl.push("◉CHARME×"+buffs.charme);
-  if(buffs.encens>0) bl.push("✶XP×"+buffs.encens);
-  $("#buffs-ui").textContent = bl.join(" ");
+  refreshBottom();
+  $("#buffs-ui").textContent = buffsText();
+}
+// Bonus actifs, en texte court : « Route » pour un bonus durable, le nombre de combats sinon.
+function buffsText(){
+  const noms = {force:"⚔FORCE", garde:"⛨GARDE", charme:"◉CHARME", encens:"✶XP"};
+  return Object.keys(noms).filter(buffActive)
+    .map(k => noms[k] + (inRoute() && run.routeBuffs[k] ? " Route" : "×"+buffs[k])).join(" ");
 }
 function setStag(sel, st){
   const el = $(sel);
@@ -149,21 +180,32 @@ function setActions(list){
   list.forEach(a=>{
     const b = document.createElement("button");
     b.className = "act" + (a.main ? " main" : "");
-    b.innerHTML = a.label + (a.sub ? "<small>"+a.sub+"</small>" : "");
+    // Le symbole de tête (⚔, ◉…) est décoratif : le lecteur d'écran lit seulement le mot.
+    const lb = a.label.replace(/^([^\p{L}\p{N}(]+)\s/u, '<span aria-hidden="true">$1</span> ');
+    b.innerHTML = lb + (a.sub ? "<small>"+a.sub+"</small>" : "");
     b.disabled = !!a.off;
     b.onclick = ()=>{ if(busy) return; sfx.click(); a.fn(); };
     box.appendChild(b);
   });
+  // Le focus suit le menu : sans cela il tombait sur la page à chaque entrée en combat.
+  if(list.length && $("#v-battle").classList.contains("on")) box.querySelector("button:not(:disabled)")?.focus({preventScroll:true});
 }
 function mainMenu(){
   const kos = team.filter(m=>m.hp<=0).length;
   setActions([
     {label:"⚔ Attaque", main:true, fn:moveMenu},
-    {label:"◉ Capsule", sub:"reste : "+capsules, off:capsules<=0, fn:tryCapture},
+    capsuleAction(),
     {label:"✚ Potion", sub:"reste : "+potions, off:potions<=0, fn:usePotion},
     {label:"✣ Rappel", sub:"reste : "+rappels+(kos?" · "+kos+" K.O.":""), off:rappels<=0||kos===0, fn:rappelMenu},
     {label:"⇄ Équipe", sub:team.length+" / 3", fn:teamMenu},
   ]);
+}
+// Le gardien ne se capture que sous 25 % de ses PV : la condition s'affiche sur le bouton.
+const guardianTooStrong = () => !!(enemy && enemy.ctx === "guardian" && enemy.hp > enemy.maxhp*0.25);
+function capsuleAction(){
+  if(capsules <= 0) return {label:"◉ Capsule", sub:"Il te faut une capsule.", off:true, fn:tryCapture};
+  if(guardianTooStrong()) return {label:"◉ Capsule", sub:"Il faut encore l'affaiblir.", off:true, fn:tryCapture};
+  return {label:"◉ Capsule", sub:"reste : "+capsules, fn:tryCapture};
 }
 function rappelMenu(){
   setActions([

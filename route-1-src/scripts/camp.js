@@ -122,18 +122,44 @@ function maybeNpc(){
 }
 
 /* =================== SAUVEGARDE PAR CODE =================== */
+// Code v2 : v1 plus l'état de Route `run`, pris au campement ou à la Veillée seulement, dans un
+// état stable (ARCHITECTURE.md 6.1). La carte n'y est pas : on la régénère depuis sa graine.
 function saveCode(){
   const ser = m=>({l:LINES.indexOf(m.line), si:m.si, lvl:m.lvl, hp:m.hp, xp:m.xp, a:m.alpha?1:0, mh:m.maxhp, at:m.atk, st:m.status?m.status.k:0});
-  const d = {v:1, team:team.map(ser), box:box.map(ser), active, streak, capsules, potions, rappels,
+  const d = {v:2, run, team:team.map(ser), box:box.map(ser), active, streak, capsules, potions, rappels,
     buffs, camps, bossPending,
     quest: quest ? {n:quest.npcIdx, type:quest.type, t:quest.t, need:quest.need, got:quest.got, done:quest.done, text:quest.text, rw:quest.rewardObj} : null,
     stats: Object.assign({}, stats, {playMs: totalPlayMs()}), ach: unlocked};
   return btoa(unescape(encodeURIComponent(JSON.stringify(d))));
 }
+const CODE_ILLISIBLE = "Ce code ne ressemble pas à un code de Route 1.";
+const CODE_VERSION = "Ce code vient d'une version différente du jeu.";
+// Valide un code en entier avant de toucher à la partie : un code refusé ne change rien.
+// Renvoie {ok:true} ou {ok:false, err:"message à afficher"}.
 function loadCode(code){
+  let d;
+  try{ d = JSON.parse(decodeURIComponent(escape(atob(String(code).trim())))); }
+  catch(e){ return {ok:false, err:CODE_ILLISIBLE}; }
+  if(!d || typeof d !== "object") return {ok:false, err:CODE_ILLISIBLE};
+  if(d.v !== 1 && d.v !== 2) return {ok:false, err:CODE_VERSION};
+  const entier = (x, min, max) => Number.isInteger(x) && x >= min && x <= max;
+  const creatureOk = c => c && entier(c.l, 0, LINES.length-1) && entier(c.si, 0, 2) && entier(c.lvl, 1, 100)
+    && (!c.st || STATUS[c.st] || c.st === "burn");
+  if(!Array.isArray(d.team) || d.team.length < 1 || d.team.length > 3 || !d.team.every(creatureOk)
+    || (d.box && (!Array.isArray(d.box) || !d.box.every(creatureOk)))) return {ok:false, err:CODE_ILLISIBLE};
+  if((d.capsules !== undefined && !entier(d.capsules, 0, 6)) || (d.potions !== undefined && !entier(d.potions, 0, 5))
+    || (d.rappels !== undefined && !entier(d.rappels, 0, 3))) return {ok:false, err:CODE_ILLISIBLE};
+  let carte = null;
+  if(d.v === 2 && d.run && d.run.mode === "route"){
+    const r = d.run;
+    if(!ROUTES[r.routeId] || !Number.isInteger(r.seed)) return {ok:false, err:CODE_ILLISIBLE};
+    if(r.gen !== ROUTE_GEN) return {ok:false, err:CODE_VERSION};
+    carte = genRoute(r.routeId, r.seed, r.gen, {guardian: r.guardianChoice ?? undefined});
+    const chemin = Array.isArray(r.path) ? r.path : [];
+    if(!nodeById(carte, r.pos) || !chemin.length || !chemin.every(id => nodeById(carte, id)))
+      return {ok:false, err:CODE_ILLISIBLE};
+  }
   try{
-    const d = JSON.parse(decodeURIComponent(escape(atob(code.trim()))));
-    if(!d.team || !d.team.length) return false;
     const de = s=>{
       const m = makeMon(LINES[s.l], s.si, s.lvl);
       if(s.mh) m.maxhp = s.mh;
@@ -151,25 +177,47 @@ function loadCode(code){
     quest = d.quest ? {npcIdx:d.quest.n, type:d.quest.type, t:d.quest.t, need:d.quest.need, got:d.quest.got, done:d.quest.done, text:d.quest.text, rewardObj:d.quest.rw} : null;
     if(d.stats) stats = Object.assign(freshStats(), d.stats);
     if(d.ach) unlocked = d.ach;
+    // Un code v1, ou pris dans l'Au-delà, reprend dans l'Au-delà.
+    run = carte ? d.run : {mode:"infini"};
+    routeMap = carte;
     playStart = Date.now();
-    return true;
-  }catch(e){ return false; }
+    return {ok:true};
+  }catch(e){ return {ok:false, err:CODE_ILLISIBLE}; }
 }
 
 /* =================== CAMPEMENT =================== */
 function campMsg(t){ $("#camp-msg").textContent = t; }
-function enterCamp(){
+// kind : "camp" ou "vigil" sur une Route, absent dans l'Au-delà.
+function enterCamp(kind){
   busy = true;
-  camps++;
-  if(camps % 3 === 0) bossPending = true;
-  [...team, ...box].forEach(m=>{ m.hp = m.maxhp; m.status = null; });
-  rappels = Math.min(3, rappels + 1);
-  $("#camp-note").innerHTML = "Toute l'équipe est <b>soignée et réanimée</b> ! Tu reçois <b>+1 Rappel</b>.<br>Les Potions, elles, se trouvent sur les adversaires vaincus…" +
-    (bossPending ? "<br><b style='color:#8a2a20'>⚠ Rumeur : une créature ALPHA rôde sur la route. Prépare-toi !</b>" : "<br>Prochain campement dans "+CAMP_EVERY+" victoires.");
+  $("#camp-title").textContent = kind === "vigil" ? "⛺ Veillée" : "⛺ Campement";
+  if(kind === "vigil"){
+    // La Veillée conclut la Route sans l'effacer : 50 % des PV, réanimation à 25 %, états retirés.
+    [...team, ...box].forEach(m=>{
+      m.hp = m.hp > 0 ? Math.min(m.maxhp, m.hp + Math.round(m.maxhp*0.5)) : Math.round(m.maxhp*0.25);
+      m.status = null;
+    });
+    $("#camp-note").innerHTML = "Le sommet est tout proche. Prépare ton équipe.<br>Autour du feu, chacun récupère <b>la moitié de ses PV</b> ; les créatures K.O. reviennent à <b>25 %</b>.";
+  }else{
+    [...team, ...box].forEach(m=>{ m.hp = m.maxhp; m.status = null; });
+    rappels = Math.min(3, rappels + 1);
+  }
+  if(kind){
+    run.lastCamp = run.pos;
+    if(kind === "camp") $("#camp-note").innerHTML = "Toute l'équipe est <b>soignée et réanimée</b> ! Tu reçois <b>+1 Rappel</b>." +
+      (rowOf(run.pos) === 5 ? "<br>Repose ton équipe, ou poursuis pour gagner de l'expérience." : "");
+  }else{
+    camps++;
+    if(camps % 3 === 0) bossPending = true;
+    $("#camp-note").innerHTML = "Toute l'équipe est <b>soignée et réanimée</b> ! Tu reçois <b>+1 Rappel</b>.<br>Les Potions, elles, se trouvent sur les adversaires vaincus…" +
+      (bossPending ? "<br><b style='color:#8a2a20'>⚠ Rumeur : une créature ALPHA rôde sur la route. Prépare-toi !</b>" : "<br>Prochain campement dans "+CAMP_EVERY+" victoires.");
+  }
   campMsg("");
   $("#save-output").style.display = "none";
   show("#v-camp");
-  maybeNpc();
+  $("#camp-npc").innerHTML = "";
+  // Sur une Route, les PNJ sont des étapes de la carte, pas des visiteurs du campement.
+  if(!kind) maybeNpc();
   renderQuestLine();
   renderCamp();
   sfx.heal();
@@ -177,7 +225,9 @@ function enterCamp(){
 }
 function resumeFromCode(){
   busy = true;
-  $("#camp-note").innerHTML = "<b>Partie chargée !</b> Organise ton équipe, puis reprends la route." +
+  $("#camp-title").textContent = inRoute() && rowOf(run.pos) === 9 ? "⛺ Veillée" : "⛺ Campement";
+  $("#camp-note").innerHTML = (inRoute() && run.practice ? "<b>Entraînement.</b> Une victoire ici ne débloque rien.<br>" : "") +
+    "<b>Partie chargée !</b> Organise ton équipe, puis reprends la route." +
     (bossPending ? "<br><b style='color:#8a2a20'>⚠ Une créature ALPHA t'attend dehors…</b>" : "");
   campMsg("");
   $("#camp-npc").innerHTML = "";
@@ -256,6 +306,7 @@ function renderCamp(){
   }
 }
 async function leaveCamp(){
+  if(inRoute()){ resolveNode(run.pos); backToMap(); return; }
   show("#v-battle");
   spawnPlayer();
   $("#f-enemy").style.opacity = 0;

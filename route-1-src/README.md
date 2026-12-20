@@ -32,9 +32,15 @@ version tout-en-un, tout est normal.
 Depuis `route-1-src`, sans dépendance (Node 22 ou plus, Chrome pour le bout en bout) :
 - `node tests/run.js` — tests unitaires. `rules.test.js` rejoue 699 scénarios de règles et les
   compare aux valeurs relevées avant l'extraction de `rules.js` (`tests/fixtures/regles.json`).
+  `route.test.js` vérifie le contrat de la carte sur 10 000 graines et publie ses mesures.
 - `node build.js && node tests/e2e.mjs` — parties jouées dans Chrome sans interface (aucune
-  fenêtre), en `file://` et en tout-en-un : partie complète, sauvegarde, code v1 de référence
-  (`tests/fixtures/code-v1.txt`), code invalide, console sans erreur.
+  fenêtre), en `file://` et en tout-en-un : une Route jusqu'au gardien puis 3 combats dans
+  l'Au-delà, code v2 du campement, codes invalides sans effet, double clic, défaite et reprise
+  d'entraînement, clavier seul, code v1 de référence (`tests/fixtures/code-v1.txt`), console sans
+  erreur. Le compagnon y est renforcé : ce test vérifie l'enchaînement, pas l'équilibrage.
+- `node tests/voir-route.js 42` — affiche la carte de la graine 42 en texte.
+- `node tests/simu.js` — simule des Routes complètes (un robot prudent pour l'instant) et donne le
+  taux de victoire par départ ; `node tests/simu.js 3 0.5 10` essaie d'autres niveaux.
 - `tests/references.js` relève les valeurs de référence. Ne le relancer que si une règle change
   volontairement, et le dire dans le message de commit.
 

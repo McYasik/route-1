@@ -94,7 +94,8 @@ canvas.sprite{image-rendering:pixelated; image-rendering:crisp-edges; display:bl
 .card:nth-child(3n) .slot{animation-delay:.8s}
 .card .nm{font-weight:bold; font-size:11px; margin-top:4px; letter-spacing:.5px;}
 .card .meta{font-size:9px; color:var(--ink2); margin-top:2px;}
-.tpill{display:inline-block; font-size:9px; font-weight:bold; letter-spacing:1px; color:#fff;
+/* Texte foncé : le blanc n'atteignait pas 4,5:1 sur les couleurs de type (Eau, Plante). */
+.tpill{display:inline-block; font-size:9px; font-weight:bold; letter-spacing:1px; color:var(--ink);
   padding:2px 7px; border-radius:8px; margin-top:4px; text-transform:uppercase;}
 .dexdesc{font-size:10px; color:var(--ink2); margin-top:4px; line-height:1.35; min-height:26px;}
 .center-row{display:flex; justify-content:center; gap:8px; margin-top:12px;}
@@ -155,7 +156,8 @@ canvas.sprite{image-rendering:pixelated; image-rendering:crisp-edges; display:bl
   .logo{font-size:26px; letter-spacing:5px;}
 }
 @media (prefers-reduced-motion:reduce){
-  *{animation-duration:.001s !important; transition-duration:.001s !important;}
+  /* Un cycle de 1 ms qui se répète à l'infini clignote : une seule itération, puis l'arrêt. */
+  *{animation-duration:.001s !important; animation-iteration-count:1 !important; transition-duration:.001s !important;}
 }
 
 /* ---------- STATS / SUCCÈS / TOAST / ÉTATS ---------- */
@@ -273,11 +275,11 @@ canvas.sprite{image-rendering:pixelated; image-rendering:crisp-edges; display:bl
   box-shadow:0 4px 0 #151a30; transition:transform .06s;
 }
 .act:active{transform:translateY(3px); box-shadow:0 1px 0 #151a30;}
-.act:disabled{opacity:.35; cursor:default;}
+.act:disabled{opacity:.6; cursor:default;}  /* la raison (« Il faut encore l'affaiblir. ») reste lisible */
 .act.main{background:linear-gradient(180deg,#ff8a72,var(--accent)); color:#3a1410; box-shadow:0 4px 0 #8a2a20;}
 .act.main:active{box-shadow:0 1px 0 #8a2a20;}
 .act small{display:block; font-size:9px; opacity:.75; margin-top:2px; text-transform:none; letter-spacing:0;}
-.console-bottom{display:flex; justify-content:space-between; align-items:center; margin-top:14px; font-size:9px; letter-spacing:2px; color:#7a83b8;}
+.console-bottom{display:flex; justify-content:space-between; align-items:center; margin-top:14px; font-size:9px; letter-spacing:2px; color:#9aa2d4;}
 .speaker{display:flex; gap:4px;}
 .speaker i{width:4px; height:22px; background:#141830; border-radius:2px; display:block;}
 #mute{background:none; border:1px solid #3a4370; color:#7a83b8; border-radius:4px; font-family:inherit; font-size:9px; letter-spacing:2px; padding:4px 8px; cursor:pointer;}
@@ -286,11 +288,73 @@ canvas.sprite{image-rendering:pixelated; image-rendering:crisp-edges; display:bl
 .bigscore{font-size:30px; font-weight:bold; letter-spacing:4px;}
 
 </style>
+<style>
+/* ---------- CARTE DE LA ROUTE ---------- */
+/* Lisible sans la couleur : chaque état a aussi une marque (✓, ●) ou une forme de contour. */
+.sr-only{position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden;
+  clip:rect(0 0 0 0); white-space:nowrap; border:0;}
+button.card{font-family:inherit; color:inherit; width:100%;}
+/* Double anneau : le bleu ressort sur le crème, l'anneau clair sur la forêt sombre (3:1 partout). */
+.card:focus-visible, .map-node:focus-visible, .lcd-btn:focus-visible, .mini-btn:focus-visible,
+.act:focus-visible, .map-box summary:focus-visible{outline:3px solid #1a4fd0; outline-offset:2px; box-shadow:0 0 0 5px #fffbe8;}
+/* Titre qui reçoit le focus au changement d'écran : marqué par un fond, sans cadre. */
+.h-lcd:focus{outline:none;}
+.h-lcd:focus-visible{background:rgba(26,79,208,.12);}
+h1.brand{margin:0; font-size:13px;}
+.card .nm, .card .slot{display:flex; justify-content:center;}
+#v-event .mini-btn{min-height:44px; font-size:10px; padding:6px 10px; white-space:normal; text-align:left;}
+.map-help{font-size:11px; font-weight:bold; margin-bottom:4px;}
+
+.map-guardian{font-size:11px; line-height:1.4; margin-bottom:6px;}
+.map-team{list-style:none; display:grid; gap:4px; margin-bottom:6px;}
+.map-team li{display:grid; grid-template-columns:1fr auto; gap:0 8px; font-size:10px;
+  border:1.5px solid var(--ink); border-radius:5px; padding:3px 6px; background:rgba(255,255,255,.3);}
+.map-team li.ko{background:rgba(232,64,31,.12); border-style:dashed;}
+.map-team .nm{font-weight:bold;}
+.map-team .minihp{grid-column:1 / -1;}
+.map-bag{font-size:10px; color:var(--ink); margin-bottom:4px;}
+
+.map{position:relative; margin:8px 0; border-radius:6px; overflow:hidden;
+  /* Herbes en bas (rangées 1-4), forêt plus sombre en haut (rangées 5-8). */
+  background:linear-gradient(0deg, rgba(150,200,90,.30) 0%, rgba(150,200,90,.30) 40%,
+    rgba(60,110,60,.30) 55%, rgba(40,80,50,.38) 100%);}
+.map-paths{position:absolute; inset:0; width:100%; height:100%;}
+.map-paths line{stroke:var(--ink2); stroke-width:2; stroke-dasharray:4 4; opacity:.7;}
+.map-paths line.done{stroke:var(--ink); stroke-width:4; stroke-dasharray:none; opacity:1;}
+.map-paths line.lit{stroke:#1a4fd0; stroke-width:3; stroke-dasharray:none; opacity:1;}
+
+.map-node{position:absolute; transform:translate(-50%, -50%); max-width:104px; min-height:44px;
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px;
+  font-family:inherit; font-size:9px; line-height:1.15; color:var(--ink); text-align:center;
+  background:var(--lcd); border:1.5px dashed var(--ink2); border-radius:6px; padding:3px 2px;
+  cursor:default; overflow:hidden;}
+.map-node .ic{font-size:12px; font-weight:bold;}
+.map-node .lb{overflow-wrap:anywhere;}
+.map-node.s-hors{opacity:.45; background:transparent; border-style:dotted;}
+.map-node.s-parcourue{border:2px solid var(--ink); background:#d6d1b4;}
+/* La marque ● et la double bordure portent l'état ; la pulsation ne joue que 3 fois (WCAG 2.2.2). */
+.map-node.s-ici{border:3px double var(--ink); background:#fff3c4; animation:ici 1.4s ease-in-out 3;}
+.map-node.s-atteignable{border:3px solid var(--ink); cursor:pointer; background:#fffbe8; font-weight:bold;}
+.map-node.s-atteignable:hover{background:#fff3c4;}
+.map-node.k-fierce{color:#8a2a20;}
+.map-node.k-guardian{border-color:#8a2a20;}
+.map-node.lit{background:#e3ecff;}
+.map-node.dim{opacity:.3;}
+@keyframes ici{50%{box-shadow:0 0 0 4px rgba(44,51,36,.25)}}
+
+.map-summary{font-size:10.5px; line-height:1.4; min-height:42px; border:1.5px dashed var(--ink2);
+  border-radius:6px; padding:6px 8px; margin-bottom:6px;}
+.map-box{font-size:10px; margin-bottom:6px;}
+.map-box summary{cursor:pointer; font-weight:bold; min-height:24px; padding:4px 0;}
+.map-box p{margin:2px 0 2px 10px;}
+.map-legend{font-size:9px; color:var(--ink); line-height:1.4;}
+
+</style>
 </head>
 <body>
 <div class="console">
   <div class="console-top">
-    <div class="brand">ROUTE 1<small>8 BIT</small></div>
+    <h1 class="brand">ROUTE 1<small>8 BIT</small></h1>
     <div class="power"><span class="led"></span>POWER</div>
   </div>
 
@@ -311,7 +375,7 @@ canvas.sprite{image-rendering:pixelated; image-rendering:crisp-edges; display:bl
 
       <!-- CHOIX DU STARTER -->
       <div class="view" id="v-pick">
-        <div class="h-lcd">Choisis ton compagnon</div>
+        <h2 class="h-lcd">Choisis ton compagnon</h2>
         <div class="cards" id="pick-cards"></div>
         <div class="dexdesc" id="pick-desc" style="text-align:center; margin-top:10px;">Chaque compagnon évolue 2 fois (N.9 puis N.15).</div>
       </div>
@@ -344,6 +408,35 @@ canvas.sprite{image-rendering:pixelated; image-rendering:crisp-edges; display:bl
         <div class="center-row"><button class="lcd-btn alt" id="btn-dex-back">Retour</button></div>
       </div>
 
+      <!-- CARTE DE LA ROUTE -->
+      <div class="view" id="v-map">
+        <h2 class="h-lcd" id="map-title" tabindex="-1">La Lisière</h2>
+        <div class="map-guardian" id="map-guardian"></div>
+        <div class="map-panel" id="map-panel"></div>
+        <div class="map" id="map"></div>
+        <p class="map-help" id="map-help"></p>
+        <p class="map-summary" id="map-summary" aria-live="polite"></p>
+        <details class="map-box" id="map-box"></details>
+        <p class="map-legend" id="map-legend">⚔ combat · ☠ féroce · ? événement · ☺ PNJ · ▣ coffre · ⛺ campement · Ω gardien<br>★ en tête du prochain combat · ✓ parcourue · ● tu es ici · contour épais : atteignable · pointillés : plus loin · grisé : hors de portée</p>
+      </div>
+
+      <!-- ÉTAPE SANS COMBAT (provisoire jusqu'au lot 4 : une trouvaille) -->
+      <div class="view" id="v-event">
+        <h2 class="h-lcd" id="event-title" tabindex="-1">Étape</h2>
+        <div id="event-box"></div>
+      </div>
+
+      <!-- FIN DE ROUTE -->
+      <div class="view" id="v-route-end">
+        <h2 class="h-lcd" id="end-title" tabindex="-1">Fin de Route</h2>
+        <div class="campnote" id="end-text"></div>
+        <div id="end-team"></div>
+        <div class="center-row">
+          <button class="lcd-btn" id="btn-beyond">▶ Continuer dans l'Au-delà</button>
+          <button class="lcd-btn alt" id="btn-end-title">Menu titre</button>
+        </div>
+      </div>
+
       <!-- COMBAT -->
       <div class="view" id="v-battle">
         <div class="arena" id="arena">
@@ -368,7 +461,7 @@ canvas.sprite{image-rendering:pixelated; image-rendering:crisp-edges; display:bl
 
       <!-- CAMPEMENT -->
       <div class="view" id="v-camp">
-        <div class="h-lcd">⛺ Campement</div>
+        <h2 class="h-lcd" id="camp-title" tabindex="-1">⛺ Campement</h2>
         <div class="campnote" id="camp-note">Toute l'équipe est soignée et réanimée !</div>
         <div id="camp-npc"></div>
         <div id="camp-quest"></div>
@@ -380,16 +473,17 @@ canvas.sprite{image-rendering:pixelated; image-rendering:crisp-edges; display:bl
         <div class="center-row">
           <button class="lcd-btn" id="btn-resume">▶ Reprendre la route</button>
           <button class="lcd-btn alt" id="btn-save">💾 Code</button>
-          <button class="lcd-btn alt" id="btn-camp-stats">📊</button>
+          <button class="lcd-btn alt" id="btn-camp-stats" aria-label="Stats et succès">📊</button>
         </div>
         <textarea class="codearea" id="save-output" readonly style="display:none;"></textarea>
       </div>
 
       <!-- GAME OVER -->
       <div class="view" id="v-over">
-        <div class="h-lcd" style="border:none;">Fin de l'aventure</div>
+        <h2 class="h-lcd" id="over-title" tabindex="-1" style="border:none;">Fin de l'aventure</h2>
         <div class="bigscore" id="over-score">0</div>
         <div class="tagline" id="over-msg">victoires</div>
+        <p class="dexdesc" id="over-note" style="text-align:center;"></p>
         <button class="lcd-btn" id="btn-lastcamp">⛺ Reprendre au dernier camp</button>
         <button class="lcd-btn alt" id="btn-quick">↺ Recommencer (même starter)</button>
         <button class="lcd-btn alt" id="btn-over-stats">📊 Stats</button>
@@ -401,12 +495,15 @@ canvas.sprite{image-rendering:pixelated; image-rendering:crisp-edges; display:bl
 
   <!-- PANNEAU DE CONTRÔLE -->
   <div class="panel" id="panel" style="display:none;">
-    <div class="msgbox" id="msg">…</div>
+    <div class="msgbox" id="msg" aria-hidden="true">…</div>
     <div class="actions" id="actions"></div>
   </div>
 
+  <div class="sr-only" id="msg-sr" aria-live="polite"></div>
+
   <div class="console-bottom">
-    <span>STREAK <b id="streak-ui" style="color:var(--accent2)">0</b> · CAMP DANS <b id="camp-ui" style="color:#7ad07a">3</b></span>
+    <span id="bar-infini">STREAK <b id="streak-ui" style="color:var(--accent2)">0</b> · CAMP DANS <b id="camp-ui" style="color:#7ad07a">3</b></span>
+    <span id="bar-route" style="display:none;">RANGÉE <b id="row-ui" style="color:var(--accent2)">0</b>/10</span>
     <button id="mute">SON : ON</button>
     <div class="speaker"><i></i><i></i><i></i><i></i></div>
   </div>
@@ -855,7 +952,12 @@ const ROUTES = {
     // Lignées favorisées par zone (80 % des combats), par nom de type de LINES.
     groupes: {herbes:["Plante", "Électrik", "Eau"], foret:["Plante", "Poison", "Spectre"]},
     gardiens: ["Plante", "Électrik", "Poison", "Spectre"],
-    niveauGardien: 14,
+    // Niveau de base d'un combat sauvage selon la rangée (+0 ou +1 au tirage, +3 pour une féroce).
+    // Provisoire (D24) : le GDD visait 3 + rangée et 14 au gardien. Mesuré au lot 2, l'équipe ne
+    // dépasse guère le niveau 6-8 au sommet, et ces niveaux rendaient la Route presque injouable.
+    // Le lot 3 règle ces chiffres par la simulation.
+    niveau: row => 3 + Math.floor(row / 2),
+    niveauGardien: 10,
     // Poids relatifs de tirage des natures (CONTENU.md §1), selon la rangée.
     poids(row){
       if(row <= 4) return {wild:55, fierce: row <= 2 ? 0 : 8, event:20, npc:10, loot:7, camp:0};
@@ -983,7 +1085,7 @@ function remplir(rows, n, R, gardien, rng){
     delete n.line; delete n.lvl; delete n.event; delete n.npc;
     if(n.kind === "wild" || n.kind === "fierce"){
       n.line = tirerLignee(R, n.row, gardien, rng);
-      n.lvl = n.kind === "wild" ? 3 + n.row + rng.int(2) : 3 + n.row + 3;
+      n.lvl = n.kind === "wild" ? R.niveau(n.row) + rng.int(2) : R.niveau(n.row) + 3;
     }else if(n.kind === "event"){
       const libres = R.evenements.filter(e => !vus.has(e) && [R.zone(n.row), "partout"].includes(EVENTS[e].zone));
       if(!libres.length){ n.kind = "wild"; continue; }
@@ -1274,6 +1376,13 @@ let capsules = 4, potions = 3, rappels = 1, busy = false;
 let buffs = {force:0, garde:0, charme:0, encens:0};
 let camps = 0, bossPending = false;
 const CAMP_EVERY = 3;
+// Partie en cours sur une Route (ARCHITECTURE.md 3.4). null hors partie ; mode "infini" dans
+// l'Au-delà et pour les vieux codes v1.
+let run = null;
+const inRoute = () => !!(run && run.mode === "route");
+// Un bonus durable ne vaut que sur une Route en cours : il s'éteint dans l'Au-delà. Un bonus
+// temporaire et un durable identiques ne se cumulent pas.
+const buffActive = k => buffs[k] > 0 || !!(inRoute() && run.routeBuffs[k]);
 
 // makeMon, stage, moveOf, xpNeed et stageForLvl sont dans rules.js.
 const player = () => team[active];
@@ -1283,18 +1392,40 @@ function show(viewId){
   document.querySelectorAll(".view").forEach(v=>v.classList.remove("on"));
   $(viewId).classList.add("on");
   $("#panel").style.display = (viewId==="#v-battle") ? "block" : "none";
+  refreshBottom();
+  // Changement d'écran : le focus va au titre de l'écran (WCAG 2.4.3), sauf en combat où les
+  // boutons d'action le prennent dès qu'ils apparaissent.
+  if(viewId !== "#v-battle"){
+    const h = $(viewId).querySelector(".h-lcd");
+    if(h){ if(!h.hasAttribute("tabindex")) h.tabIndex = -1; h.focus({preventScroll:true}); }
+  }
 }
+// Bas de console : la rangée sur une Route, la série et le prochain campement dans l'Au-delà.
+function refreshBottom(){
+  const route = inRoute();
+  $("#bar-route").style.display = route ? "" : "none";
+  $("#bar-infini").style.display = route ? "none" : "";
+  if(route) $("#row-ui").textContent = rowOf(run.pos);
+}
+const rowOf = id => Number((/^r(\d+)/.exec(id || "") || [0, 0])[1]);
 
 /* =================== MESSAGES =================== */
 const sleep = ms => new Promise(r=>setTimeout(r,ms));
+// Un clic sur le message ou l'arène passe le texte en cours : il s'affiche en entier et l'attente
+// qui suit s'arrête. Les parties raccourcissent sans rien retirer.
+let skipText = false;
 async function say(txt, hold=900){
   const box = $("#msg");
+  skipText = false;
+  // Les lecteurs d'écran reçoivent le message entier d'un coup, pas lettre par lettre.
+  $("#msg-sr").textContent = txt;
   box.textContent = "";
   for(let i=0;i<txt.length;i++){
+    if(skipText){ box.textContent = txt; break; }
     box.textContent += txt[i];
     if(i%3===0) await sleep(11);
   }
-  await sleep(hold);
+  for(let t=0; t<hold && !skipText; t+=50) await sleep(Math.min(50, hold-t));
 }
 
 /* =================== UI COMBAT =================== */
@@ -1323,12 +1454,14 @@ function refreshBars(){
   }
   $("#streak-ui").textContent = streak;
   $("#camp-ui").textContent = CAMP_EVERY - (streak % CAMP_EVERY);
-  const bl = [];
-  if(buffs.force>0) bl.push("⚔FORCE×"+buffs.force);
-  if(buffs.garde>0) bl.push("⛨GARDE×"+buffs.garde);
-  if(buffs.charme>0) bl.push("◉CHARME×"+buffs.charme);
-  if(buffs.encens>0) bl.push("✶XP×"+buffs.encens);
-  $("#buffs-ui").textContent = bl.join(" ");
+  refreshBottom();
+  $("#buffs-ui").textContent = buffsText();
+}
+// Bonus actifs, en texte court : « Route » pour un bonus durable, le nombre de combats sinon.
+function buffsText(){
+  const noms = {force:"⚔FORCE", garde:"⛨GARDE", charme:"◉CHARME", encens:"✶XP"};
+  return Object.keys(noms).filter(buffActive)
+    .map(k => noms[k] + (inRoute() && run.routeBuffs[k] ? " Route" : "×"+buffs[k])).join(" ");
 }
 function setStag(sel, st){
   const el = $(sel);
@@ -1393,21 +1526,32 @@ function setActions(list){
   list.forEach(a=>{
     const b = document.createElement("button");
     b.className = "act" + (a.main ? " main" : "");
-    b.innerHTML = a.label + (a.sub ? "<small>"+a.sub+"</small>" : "");
+    // Le symbole de tête (⚔, ◉…) est décoratif : le lecteur d'écran lit seulement le mot.
+    const lb = a.label.replace(/^([^\p{L}\p{N}(]+)\s/u, '<span aria-hidden="true">$1</span> ');
+    b.innerHTML = lb + (a.sub ? "<small>"+a.sub+"</small>" : "");
     b.disabled = !!a.off;
     b.onclick = ()=>{ if(busy) return; sfx.click(); a.fn(); };
     box.appendChild(b);
   });
+  // Le focus suit le menu : sans cela il tombait sur la page à chaque entrée en combat.
+  if(list.length && $("#v-battle").classList.contains("on")) box.querySelector("button:not(:disabled)")?.focus({preventScroll:true});
 }
 function mainMenu(){
   const kos = team.filter(m=>m.hp<=0).length;
   setActions([
     {label:"⚔ Attaque", main:true, fn:moveMenu},
-    {label:"◉ Capsule", sub:"reste : "+capsules, off:capsules<=0, fn:tryCapture},
+    capsuleAction(),
     {label:"✚ Potion", sub:"reste : "+potions, off:potions<=0, fn:usePotion},
     {label:"✣ Rappel", sub:"reste : "+rappels+(kos?" · "+kos+" K.O.":""), off:rappels<=0||kos===0, fn:rappelMenu},
     {label:"⇄ Équipe", sub:team.length+" / 3", fn:teamMenu},
   ]);
+}
+// Le gardien ne se capture que sous 25 % de ses PV : la condition s'affiche sur le bouton.
+const guardianTooStrong = () => !!(enemy && enemy.ctx === "guardian" && enemy.hp > enemy.maxhp*0.25);
+function capsuleAction(){
+  if(capsules <= 0) return {label:"◉ Capsule", sub:"Il te faut une capsule.", off:true, fn:tryCapture};
+  if(guardianTooStrong()) return {label:"◉ Capsule", sub:"Il faut encore l'affaiblir.", off:true, fn:tryCapture};
+  return {label:"◉ Capsule", sub:"reste : "+capsules, fn:tryCapture};
 }
 function rappelMenu(){
   setActions([
@@ -1546,7 +1690,7 @@ async function playerAttack(i){
   sfx.atk();
   await anim("#f-player","lunge-r",450);
   let {dmg, eff} = damage(p, m, enemy);
-  if(buffs.force>0) dmg = Math.round(dmg*1.25);
+  if(buffActive("force")) dmg = Math.round(dmg*1.25);
   enemy.hp -= dmg;
   stats.dmgDealt += dmg;
   sfx.hit();
@@ -1578,11 +1722,11 @@ async function enemyTurn(){
   opts.sort((a,b)=> effMult(b.t,p.line.type)*b.p - effMult(a.t,p.line.type)*a.p);
   const m = (Math.random()<0.7) ? opts[0] : opts[Math.floor(Math.random()*opts.length)];
   drawFighter(enemy, true, "attaque"); // refreshBars, après le coup, la remet au repos
-  await say(stage(enemy).name+" sauvage utilise "+m.n+" !", 250);
+  await say(stage(enemy).name+(enemy.boss ? " ALPHA" : " sauvage")+" utilise "+m.n+" !", 250);
   sfx.atk();
   await anim("#f-enemy","lunge-l",450);
   let {dmg, eff} = damage(enemy, m, p);
-  if(buffs.garde>0) dmg = Math.max(1, Math.round(dmg*0.75));
+  if(buffActive("garde")) dmg = Math.max(1, Math.round(dmg*0.75));
   p.hp -= dmg;
   stats.dmgTaken += dmg;
   sfx.hit();
@@ -1641,12 +1785,12 @@ async function enemyFaints(){
   stats.wins++;
   if(wasBoss) stats.alphaWins++;
   if(p.hp / p.maxhp <= 0.10) stats.survivor = 1;
-  const gain = xpGain(enemy, buffs.encens>0);
+  const gain = xpGain(enemy, buffActive("encens"));
   if(wasBoss){
     capsules = Math.min(6, capsules + 2);
     await say("INCROYABLE ! Le "+stage(enemy).name+" ALPHA est vaincu ! +"+gain+" XP · +3 capsules !", 1100);
   }else{
-    await say(stage(enemy).name+" est K.O. ! +"+gain+" XP"+(buffs.encens>0?" (encens ✶)":"")+" · +1 capsule", 700);
+    await say(stage(enemy).name+" est K.O. ! +"+gain+" XP"+(buffActive("encens")?" (encens ✶)":"")+" · +1 capsule", 700);
   }
   if(streak > stats.maxStreak) stats.maxStreak = streak;
   checkAch();
@@ -1699,7 +1843,22 @@ async function enemyFaints(){
   await sleep(300);
   afterVictory();
 }
-function afterVictory(){
+// Unique sortie d'un combat gagné, par K.O. ou par capture. Sur une Route, la suite dépend du
+// contexte du combat (enemy.ctx), pas de la nature de la case (ARCHITECTURE.md 3.5).
+async function afterVictory(){
+  if(inRoute()){
+    const ctx = enemy.ctx;
+    if(ctx === "fierce") run.log.fierce++;
+    if(ctx === "guardian"){ resolveNode(run.pos); endRoute("win"); return; }
+    // Récompense provisoire d'une féroce : 2 objets garantis, avant le « 1 parmi 3 » du lot 4.
+    if(ctx === "fierce"){
+      await say("Une rencontre féroce rapporte gros !", 500);
+      for(let i = 0; i < 2; i++) await giveDrop(drawLoot());
+    }
+    resolveNode(run.pos);
+    backToMap();
+    return;
+  }
   if(streak > 0 && streak % CAMP_EVERY === 0) enterCamp();
   else nextEnemy();
 }
@@ -1772,7 +1931,7 @@ async function tryCapture(){
   await capsuleDrop();                        // la capsule tombe et rebondit
   // secousses (plus le monstre est en forme, plus il y en a de tendues)
   // Issue tirée d'avance (rules.js) ; l'animation montre les secousses tenues.
-  const {caught, wobbles} = captureRoll(captureChance(enemy, buffs.charme>0));
+  const {caught, wobbles} = captureRoll(captureChance(enemy, buffActive("charme")));
   const escaped = !caught;
   for(let i=0;i<wobbles;i++){
     await sleep(300);
@@ -1790,6 +1949,7 @@ async function tryCapture(){
     $("#f-enemy").classList.remove("bosshalo");
     const bossTag = enemy.boss ? " ALPHA" : "";
     if(enemy.boss){ enemy.alpha = true; delete enemy.boss; stats.alphaCaught++; }
+    if(inRoute()) run.log.captures.push(stage(enemy).id);
     enemy.status = null;
     stats.captures++;
     stats.caughtLines[enemy.line.type] = 1;
@@ -1826,16 +1986,47 @@ function spawnPlayer(){
   anim("#f-player","appear",500);
   refreshBars();
 }
-async function nextEnemy(){
+// Un Alpha : stade 3, PV ×1,6, attaque ×1,25.
+function makeAlpha(line, lvl){
+  const m = makeMon(line, 2, lvl);
+  m.maxhp = Math.round(m.maxhp*1.6); m.hp = m.maxhp;
+  m.atk = Math.round(m.atk*1.25);
+  m.boss = true;
+  return m;
+}
+// Adversaire suivant. Avec spec = {line, lvl, si, ctx} (étape de Route), cet adversaire-là ; sans
+// spec, le tirage de l'Au-delà.
+async function nextEnemy(spec){
+  if(spec){
+    const line = LINES[spec.line];
+    enemy = spec.ctx === "guardian" ? makeAlpha(line, spec.lvl) : makeMon(line, spec.si, spec.lvl);
+    enemy.ctx = spec.ctx;
+    stats.seen[stage(enemy).id] = 1;
+    drawFighter(enemy, true);
+    setHolderStyle("#f-enemy .holder", line.ghost);
+    $("#f-enemy").style.opacity = 1;
+    if(spec.ctx === "guardian"){
+      sfx.boss();
+      $("#f-enemy").classList.add("bosshalo");
+      refreshBars();
+      await say("La forêt se tait. Le "+stage(enemy).name+" ALPHA t'a vu·e arriver depuis longtemps.", 1100);
+    }else{
+      await anim("#f-enemy","appear",500);
+      refreshBars();
+      await say(spec.ctx === "fierce"
+        ? "Un "+stage(enemy).name+" féroce te barre la route ! (N."+enemy.lvl+")"
+        : "Un "+stage(enemy).name+" sauvage apparaît ! (N."+enemy.lvl+")", 600);
+    }
+    busy = false;
+    mainMenu();
+    return;
+  }
   const pool = LINES.filter(l => l !== player().line);
   const line = pool[Math.floor(Math.random()*pool.length)];
   if(bossPending){
     bossPending = false;
     const lvl = player().lvl + 3;
-    enemy = makeMon(line, 2, lvl);
-    enemy.maxhp = Math.round(enemy.maxhp*1.6); enemy.hp = enemy.maxhp;
-    enemy.atk = Math.round(enemy.atk*1.25);
-    enemy.boss = true;
+    enemy = makeAlpha(line, lvl);
     stats.seen[stage(enemy).id] = 1;
     drawFighter(enemy, true); // l'Alpha est un stade 3 : déjà le plus grand, le halo le distingue
     setHolderStyle("#f-enemy .holder", line.ghost);
@@ -1988,18 +2179,44 @@ function maybeNpc(){
 }
 
 /* =================== SAUVEGARDE PAR CODE =================== */
+// Code v2 : v1 plus l'état de Route `run`, pris au campement ou à la Veillée seulement, dans un
+// état stable (ARCHITECTURE.md 6.1). La carte n'y est pas : on la régénère depuis sa graine.
 function saveCode(){
   const ser = m=>({l:LINES.indexOf(m.line), si:m.si, lvl:m.lvl, hp:m.hp, xp:m.xp, a:m.alpha?1:0, mh:m.maxhp, at:m.atk, st:m.status?m.status.k:0});
-  const d = {v:1, team:team.map(ser), box:box.map(ser), active, streak, capsules, potions, rappels,
+  const d = {v:2, run, team:team.map(ser), box:box.map(ser), active, streak, capsules, potions, rappels,
     buffs, camps, bossPending,
     quest: quest ? {n:quest.npcIdx, type:quest.type, t:quest.t, need:quest.need, got:quest.got, done:quest.done, text:quest.text, rw:quest.rewardObj} : null,
     stats: Object.assign({}, stats, {playMs: totalPlayMs()}), ach: unlocked};
   return btoa(unescape(encodeURIComponent(JSON.stringify(d))));
 }
+const CODE_ILLISIBLE = "Ce code ne ressemble pas à un code de Route 1.";
+const CODE_VERSION = "Ce code vient d'une version différente du jeu.";
+// Valide un code en entier avant de toucher à la partie : un code refusé ne change rien.
+// Renvoie {ok:true} ou {ok:false, err:"message à afficher"}.
 function loadCode(code){
+  let d;
+  try{ d = JSON.parse(decodeURIComponent(escape(atob(String(code).trim())))); }
+  catch(e){ return {ok:false, err:CODE_ILLISIBLE}; }
+  if(!d || typeof d !== "object") return {ok:false, err:CODE_ILLISIBLE};
+  if(d.v !== 1 && d.v !== 2) return {ok:false, err:CODE_VERSION};
+  const entier = (x, min, max) => Number.isInteger(x) && x >= min && x <= max;
+  const creatureOk = c => c && entier(c.l, 0, LINES.length-1) && entier(c.si, 0, 2) && entier(c.lvl, 1, 100)
+    && (!c.st || STATUS[c.st] || c.st === "burn");
+  if(!Array.isArray(d.team) || d.team.length < 1 || d.team.length > 3 || !d.team.every(creatureOk)
+    || (d.box && (!Array.isArray(d.box) || !d.box.every(creatureOk)))) return {ok:false, err:CODE_ILLISIBLE};
+  if((d.capsules !== undefined && !entier(d.capsules, 0, 6)) || (d.potions !== undefined && !entier(d.potions, 0, 5))
+    || (d.rappels !== undefined && !entier(d.rappels, 0, 3))) return {ok:false, err:CODE_ILLISIBLE};
+  let carte = null;
+  if(d.v === 2 && d.run && d.run.mode === "route"){
+    const r = d.run;
+    if(!ROUTES[r.routeId] || !Number.isInteger(r.seed)) return {ok:false, err:CODE_ILLISIBLE};
+    if(r.gen !== ROUTE_GEN) return {ok:false, err:CODE_VERSION};
+    carte = genRoute(r.routeId, r.seed, r.gen, {guardian: r.guardianChoice ?? undefined});
+    const chemin = Array.isArray(r.path) ? r.path : [];
+    if(!nodeById(carte, r.pos) || !chemin.length || !chemin.every(id => nodeById(carte, id)))
+      return {ok:false, err:CODE_ILLISIBLE};
+  }
   try{
-    const d = JSON.parse(decodeURIComponent(escape(atob(code.trim()))));
-    if(!d.team || !d.team.length) return false;
     const de = s=>{
       const m = makeMon(LINES[s.l], s.si, s.lvl);
       if(s.mh) m.maxhp = s.mh;
@@ -2017,25 +2234,47 @@ function loadCode(code){
     quest = d.quest ? {npcIdx:d.quest.n, type:d.quest.type, t:d.quest.t, need:d.quest.need, got:d.quest.got, done:d.quest.done, text:d.quest.text, rewardObj:d.quest.rw} : null;
     if(d.stats) stats = Object.assign(freshStats(), d.stats);
     if(d.ach) unlocked = d.ach;
+    // Un code v1, ou pris dans l'Au-delà, reprend dans l'Au-delà.
+    run = carte ? d.run : {mode:"infini"};
+    routeMap = carte;
     playStart = Date.now();
-    return true;
-  }catch(e){ return false; }
+    return {ok:true};
+  }catch(e){ return {ok:false, err:CODE_ILLISIBLE}; }
 }
 
 /* =================== CAMPEMENT =================== */
 function campMsg(t){ $("#camp-msg").textContent = t; }
-function enterCamp(){
+// kind : "camp" ou "vigil" sur une Route, absent dans l'Au-delà.
+function enterCamp(kind){
   busy = true;
-  camps++;
-  if(camps % 3 === 0) bossPending = true;
-  [...team, ...box].forEach(m=>{ m.hp = m.maxhp; m.status = null; });
-  rappels = Math.min(3, rappels + 1);
-  $("#camp-note").innerHTML = "Toute l'équipe est <b>soignée et réanimée</b> ! Tu reçois <b>+1 Rappel</b>.<br>Les Potions, elles, se trouvent sur les adversaires vaincus…" +
-    (bossPending ? "<br><b style='color:#8a2a20'>⚠ Rumeur : une créature ALPHA rôde sur la route. Prépare-toi !</b>" : "<br>Prochain campement dans "+CAMP_EVERY+" victoires.");
+  $("#camp-title").textContent = kind === "vigil" ? "⛺ Veillée" : "⛺ Campement";
+  if(kind === "vigil"){
+    // La Veillée conclut la Route sans l'effacer : 50 % des PV, réanimation à 25 %, états retirés.
+    [...team, ...box].forEach(m=>{
+      m.hp = m.hp > 0 ? Math.min(m.maxhp, m.hp + Math.round(m.maxhp*0.5)) : Math.round(m.maxhp*0.25);
+      m.status = null;
+    });
+    $("#camp-note").innerHTML = "Le sommet est tout proche. Prépare ton équipe.<br>Autour du feu, chacun récupère <b>la moitié de ses PV</b> ; les créatures K.O. reviennent à <b>25 %</b>.";
+  }else{
+    [...team, ...box].forEach(m=>{ m.hp = m.maxhp; m.status = null; });
+    rappels = Math.min(3, rappels + 1);
+  }
+  if(kind){
+    run.lastCamp = run.pos;
+    if(kind === "camp") $("#camp-note").innerHTML = "Toute l'équipe est <b>soignée et réanimée</b> ! Tu reçois <b>+1 Rappel</b>." +
+      (rowOf(run.pos) === 5 ? "<br>Repose ton équipe, ou poursuis pour gagner de l'expérience." : "");
+  }else{
+    camps++;
+    if(camps % 3 === 0) bossPending = true;
+    $("#camp-note").innerHTML = "Toute l'équipe est <b>soignée et réanimée</b> ! Tu reçois <b>+1 Rappel</b>.<br>Les Potions, elles, se trouvent sur les adversaires vaincus…" +
+      (bossPending ? "<br><b style='color:#8a2a20'>⚠ Rumeur : une créature ALPHA rôde sur la route. Prépare-toi !</b>" : "<br>Prochain campement dans "+CAMP_EVERY+" victoires.");
+  }
   campMsg("");
   $("#save-output").style.display = "none";
   show("#v-camp");
-  maybeNpc();
+  $("#camp-npc").innerHTML = "";
+  // Sur une Route, les PNJ sont des étapes de la carte, pas des visiteurs du campement.
+  if(!kind) maybeNpc();
   renderQuestLine();
   renderCamp();
   sfx.heal();
@@ -2043,7 +2282,9 @@ function enterCamp(){
 }
 function resumeFromCode(){
   busy = true;
-  $("#camp-note").innerHTML = "<b>Partie chargée !</b> Organise ton équipe, puis reprends la route." +
+  $("#camp-title").textContent = inRoute() && rowOf(run.pos) === 9 ? "⛺ Veillée" : "⛺ Campement";
+  $("#camp-note").innerHTML = (inRoute() && run.practice ? "<b>Entraînement.</b> Une victoire ici ne débloque rien.<br>" : "") +
+    "<b>Partie chargée !</b> Organise ton équipe, puis reprends la route." +
     (bossPending ? "<br><b style='color:#8a2a20'>⚠ Une créature ALPHA t'attend dehors…</b>" : "");
   campMsg("");
   $("#camp-npc").innerHTML = "";
@@ -2122,12 +2363,413 @@ function renderCamp(){
   }
 }
 async function leaveCamp(){
+  if(inRoute()){ resolveNode(run.pos); backToMap(); return; }
   show("#v-battle");
   spawnPlayer();
   $("#f-enemy").style.opacity = 0;
   setActions([]);
   await say("En route ! L'aventure continue…", 500);
   nextEnemy();
+}
+
+</script>
+<script>
+/* =================== CARTE DE LA ROUTE (écran #v-map) =================== */
+// Dessin de la carte, entrée dans une étape, résolution, fin de Route et passage à l'Au-delà.
+// Les décisions (carte, déplacements) viennent de route.js ; ce fichier affiche et enchaîne.
+// Contrat d'interface : ARCHITECTURE.md 3.5 et §5, accessibilité §7.
+
+let routeMap = null;   // carte de la Route en cours, régénérée depuis run.seed
+
+const ROW_H = 62;      // hauteur d'une rangée, en pixels
+const PNJ_COURTS = ["Marcel", "Hortense", "Lou"];
+const ICONES = {start:"⌂", wild:"⚔", fierce:"☠", event:"?", npc:"☺", loot:"▣", camp:"⛺", vigil:"⛺", guardian:"Ω"};
+
+// Nouvelle Route : état de partie et carte (ARCHITECTURE.md 3.4).
+function newRun(routeId, guardianChoice){
+  run = {mode:"route", routeId, seed:(Date.now() ^ (Math.random()*2**32)) >>> 0, gen:ROUTE_GEN,
+    guardianChoice: guardianChoice ?? null, phase:"map", pos:"r0c0", path:["r0c0"], lastCamp:null,
+    routeBuffs:{force:false, garde:false, charme:false, encens:false}, pending:null, hint:null,
+    practice:false, resolved:false,
+    log:{captures:[], events:[], fierce:0, evolutions:[], lou:null, outcome:null}, startedAt:Date.now()};
+  routeMap = genRoute(routeId, run.seed, run.gen, {guardian: run.guardianChoice ?? undefined});
+}
+
+const typeOf = n => LINES[n.line].type;
+const guardianName = () => LINES[routeMap.guardian.line].stages[2].name;
+
+// Libellé court visible sur la case.
+function shortLabel(n){
+  switch(n.kind){
+    case "start":    return "Départ";
+    case "wild":     return typeOf(n)+" N."+n.lvl;
+    case "fierce":   return typeOf(n)+" N."+n.lvl;
+    case "event":    return EVENTS[n.event].nom;
+    case "npc":      return PNJ_COURTS[n.npc];
+    case "loot":     return "Coffre";
+    case "camp":     return "Camp";
+    case "vigil":    return "Veillée";
+    case "guardian": return guardianName()+" N."+n.lvl;
+  }
+}
+// Description complète, pour le libellé accessible et le résumé.
+function longLabel(n){
+  switch(n.kind){
+    case "start":    return "départ";
+    case "wild":     return "combat sauvage, type "+typeOf(n)+", niveau "+n.lvl;
+    case "fierce":   return "rencontre féroce, type "+typeOf(n)+", niveau "+n.lvl+", récompense au choix";
+    case "event":    return "événement, "+EVENTS[n.event].nom+", "+EVENTS[n.event].indice;
+    case "npc":      return "rencontre, "+NPCS[n.npc].name;
+    case "loot":     return "trouvaille, un coffre";
+    case "camp":     return "campement, soin complet";
+    case "vigil":    return "Veillée, soin partiel";
+    case "guardian": return "gardien, "+guardianName()+" ALPHA, type "+typeOf(n)+", niveau "+n.lvl;
+  }
+}
+// Une étape à venir reste lisible : on prépare son trajet en la lisant. Seules les étapes
+// devenues impossibles sont grisées.
+function nodeState(id, accessibles, avenir){
+  if(id === run.pos) return "ici";
+  if(run.path.includes(id)) return "parcourue";
+  if(accessibles.includes(id)) return "atteignable";
+  if(avenir.has(id)) return "avenir";
+  return "hors";
+}
+const ETATS = {ici:"Tu es ici", parcourue:"Parcourue", atteignable:"Atteignable", avenir:"Plus loin sur ta route", hors:"Hors de portée"};
+
+// Compagnons qui ont une attaque efficace contre ce type, d'après leurs vraies attaques et EFF.
+function advisedCompanions(type){
+  const out = [];
+  for(const m of team){
+    if(m.hp <= 0) continue;
+    const bon = m.moves.map((_, i) => moveOf(m, i)).find(mv => effMult(mv.t, type) > 1);
+    if(bon) out.push(stage(m).name+" ("+bon.n+")");
+  }
+  return out;
+}
+
+// Ce qu'une case laisse accessible, en une phrase : « Par là : 3 combats, 1 campement, Source. »
+function pathSummary(id){
+  const n = nodeById(routeMap, id);
+  const desc = [...descendants(routeMap, id)].map(x => nodeById(routeMap, x))
+    .filter(x => x.kind !== "vigil" && x.kind !== "guardian");
+  const nb = k => desc.filter(x => x.kind === k).length;
+  const parts = [];
+  const combats = nb("wild") + nb("fierce");
+  if(combats) parts.push(combats+" combat"+(combats>1?"s":"")+(nb("fierce") ? " (dont "+nb("fierce")+" féroce"+(nb("fierce")>1?"s":"")+")" : ""));
+  if(nb("camp")) parts.push(nb("camp")+" campement"+(nb("camp")>1?"s":""));
+  for(const x of desc.filter(x => x.kind === "event")) parts.push(EVENTS[x.event].nom);
+  for(const x of desc.filter(x => x.kind === "npc")) parts.push(PNJ_COURTS[x.npc]);
+  if(nb("loot")) parts.push(nb("loot")+" coffre"+(nb("loot")>1?"s":""));
+  let txt = "Rangée "+n.row+" : "+longLabel(n)+". ";
+  if(n.kind === "fierce") txt += "Plus coriace que les autres. Une belle récompense t'attend. ";
+  if(n.kind === "camp" && n.row === 5) txt += "Repose ton équipe, ou poursuis pour gagner de l'expérience. ";
+  if(n.kind === "wild" || n.kind === "fierce" || n.kind === "guardian"){
+    const conseil = advisedCompanions(typeOf(n));
+    txt += conseil.length ? "Efficace : "+conseil.join(", ")+". " : "Aucun compagnon n'a d'attaque efficace contre ce type. ";
+  }
+  if(n.kind !== "guardian") txt += "Par là : "+(parts.length ? parts.join(", ") : "la Veillée")+", puis la Veillée et le gardien.";
+  return txt;
+}
+function defaultSummary(){
+  return "Survole une étape atteignable, ou donne-lui le focus, pour voir où elle mène.";
+}
+
+// Panneau permanent : gardien, équipe, sac, bonus. On ne doit jamais ouvrir trois écrans pour
+// savoir si on peut prendre un risque (GDD.md §5.2).
+function renderMapPanel(){
+  const g = routeMap.guardian;
+  $("#map-title").textContent = ROUTES[run.routeId].nom.replace(/^./, c => c.toUpperCase()) + (run.practice ? " · entraînement" : "");
+  $("#map-guardian").innerHTML = "Au sommet : <b>"+guardianName()+" ALPHA</b> · N."+g.lvl+" · "+LINES[g.line].type +
+    (run.hint ? "<br>Hortense : « "+run.hint+" »" : "");
+  const p = $("#map-panel");
+  p.innerHTML = "";
+  const ul = document.createElement("ul");
+  ul.className = "map-team";
+  team.forEach((m, i) => {
+    const li = document.createElement("li");
+    li.className = m.hp <= 0 ? "ko" : "";
+    const etat = m.hp <= 0 ? " · K.O." : m.status ? " · "+STATUS[m.status.k].tag : "";
+    li.innerHTML = '<span class="nm">'+(i === active ? '<span aria-hidden="true">★ </span><span class="sr-only">En tête : </span>' : "")+stage(m).name+" N."+m.lvl+'</span>' +
+      '<span class="hp">'+Math.max(0, m.hp)+"/"+m.maxhp+" PV"+etat+'</span>' +
+      '<span class="minihp" aria-hidden="true"><i style="width:'+Math.max(0, m.hp)/m.maxhp*100+'%"></i></span>';
+    ul.appendChild(li);
+  });
+  p.appendChild(ul);
+  const sac = document.createElement("p");
+  sac.className = "map-bag";
+  const b = buffsText();
+  sac.textContent = "Capsules "+capsules+"/6 · Potions "+potions+"/5 · Rappels "+rappels+"/3" + (b ? " · "+b : "");
+  p.appendChild(sac);
+  if(quest && !quest.done){
+    const q = document.createElement("p");
+    q.className = "map-bag";
+    q.textContent = "Quête : "+quest.text+" ("+quest.got+"/"+quest.need+")";
+    p.appendChild(q);
+  }
+  // La Boîte se consulte partout, mais ne se change qu'au campement.
+  const box_ = $("#map-box");
+  box_.innerHTML = "<summary>Boîte à créatures ("+box.length+")</summary>";
+  const note = document.createElement("p");
+  note.textContent = box.length ? "Tu pourras changer ton équipe au prochain campement." : "Vide.";
+  box_.appendChild(note);
+  for(const m of box){
+    const d = document.createElement("p");
+    d.textContent = stage(m).name+" N."+m.lvl+" · "+m.line.type+" · "+Math.max(0, m.hp)+"/"+m.maxhp+" PV";
+    box_.appendChild(d);
+  }
+}
+
+// Dessin de la carte : sentiers en SVG sous les cases, cases en vrais boutons par-dessus.
+function renderMap(){
+  const el = $("#map");
+  el.innerHTML = "";
+  const H = ROW_H * 11;
+  el.style.height = H+"px";
+  const accessibles = reachable(run, routeMap);
+  const avenir = descendants(routeMap, run.pos);
+  const pos = n => ({x:(n.col + 0.5) / routeMap.rows[n.row].length * 100, y:(10 - n.row) * ROW_H + ROW_H/2});
+  const NS = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(NS, "svg");
+  svg.setAttribute("viewBox", "0 0 100 "+H);
+  svg.setAttribute("preserveAspectRatio", "none");
+  svg.setAttribute("aria-hidden", "true");
+  svg.classList.add("map-paths");
+  for(const n of routeMap.rows.flat()){
+    for(const s of n.next){
+      const t = nodeById(routeMap, s), a = pos(n), b = pos(t);
+      const l = document.createElementNS(NS, "line");
+      l.setAttribute("x1", a.x); l.setAttribute("y1", a.y); l.setAttribute("x2", b.x); l.setAttribute("y2", b.y);
+      l.setAttribute("vector-effect", "non-scaling-stroke");
+      l.dataset.from = n.id; l.dataset.to = s;
+      const i = run.path.indexOf(n.id);
+      if(i >= 0 && run.path[i + 1] === s) l.classList.add("done");
+      svg.appendChild(l);
+    }
+  }
+  el.appendChild(svg);
+  // Les rangées sont écrites du haut (gardien) vers le bas, dans l'ordre de lecture à l'écran.
+  for(let r = 10; r >= 0; r--){
+    for(const n of routeMap.rows[r]){
+      const etat = nodeState(n.id, accessibles, avenir);
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "map-node k-"+n.kind+" s-"+etat;
+      b.dataset.id = n.id;
+      const p = pos(n);
+      b.style.left = p.x+"%"; b.style.top = p.y+"px";
+      b.style.width = "calc("+(100 / routeMap.rows[r].length)+"% - 8px)";
+      const marque = etat === "parcourue" ? "✓ " : etat === "ici" ? "● " : "";
+      b.innerHTML = '<span class="ic" aria-hidden="true">'+marque+ICONES[n.kind]+'</span><span class="lb">'+shortLabel(n)+'</span>';
+      // Le nom accessible commence par le libellé visible (commande vocale : « clique Glace N.7 »).
+      b.setAttribute("aria-label", shortLabel(n)+" – rangée "+n.row+", "+longLabel(n)+". "+ETATS[etat]+".");
+      if(etat !== "atteignable") b.disabled = true;
+      else{
+        b.onclick = () => { sfx.click(); enterNode(n.id); };
+        b.onmouseenter = b.onfocus = () => highlight(n.id);
+        // En quittant une case, on revient à celle qui a le focus, s'il y en a une.
+        b.onmouseleave = b.onblur = () => {
+          const f = document.activeElement;
+          highlight(f && f.classList.contains("s-atteignable") && f !== b ? f.dataset.id : null);
+        };
+      }
+      el.appendChild(b);
+    }
+  }
+}
+
+// Chemins encore possibles : éclaire les descendants d'une case, estompe le reste.
+function highlight(id){
+  const el = $("#map");
+  const lit = id ? descendants(routeMap, id) : null;
+  const row = rowOf(run.pos);
+  el.querySelectorAll(".map-node").forEach(b => {
+    const r = rowOf(b.dataset.id);
+    b.classList.toggle("lit", !!lit && lit.has(b.dataset.id));
+    // Les autres choix du moment restent lisibles : on n'estompe que ce qu'ils ne laissent pas.
+    b.classList.toggle("dim", !!lit && r > row + 1 && !lit.has(b.dataset.id));
+  });
+  el.querySelectorAll("line").forEach(l => {
+    l.classList.toggle("lit", !!lit && lit.has(l.dataset.from) && lit.has(l.dataset.to));
+  });
+  $("#map-summary").textContent = id ? pathSummary(id) : defaultSummary();
+}
+
+function showMap(){
+  show("#v-map");
+  renderMapPanel();
+  renderMap();
+  // Consigne de la première carte : à part du résumé, pour qu'il ne l'écrase pas.
+  $("#map-help").textContent = run.path.length === 1 ? "Choisis un sentier. Tu ne pourras pas revenir en arrière." : "";
+  // Écrit après l'affichage : une région live remplie dans la même tâche est souvent ignorée.
+  $("#map-summary").textContent = "";
+  requestAnimationFrame(() => { if(!$("#map-summary").textContent) $("#map-summary").textContent = defaultSummary(); });
+  // Retour sur la carte : défilement vers la position, puis focus sur la première case
+  // atteignable (instantané si l'utilisateur limite les animations).
+  const doux = !window.matchMedia || !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const premier = $("#map .map-node.s-atteignable");
+  const ici = $("#map .map-node.s-ici");
+  (ici || premier)?.scrollIntoView?.({block:"center", behavior: doux ? "smooth" : "auto"});
+  premier?.focus({preventScroll:true});
+}
+function backToMap(){
+  run.phase = "map";
+  busy = false;
+  showMap();
+}
+
+// Entrée dans une étape (ARCHITECTURE.md 3.5). Un second clic est ignoré : la phase a changé.
+function enterNode(id){
+  if(!inRoute() || run.phase !== "map" || !reachable(run, routeMap).includes(id)) return;
+  run.phase = "node";
+  run.pos = id;
+  const n = nodeById(routeMap, id);
+  switch(n.kind){
+    case "wild":     return startBattle({line:n.line, lvl:n.lvl, si:stageForLvl(n.lvl), ctx:"wild"});
+    case "fierce":   return startBattle({line:n.line, lvl:n.lvl, si:Math.min(2, stageForLvl(n.lvl) + 1), ctx:"fierce"});
+    case "guardian": return startBattle({line:n.line, lvl:n.lvl, si:2, ctx:"guardian"});
+    case "camp":     return enterCamp("camp");
+    case "vigil":    return enterCamp("vigil");
+    default:         return showFind(n);
+  }
+}
+function startBattle(spec){
+  // La créature active est la première vivante si celle d'avant est K.O.
+  if(player().hp <= 0) active = team.findIndex(m => m.hp > 0);
+  busy = true;
+  enemy = null;
+  show("#v-battle");
+  $("#capsule").style.display = "none";
+  $("#f-enemy").style.opacity = 0;
+  $("#f-enemy").classList.remove("bosshalo");
+  spawnPlayer();
+  setActions([]);
+  nextEnemy(spec);
+}
+
+// Résolution d'une étape : idempotente, une case déjà parcourue ne rapporte rien deux fois.
+function resolveNode(id){
+  if(!inRoute() || run.path.includes(id)) return false;
+  run.path.push(id);
+  return true;
+}
+
+// Tirage garanti dans la table de butin (annexe A du GDD) : sans le résultat vide, et sans les
+// objets au plafond tant qu'un autre est possible.
+function drawLoot(rnd = Math.random){
+  const table = [["potion", 32], ["rappel", 15], ["force", 14], ["garde", 13], ["charme", 13], ["encens", 13]];
+  const plein = k => k === "potion" ? potions >= 5 : k === "rappel" ? rappels >= 3 : buffs[k] >= 6;
+  const libres = table.filter(([k]) => !plein(k));
+  const t = libres.length ? libres : table;
+  let r = rnd() * t.reduce((s, [, w]) => s + w, 0);
+  for(const [k, w] of t){ r -= w; if(r < 0) return k; }
+  return t[t.length - 1][0];
+}
+// Gain réel d'un objet, annoncé avant de le prendre.
+function lootLabel(k){
+  if(k === "potion") return potions >= 5 ? "Potion (sac plein)" : "+1 Potion";
+  if(k === "rappel") return rappels >= 3 ? "Rappel (sac plein)" : "+1 Rappel";
+  return ITEMS[k].label.replace(/^(une?|un) /, "") + " (3 combats)";
+}
+
+// Étapes sans combat, provisoires jusqu'au lot 4 : chacune joue une trouvaille (CONTENU.md §4).
+function showFind(n){
+  busy = true;
+  const titres = {event:EVENTS[n.event]?.nom+" · "+EVENTS[n.event]?.indice, npc:NPCS[n.npc]?.name, loot:"Trouvaille"};
+  $("#event-title").textContent = titres[n.kind] || "Étape";
+  const objets = [drawLoot()];
+  if(Math.random() < 0.25) objets.push(drawLoot());
+  const texte = n.kind === "loot" ? "Un sac oublié au pied d'un arbre…"
+    : "Cette scène arrive bientôt. En attendant, tu trouves quelque chose au bord du sentier.";
+  const zone = $("#event-box");
+  zone.innerHTML = "";
+  const gain = objets.map(lootLabel).join(" · ");
+  const boite = n.kind === "npc"
+    ? npcBox(n.npc, texte, [{label:"Ramasser : "+gain, fn:() => takeFind(n, objets)}])
+    : findBox(texte, "Ramasser : "+gain, () => takeFind(n, objets));
+  zone.appendChild(boite);
+  show("#v-event");
+}
+function findBox(text, label, fn){
+  const b = document.createElement("div");
+  b.className = "npcbox";
+  const tx = document.createElement("div");
+  tx.className = "ntxt";
+  const p = document.createElement("p");
+  p.className = "nsay"; p.textContent = text;
+  tx.appendChild(p);
+  const btns = document.createElement("div");
+  btns.className = "nbtns";
+  const btn = document.createElement("button");
+  btn.className = "mini-btn"; btn.textContent = label;
+  btn.onclick = () => { sfx.click(); fn(); };
+  btns.appendChild(btn);
+  tx.appendChild(btns);
+  b.appendChild(tx);
+  return b;
+}
+function takeFind(n, objets){
+  if(run.phase !== "node" || run.pos !== n.id) return;   // double clic : une seule fois
+  for(const k of objets){
+    if(k === "potion") potions = Math.min(5, potions + 1);
+    else if(k === "rappel") rappels = Math.min(3, rappels + 1);
+    else buffs[k] = Math.min(6, buffs[k] + 3);
+    stats.drops++;
+  }
+  sfx.catch();
+  checkAch();
+  resolveNode(n.id);
+  backToMap();
+}
+
+// « 1 étape », « 2 étapes » : accord du nom avec le nombre.
+const pluriel = (n, un, plusieurs) => n+" "+(n > 1 ? (plusieurs || un+"s") : un);
+
+// Fin de Route : victoire sur le gardien (par K.O. ou par capture). Bilan court ; le bilan raconté
+// arrive au lot 4, l'Héritage au lot 5.
+function endRoute(outcome){
+  if(run.resolved) return;
+  run.resolved = true;
+  run.phase = "end";
+  run.log.outcome = outcome;
+  busy = true;
+  const nom = guardianName();
+  const capture = run.log.captures.includes(LINES[routeMap.guardian.line].stages[2].id);
+  const duree = fmtTime(Date.now() - run.startedAt);
+  $("#end-title").textContent = ROUTES[run.routeId].nom.replace(/^./, c => c.toUpperCase())+" est franchie !";
+  $("#end-text").innerHTML =
+    (capture ? "Le "+nom+" ALPHA rejoint ton équipe !" : "Le "+nom+" ALPHA est vaincu.") +
+    "<br>"+pluriel(run.path.length - 1, "étape")+" en "+duree+" · "+pluriel(run.log.captures.length, "capture") +
+    " · "+pluriel(run.log.fierce, "rencontre féroce remportée", "rencontres féroces remportées") +
+    (run.practice ? "<br><b>Entraînement</b> : cette victoire ne débloque rien." : "");
+  const eq = $("#end-team");
+  eq.innerHTML = "";
+  const ul = document.createElement("ul");
+  ul.className = "map-team";
+  for(const m of team){
+    const li = document.createElement("li");
+    li.innerHTML = '<span class="nm">'+stage(m).name+(m.alpha ? " α" : "")+" N."+m.lvl+'</span><span class="hp">'+m.line.type+'</span>';
+    ul.appendChild(li);
+  }
+  eq.appendChild(ul);
+  show("#v-route-end");
+}
+
+// Passage à l'Au-delà (ARCHITECTURE.md 3.8) : équipe, Boîte, objets et bonus temporaires passent ;
+// les bonus durables et la quête de Route restent sur la Route.
+function toBeyond(){
+  run.mode = "infini";
+  run.routeBuffs = {force:false, garde:false, charme:false, encens:false};
+  streak = 0; camps = 0; bossPending = false; quest = null;
+  if(player().hp <= 0) active = team.findIndex(m => m.hp > 0);
+  busy = true;
+  show("#v-battle");
+  $("#capsule").style.display = "none";
+  $("#f-enemy").style.opacity = 0;
+  $("#f-enemy").classList.remove("bosshalo");
+  spawnPlayer();
+  setActions([]);
+  say("Au-delà de la Lisière, les Hautes Herbes n'ont plus de fin…", 700).then(() => nextEnemy());
 }
 
 </script>
@@ -2231,14 +2873,17 @@ function buildPick(){
   box.innerHTML = "";
   LINES.filter(l=>l.starter).forEach(l=>{
     const d = l.stages[0];
-    const c = document.createElement("div");
+    // Un vrai bouton : il se choisit au clavier, et sa description s'affiche aussi au focus.
+    const c = document.createElement("button");
+    c.type = "button";
     c.className = "card";
-    c.innerHTML = '<div class="nm">'+d.name+'</div>' +
+    c.innerHTML = '<span class="nm">'+d.name+'</span>' +
       '<span class="tpill" style="background:'+TYPE_COLORS[l.type]+'">'+l.type+'</span>';
-    const slot = document.createElement("div"); slot.className = "slot";
+    c.setAttribute("aria-label", d.name+", type "+l.type+". "+d.desc);
+    const slot = document.createElement("span"); slot.className = "slot";
     slot.appendChild(makeSpriteCanvas(d.id, 72));
     c.insertBefore(slot, c.firstChild);
-    c.onmouseenter = ()=>{ $("#pick-desc").textContent = d.desc; };
+    c.onmouseenter = c.onfocus = ()=>{ $("#pick-desc").textContent = d.desc; };
     c.onclick = ()=>{ sfx.lvl(); startGame(l); };
     box.appendChild(c);
   });
@@ -2277,7 +2922,8 @@ function buildDex(){
   });
 }
 
-function startGame(line){
+// Une partie est une Route (lot 2) : la carte s'ouvre après le choix du compagnon.
+function startGame(line, routeId = "lisiere"){
   lastLine = line;
   stats.playMs = totalPlayMs();
   playStart = Date.now();
@@ -2288,21 +2934,39 @@ function startGame(line){
   buffs = {force:0, garde:0, charme:0, encens:0};
   camps = 0; bossPending = false; quest = null;
   enemy = null;
-  show("#v-battle");
-  spawnPlayer();
-  $("#f-enemy").style.opacity = 0;
-  $("#capsule").style.display = "none";
-  setActions([]);
-  say("Bienvenue dans les Hautes Herbes, dresseur·euse !", 700).then(nextEnemy);
+  newRun(routeId, null);
+  busy = false;
+  showMap();
 }
 
 function gameOver(){
-  show("#v-over");
+  if(inRoute()){
+    // Défaite sur une Route (D10) : la Route est terminée officiellement ; on peut s'entraîner
+    // depuis le dernier campement, sans rien débloquer.
+    run.resolved = true;
+    run.phase = "end";
+    run.log.outcome = "defeat";
+    $("#over-title").textContent = "Fin de la Route";
+    $("#over-score").textContent = rowOf(run.pos)+"/10";
+    $("#over-msg").textContent = "rangée atteinte";
+    $("#over-note").textContent = (run.lastCamp ? "" : "Cette fois, la Lisière était trop grande pour toi. ") +
+      (campSnapshot ? "Reviens au campement pour essayer autrement. Ce sera pour t'entraîner." : "");
+    $("#btn-lastcamp").textContent = "⛺ S'entraîner depuis le dernier campement";
+    $("#btn-quick").textContent = "↺ Nouvelle Route (même compagnon)";
+    $("#btn-lastcamp").style.display = campSnapshot ? "" : "none";
+    show("#v-over");
+    return;
+  }
+  $("#over-title").textContent = "Fin de l'aventure";
+  $("#over-note").textContent = "";
+  $("#btn-lastcamp").textContent = "⛺ Reprendre au dernier camp";
+  $("#btn-quick").textContent = "↺ Recommencer (même starter)";
   $("#btn-lastcamp").style.display = campSnapshot ? "" : "none";
   $("#over-score").textContent = streak;
   $("#over-msg").textContent = streak<=1 ? "victoire… courage !" :
     streak<5 ? "victoires — pas mal !" :
     streak<10 ? "victoires — beau parcours !" : "victoires — légendaire !";
+  show("#v-over");
 }
 
 /* =================== BOOT =================== */
@@ -2318,10 +2982,23 @@ $("#btn-dex").onclick = ()=>{ sfx.click(); show("#v-dex"); };
 $("#btn-dex-back").onclick = ()=>{ sfx.click(); show("#v-title"); };
 $("#btn-retry").onclick = ()=>{ sfx.click(); show("#v-title"); };
 $("#btn-quick").onclick = ()=>{ sfx.click(); if(lastLine) startGame(lastLine); };
+// Reprise au dernier campement. Sur une Route, c'est un entraînement : rien ne s'y débloque.
 $("#btn-lastcamp").onclick = ()=>{
   sfx.click();
-  if(campSnapshot && loadCode(campSnapshot)){ sfx.heal(); resumeFromCode(); }
+  if(campSnapshot && loadCode(campSnapshot).ok){
+    if(inRoute()) run.practice = true;
+    sfx.heal(); resumeFromCode();
+  }
 };
+$("#btn-beyond").onclick = ()=>{ sfx.click(); toBeyond(); };
+$("#btn-end-title").onclick = ()=>{ sfx.click(); show("#v-title"); };
+// Un clic sur le message ou l'arène passe le texte en cours.
+$("#msg").onclick = $("#arena").onclick = ()=>{ skipText = true; };
+document.addEventListener("keydown", e=>{
+  if(busy && (e.key === " " || e.key === "Enter") && e.target.tagName !== "BUTTON" && $("#v-battle").classList.contains("on")){
+    skipText = true; e.preventDefault();
+  }
+});
 $("#btn-stats").onclick = ()=>{ sfx.click(); openStats("#v-title"); };
 $("#btn-camp-stats").onclick = ()=>{ sfx.click(); openStats("#v-camp"); };
 $("#btn-over-stats").onclick = ()=>{ sfx.click(); openStats("#v-over"); };
@@ -2341,8 +3018,9 @@ $("#btn-load").onclick = ()=>{ sfx.click(); $("#load-err").textContent=""; $("#l
 $("#btn-load-back").onclick = ()=>{ sfx.click(); show("#v-title"); };
 $("#btn-do-load").onclick = ()=>{
   sfx.click();
-  if(loadCode($("#load-input").value)){ sfx.lvl(); resumeFromCode(); }
-  else{ sfx.fail(); $("#load-err").textContent = "Code invalide ou abîmé… vérifie le copier-coller."; }
+  const r = loadCode($("#load-input").value);
+  if(r.ok){ sfx.lvl(); resumeFromCode(); }
+  else{ sfx.fail(); $("#load-err").textContent = r.err; }
 };
 $("#mute").onclick = ()=>{ muted = !muted; $("#mute").textContent = "SON : "+(muted?"OFF":"ON"); };
 show("#v-title");

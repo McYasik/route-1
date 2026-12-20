@@ -35,7 +35,8 @@
 .card:nth-child(3n) .slot{animation-delay:.8s}
 .card .nm{font-weight:bold; font-size:11px; margin-top:4px; letter-spacing:.5px;}
 .card .meta{font-size:9px; color:var(--ink2); margin-top:2px;}
-.tpill{display:inline-block; font-size:9px; font-weight:bold; letter-spacing:1px; color:#fff;
+/* Texte foncé : le blanc n'atteignait pas 4,5:1 sur les couleurs de type (Eau, Plante). */
+.tpill{display:inline-block; font-size:9px; font-weight:bold; letter-spacing:1px; color:var(--ink);
   padding:2px 7px; border-radius:8px; margin-top:4px; text-transform:uppercase;}
 .dexdesc{font-size:10px; color:var(--ink2); margin-top:4px; line-height:1.35; min-height:26px;}
 .center-row{display:flex; justify-content:center; gap:8px; margin-top:12px;}
@@ -96,7 +97,8 @@
   .logo{font-size:26px; letter-spacing:5px;}
 }
 @media (prefers-reduced-motion:reduce){
-  *{animation-duration:.001s !important; transition-duration:.001s !important;}
+  /* Un cycle de 1 ms qui se répète à l'infini clignote : une seule itération, puis l'arrêt. */
+  *{animation-duration:.001s !important; animation-iteration-count:1 !important; transition-duration:.001s !important;}
 }
 
 /* ---------- STATS / SUCCÈS / TOAST / ÉTATS ---------- */

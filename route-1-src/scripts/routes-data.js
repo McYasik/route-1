@@ -33,7 +33,12 @@ const ROUTES = {
     // Lignées favorisées par zone (80 % des combats), par nom de type de LINES.
     groupes: {herbes:["Plante", "Électrik", "Eau"], foret:["Plante", "Poison", "Spectre"]},
     gardiens: ["Plante", "Électrik", "Poison", "Spectre"],
-    niveauGardien: 14,
+    // Niveau de base d'un combat sauvage selon la rangée (+0 ou +1 au tirage, +3 pour une féroce).
+    // Provisoire (D24) : le GDD visait 3 + rangée et 14 au gardien. Mesuré au lot 2, l'équipe ne
+    // dépasse guère le niveau 6-8 au sommet, et ces niveaux rendaient la Route presque injouable.
+    // Le lot 3 règle ces chiffres par la simulation.
+    niveau: row => 3 + Math.floor(row / 2),
+    niveauGardien: 10,
     // Poids relatifs de tirage des natures (CONTENU.md §1), selon la rangée.
     poids(row){
       if(row <= 4) return {wild:55, fierce: row <= 2 ? 0 : 8, event:20, npc:10, loot:7, camp:0};

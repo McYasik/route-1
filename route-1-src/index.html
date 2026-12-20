@@ -7,11 +7,12 @@
 <link rel="stylesheet" href="styles/console.css">
 <link rel="stylesheet" href="styles/screens.css">
 <link rel="stylesheet" href="styles/battle.css">
+<link rel="stylesheet" href="styles/map.css">
 </head>
 <body>
 <div class="console">
   <div class="console-top">
-    <div class="brand">ROUTE 1<small>8 BIT</small></div>
+    <h1 class="brand">ROUTE 1<small>8 BIT</small></h1>
     <div class="power"><span class="led"></span>POWER</div>
   </div>
 
@@ -32,7 +33,7 @@
 
       <!-- CHOIX DU STARTER -->
       <div class="view" id="v-pick">
-        <div class="h-lcd">Choisis ton compagnon</div>
+        <h2 class="h-lcd">Choisis ton compagnon</h2>
         <div class="cards" id="pick-cards"></div>
         <div class="dexdesc" id="pick-desc" style="text-align:center; margin-top:10px;">Chaque compagnon évolue 2 fois (N.9 puis N.15).</div>
       </div>
@@ -65,6 +66,35 @@
         <div class="center-row"><button class="lcd-btn alt" id="btn-dex-back">Retour</button></div>
       </div>
 
+      <!-- CARTE DE LA ROUTE -->
+      <div class="view" id="v-map">
+        <h2 class="h-lcd" id="map-title" tabindex="-1">La Lisière</h2>
+        <div class="map-guardian" id="map-guardian"></div>
+        <div class="map-panel" id="map-panel"></div>
+        <div class="map" id="map"></div>
+        <p class="map-help" id="map-help"></p>
+        <p class="map-summary" id="map-summary" aria-live="polite"></p>
+        <details class="map-box" id="map-box"></details>
+        <p class="map-legend" id="map-legend">⚔ combat · ☠ féroce · ? événement · ☺ PNJ · ▣ coffre · ⛺ campement · Ω gardien<br>★ en tête du prochain combat · ✓ parcourue · ● tu es ici · contour épais : atteignable · pointillés : plus loin · grisé : hors de portée</p>
+      </div>
+
+      <!-- ÉTAPE SANS COMBAT (provisoire jusqu'au lot 4 : une trouvaille) -->
+      <div class="view" id="v-event">
+        <h2 class="h-lcd" id="event-title" tabindex="-1">Étape</h2>
+        <div id="event-box"></div>
+      </div>
+
+      <!-- FIN DE ROUTE -->
+      <div class="view" id="v-route-end">
+        <h2 class="h-lcd" id="end-title" tabindex="-1">Fin de Route</h2>
+        <div class="campnote" id="end-text"></div>
+        <div id="end-team"></div>
+        <div class="center-row">
+          <button class="lcd-btn" id="btn-beyond">▶ Continuer dans l'Au-delà</button>
+          <button class="lcd-btn alt" id="btn-end-title">Menu titre</button>
+        </div>
+      </div>
+
       <!-- COMBAT -->
       <div class="view" id="v-battle">
         <div class="arena" id="arena">
@@ -89,7 +119,7 @@
 
       <!-- CAMPEMENT -->
       <div class="view" id="v-camp">
-        <div class="h-lcd">⛺ Campement</div>
+        <h2 class="h-lcd" id="camp-title" tabindex="-1">⛺ Campement</h2>
         <div class="campnote" id="camp-note">Toute l'équipe est soignée et réanimée !</div>
         <div id="camp-npc"></div>
         <div id="camp-quest"></div>
@@ -101,16 +131,17 @@
         <div class="center-row">
           <button class="lcd-btn" id="btn-resume">▶ Reprendre la route</button>
           <button class="lcd-btn alt" id="btn-save">💾 Code</button>
-          <button class="lcd-btn alt" id="btn-camp-stats">📊</button>
+          <button class="lcd-btn alt" id="btn-camp-stats" aria-label="Stats et succès">📊</button>
         </div>
         <textarea class="codearea" id="save-output" readonly style="display:none;"></textarea>
       </div>
 
       <!-- GAME OVER -->
       <div class="view" id="v-over">
-        <div class="h-lcd" style="border:none;">Fin de l'aventure</div>
+        <h2 class="h-lcd" id="over-title" tabindex="-1" style="border:none;">Fin de l'aventure</h2>
         <div class="bigscore" id="over-score">0</div>
         <div class="tagline" id="over-msg">victoires</div>
+        <p class="dexdesc" id="over-note" style="text-align:center;"></p>
         <button class="lcd-btn" id="btn-lastcamp">⛺ Reprendre au dernier camp</button>
         <button class="lcd-btn alt" id="btn-quick">↺ Recommencer (même starter)</button>
         <button class="lcd-btn alt" id="btn-over-stats">📊 Stats</button>
@@ -122,12 +153,15 @@
 
   <!-- PANNEAU DE CONTRÔLE -->
   <div class="panel" id="panel" style="display:none;">
-    <div class="msgbox" id="msg">…</div>
+    <div class="msgbox" id="msg" aria-hidden="true">…</div>
     <div class="actions" id="actions"></div>
   </div>
 
+  <div class="sr-only" id="msg-sr" aria-live="polite"></div>
+
   <div class="console-bottom">
-    <span>STREAK <b id="streak-ui" style="color:var(--accent2)">0</b> · CAMP DANS <b id="camp-ui" style="color:#7ad07a">3</b></span>
+    <span id="bar-infini">STREAK <b id="streak-ui" style="color:var(--accent2)">0</b> · CAMP DANS <b id="camp-ui" style="color:#7ad07a">3</b></span>
+    <span id="bar-route" style="display:none;">RANGÉE <b id="row-ui" style="color:var(--accent2)">0</b>/10</span>
     <button id="mute">SON : ON</button>
     <div class="speaker"><i></i><i></i><i></i><i></i></div>
   </div>
@@ -143,6 +177,7 @@
 <script src="scripts/engine.js"></script>
 <script src="scripts/battle.js"></script>
 <script src="scripts/camp.js"></script>
+<script src="scripts/map.js"></script>
 <script src="scripts/stats.js"></script>
 <script src="scripts/main.js"></script>
 </body>

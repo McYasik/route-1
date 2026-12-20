@@ -2,9 +2,10 @@
 // piloté par le protocole DevTools avec le WebSocket natif de Node. Sans dépendance.
 // Usage, depuis route-1-src : node tests/e2e.mjs   (construire dist/ avant : node build.js)
 // Vérifie, en file:// (index.html) puis en tout-en-un (dist/route-1.html) :
-// - une partie jouée jusqu'à la défaite ou 12 victoires, avec au moins un campement ;
-// - le code de sauvegarde produit au campement se recharge ;
-// - le code v1 de référence (fixtures/code-v1.txt) se charge ; un code invalide est refusé ;
+// - une Route jouée jusqu'au gardien ou à la défaite, puis 3 combats dans l'Au-delà ;
+// - le code v2 du campement redonne la Route et la position ; les codes invalides sont refusés
+//   sans toucher à la partie ; le code v1 de référence (fixtures/code-v1.txt) se charge ;
+// - double clic, défaite et reprise d'entraînement, clavier seul ;
 // - aucune erreur dans la console.
 import {spawn} from "node:child_process";
 import {readFileSync, rmSync} from "node:fs";
@@ -73,53 +74,81 @@ async function attendre(s, expr, ms = 15000){
   return false;
 }
 
-// Joue une partie : stratégie simple mais complète (attaque, Potion, Rappel, capture, campement).
-async function partie(s){
+// Un tour de combat : stratégie simple mais complète (attaque, Potion, Rappel, capture).
+// Renvoie false si aucun menu n'est prêt.
+async function tourDeCombat(s){
+  const etat = await s.js(`(() => {
+    if(busy) return null;
+    const b = [...document.querySelectorAll("#actions button")].filter(x => !x.disabled).map(x => x.textContent);
+    return b.length ? {b, php: player().hp / player().maxhp, ehp: enemy ? enemy.hp / enemy.maxhp : 1,
+      boss: !!(enemy && enemy.boss), kos: team.filter(m => m.hp <= 0).length, equipe: team.length} : null; })()`);
+  if(!etat) return false;
+  const cliquer = idx => s.js(`[...document.querySelectorAll("#actions button")].filter(x => !x.disabled)[${idx}].click()`);
+  const trouver = mot => etat.b.findIndex(t => t.includes(mot));
+  if(trouver("Retour") >= 0){                       // menu des attaques : la plus forte contre ce type
+    await cliquer(await s.js(`(() => { const p = player();
+      const v = p.moves.map((_, i) => moveOf(p, i)).map(m => effMult(m.t, enemy.line.type) * m.p);
+      return v.indexOf(Math.max(...v)); })()`));
+  }else if(trouver("Attaque") < 0){                 // choix de la créature à envoyer
+    await cliquer(0);
+  }else if(etat.php < 0.35 && trouver("Potion") >= 0){
+    await cliquer(trouver("Potion"));
+  }else if(etat.kos && trouver("Rappel") >= 0 && etat.php < 0.5){
+    await cliquer(trouver("Rappel")); await pause(50);
+    await s.js(`[...document.querySelectorAll("#actions button")].find(x => !x.disabled && !x.textContent.includes("Retour"))?.click()`);
+  }else if(etat.ehp < 0.5 && !etat.boss && etat.equipe < 3 && trouver("Capsule") >= 0){
+    await cliquer(trouver("Capsule"));
+  }else{
+    await cliquer(trouver("Attaque"));
+  }
+  return true;
+}
+
+// Choix sur la carte : un campement si l'équipe est usée, un combat sauvage si elle est en forme
+// (l'XP fait la différence devant le gardien), jamais de féroce si elle est un peu usée.
+const CHOIX_CARTE = `(() => {
+  const libres = [...document.querySelectorAll("#map .map-node.s-atteignable")];
+  const forme = team.reduce((a, m) => a + Math.max(0, m.hp), 0) / team.reduce((a, m) => a + m.maxhp, 0);
+  const nature = b => nodeById(routeMap, b.dataset.id).kind;
+  // Un combat se lit sur la carte : on évite le type qui bat la créature active.
+  const sur = b => { const n = nodeById(routeMap, b.dataset.id);
+    return n.kind === "wild" && effMult(LINES[n.line].moves[0].t, player().line.type) <= 1; };
+  const b = (forme < 0.5 && libres.find(x => nature(x) === "camp"))
+    || (forme >= 0.6 && libres.find(sur))
+    || (forme < 0.7 && libres.find(x => nature(x) !== "fierce")) || libres[0];
+  b.click();
+  return nature(b);
+})()`;
+
+// Joue une Route complète. Note les étapes vues, produit un code au premier campement.
+async function route(s){
   const vue = () => s.js(`document.querySelector(".view.on")?.id`);
   await s.js(`document.querySelector("#btn-start").click()`);
   await attendre(s, `document.querySelectorAll("#pick-cards .card").length === 3`);
   await s.js(`document.querySelectorAll("#pick-cards .card")[1].click()`);
-  let camps = 0, codeCamp = null;
-  for(let i = 0; i < 4000; i++){
+  // Compagnon renforcé : ce test vérifie l'enchaînement jusqu'au bout (gardien, bilan, Au-delà),
+  // pas l'équilibrage, qui relève de la simulation (lot 3).
+  await s.js(`team[0] = makeMon(team[0].line, 2, 30)`);
+  const natures = [];
+  let codeCamp = null, posCamp = null;
+  for(let i = 0; i < 6000; i++){
     const v = await vue();
-    if(v === "v-over") break;
+    if(v === "v-over" || v === "v-route-end") break;
+    if(v === "v-map"){ if(!(await s.js("busy"))) natures.push(await s.js(CHOIX_CARTE)); await pause(30); continue; }
+    if(v === "v-event"){ await s.js(`document.querySelector("#event-box button").click()`); await pause(30); continue; }
     if(v === "v-camp"){
-      camps++;
       if(!codeCamp){
         await s.js(`document.querySelector("#btn-save").click()`);
         codeCamp = await s.js(`document.querySelector("#save-output").value`);
+        posCamp = await s.js("run.pos");
       }
-      if(await s.js("streak") >= 12) break;
       await s.js(`document.querySelector("#btn-resume").click()`);
-      await attendre(s, `document.querySelector(".view.on")?.id === "v-battle"`);
+      await pause(30);
       continue;
     }
-    // Un menu prêt : des boutons actifs et le jeu en attente du joueur.
-    const etat = await s.js(`(() => {
-      if(busy) return null;
-      const b = [...document.querySelectorAll("#actions button")].filter(x => !x.disabled).map(x => x.textContent);
-      return b.length ? {b, php: player().hp / player().maxhp, ehp: enemy ? enemy.hp / enemy.maxhp : 1,
-        boss: !!(enemy && enemy.boss), kos: team.filter(m => m.hp <= 0).length, equipe: team.length} : null; })()`);
-    if(!etat){ await pause(30); continue; }
-    const cliquer = idx => s.js(`[...document.querySelectorAll("#actions button")].filter(x => !x.disabled)[${idx}].click()`);
-    const trouver = mot => etat.b.findIndex(t => t.includes(mot));
-    if(trouver("Retour") >= 0){                       // menu des attaques : la dernière apprise
-      await cliquer(Math.max(0, trouver("Retour") - 1));
-    }else if(trouver("Attaque") < 0){                 // choix de la créature à envoyer
-      await cliquer(0);
-    }else if(etat.php < 0.35 && trouver("Potion") >= 0){
-      await cliquer(trouver("Potion"));
-    }else if(etat.kos && trouver("Rappel") >= 0 && etat.php < 0.5){
-      await cliquer(trouver("Rappel")); await pause(50);
-      await s.js(`[...document.querySelectorAll("#actions button")].find(x => !x.disabled && !x.textContent.includes("Retour"))?.click()`);
-    }else if(etat.ehp < 0.5 && !etat.boss && etat.equipe < 3 && trouver("Capsule") >= 0){
-      await cliquer(trouver("Capsule"));
-    }else{
-      await cliquer(trouver("Attaque"));
-    }
-    await pause(20);
+    if(!(await tourDeCombat(s))) await pause(30); else await pause(20);
   }
-  return {camps, codeCamp, victoires: await s.js("streak"), vue: await vue(), stats: await s.js("JSON.stringify(stats)")};
+  return {vue: await vue(), natures, codeCamp, posCamp, chemin: await s.js("run.path.length"), sortie: await s.js("run.log.outcome")};
 }
 
 async function chargerCode(s, code){
@@ -136,16 +165,71 @@ try{
     s.erreurs.length = 0;
     await s.cdp("Page.navigate", {url: "file://" + path.join(SRC, fichier)});
     verifier(await attendre(s, `document.querySelectorAll("#pick-cards .card").length === 3`), "écran de choix construit");
-    const r = await partie(s);
-    const st = JSON.parse(r.stats);
-    verifier(r.vue === "v-over" || r.victoires >= 12, `partie menée à son terme (${r.victoires} victoires, ${st.captures} captures, ${st.evolutions} évolutions, ${r.camps} campements)`);
-    verifier(r.camps >= 1 && !!r.codeCamp, "campement atteint et code de sauvegarde produit");
-    const camp = await chargerCode(s, r.codeCamp);
-    verifier(camp.vue === "v-camp", "le code du campement se recharge");
+    await s.js(`show("#v-title")`);
+    const r = await route(s);
+    verifier(r.vue === "v-route-end" || r.vue === "v-over",
+      `Route menée à son terme : ${r.sortie === "defeat" ? "défaite" : "victoire"}, ${r.chemin - 1} étapes (${r.natures.join(", ")})`);
+    verifier(r.sortie !== "defeat" || r.chemin >= 2, "la défaite arrive en chemin, pas au départ");
+
+    if(r.vue === "v-route-end"){
+      // L'Au-delà : 3 combats avec l'équipe, sans les bonus durables.
+      await s.js(`run.routeBuffs.force = true; document.querySelector("#btn-beyond").click()`);
+      let tours = 0;
+      while(tours++ < 3000 && await s.js("streak") < 3 && await s.js(`document.querySelector(".view.on").id`) === "v-battle"){
+        if(!(await tourDeCombat(s))) await pause(30); else await pause(20);
+      }
+      // Un bonus temporaire de Force (butin) peut rester actif : seul le durable doit s'éteindre.
+      verifier(await s.js(`run.mode === "infini" && !run.routeBuffs.force && buffActive("force") === (buffs.force > 0)`), "Au-delà : mode infini, bonus durables éteints");
+      verifier(await s.js("streak") >= 3 || await s.js(`document.querySelector(".view.on").id`) === "v-over", "Au-delà : 3 combats joués");
+    }
+
+    // Code v2 pris au campement : même carte, même position, même équipe.
+    if(r.codeCamp){
+      const c = await chargerCode(s, r.codeCamp);
+      verifier(c.vue === "v-camp" && await s.js("run.mode") === "route" && await s.js("run.pos") === r.posCamp,
+        "le code v2 du campement redonne la Route et la position");
+      await s.js(`document.querySelector("#btn-resume").click()`);
+      verifier(await attendre(s, `document.querySelector(".view.on").id === "v-map"`) &&
+        await s.js(`run.path.includes(${JSON.stringify(r.posCamp)}) && reachable(run, routeMap).length > 0`),
+        "en quittant le campement rechargé, la carte reprend après lui");
+    }else verifier(false, "un campement ou la Veillée a produit un code");
+
+    // Codes invalides sans effet sur la Route en cours.
+    const avant = await s.js("JSON.stringify([run.seed, run.pos, run.path, team.length])");
+    for(const faux of ["pas-un-code", btoa('{"v":9,"team":[]}'), btoa('{"v":2,"team":[{"l":99,"si":0,"lvl":5}]}')]){
+      const f = await chargerCode(s, faux);
+      verifier(f.vue === "v-load" && f.erreur.length > 0, "code invalide refusé : « " + f.erreur + " »");
+    }
+    verifier(await s.js("JSON.stringify([run.seed, run.pos, run.path, team.length])") === avant, "la Route en cours n'a pas changé");
+
+    // Double clic sur une case : une seule étape jouée (sur une Route neuve).
+    await s.js(`document.querySelector("#btn-start").click(); document.querySelectorAll("#pick-cards .card")[0].click()`);
+    await attendre(s, `document.querySelector(".view.on").id === "v-map"`);
+    const d = await s.js(`(() => { const b = document.querySelector("#map .s-atteignable"); const n = run.path.length;
+      b.click(); b.click(); return run.phase === "node" && run.path.length === n; })()`);
+    verifier(d, "double clic : une seule étape ouverte");
+
+    // Défaite, puis reprise d'entraînement au dernier campement.
+    await attendre(s, `!busy || document.querySelector(".view.on").id !== "v-battle"`, 4000);
+    await s.js(`(() => { run.phase = "node"; team.forEach(m => m.hp = 0); gameOver(); })()`);
+    verifier(await s.js(`document.querySelector(".view.on").id === "v-over" && run.log.outcome === "defeat"`), "défaite : la Route se termine");
+    // Le dernier campement de cette Route neuve est celui de la Route jouée plus haut, s'il y en a eu un.
+    if(r.codeCamp) await s.js(`campSnapshot = ${JSON.stringify(r.codeCamp)}; gameOver()`);
+    if(await s.js(`getComputedStyle(document.querySelector("#btn-lastcamp")).display !== "none"`)){
+      await s.js(`document.querySelector("#btn-lastcamp").click()`);
+      verifier(await s.js(`document.querySelector(".view.on").id === "v-camp" && run.practice === true`), "reprise d'entraînement au dernier campement");
+    }
+
+    // Clavier seul : Entrée sur la première case atteignable ouvre l'étape.
+    await s.js(`document.querySelector("#btn-start").click(); document.querySelectorAll("#pick-cards .card")[0].click()`);
+    await attendre(s, `document.activeElement?.classList.contains("s-atteignable")`);
+    await s.cdp("Input.dispatchKeyEvent", {type:"keyDown", key:"Enter", code:"Enter", windowsVirtualKeyCode:13, text:"\r"});
+    await s.cdp("Input.dispatchKeyEvent", {type:"keyUp", key:"Enter", code:"Enter", windowsVirtualKeyCode:13});
+    verifier(await attendre(s, `run.phase === "node"`, 3000), "au clavier : Entrée ouvre l'étape qui a le focus");
+
+    // Le code v1 de référence se charge dans l'Au-delà.
     const v1 = await chargerCode(s, CODE_V1);
-    verifier(v1.vue === "v-camp" && await s.js("team.length") > 0, "le code v1 de référence se charge");
-    const faux = await chargerCode(s, "pas-un-code");
-    verifier(faux.vue === "v-load" && faux.erreur.length > 0, "un code invalide est refusé avec un message");
+    verifier(v1.vue === "v-camp" && await s.js("run.mode") === "infini" && await s.js("team.length") > 0, "le code v1 de référence se charge dans l'Au-delà");
     verifier(s.erreurs.length === 0, "aucune erreur dans la console" + (s.erreurs.length ? " : " + s.erreurs.slice(0, 5).join(" | ") : ""));
   }
   s.ws.close();

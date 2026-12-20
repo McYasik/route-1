@@ -177,3 +177,23 @@ XP ni capsule, la Boîte ne s'échange qu'au campement, et le code de sauvegarde
 
 - **Critère** : elle ne revient que si une partie test montre que la composition d'équipe manque de
   profondeur.
+
+## D24. Niveaux provisoires de la Lisière, en attendant le lot 3 (2026-12-20, à confirmer)
+
+- **Décision** : combat sauvage au niveau `3 + rangée ÷ 2` (arrondi bas), plus 0 ou 1 ; féroce
+  +3 ; gardien au niveau 10. Le GDD (§6.1) visait `3 + rangée` et 14.
+- **Raison** : mesuré au lot 2 avec `tests/simu.js` (un robot prudent, 300 à 600 Routes par
+  départ), les niveaux du GDD donnent 0 % de victoire. L'équipe ne dépasse guère le niveau 6 au
+  sommet : 4 à 8 combats ne suffisent pas pour monter, et le niveau 9 de la première évolution
+  n'est presque jamais atteint.
+- **Ce que les valeurs provisoires ne règlent pas** : même avec elles, le robot gagne moins de 5 %
+  des Routes. Ni un gardien au stade 2, ni un gain d'XP doublé, ni des Alphas sans bonus ne le font
+  dépasser 35 %. Deux causes, mesurées :
+  - la courbe d'XP : un combat rapporte `20 × niveau + 14`, un niveau coûte `32 × niveau` ; au
+    rythme d'une Route, c'est environ un niveau tous les deux combats ;
+  - les groupes de la Lisière : les hautes herbes (Plante, Électrik, Eau) battent deux des trois
+    départs. Un Eau N.5 gagne 23 % de ses duels contre une Plante N.3 sans Potion ; 40 % des
+    Routes du départ Eau s'arrêtent dans les rangées 1 et 2.
+- **À trancher avant le lot 3** : quel levier on accepte (XP propre à la Route, niveau de départ,
+  seuils d'évolution, gardien plus faible, groupes de lignées des herbes). Le robot est simple :
+  un joueur qui change de créature selon le type fera mieux, mais pas 15 fois mieux.

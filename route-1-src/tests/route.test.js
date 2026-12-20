@@ -56,7 +56,7 @@ function violations(map){
       if(!["wild", "fierce", "event", "npc", "loot", "camp"].includes(n.kind)) v.push(`${n.id} : nature ${n.kind}`);
       if(combat(n)){
         if(n.line === map.guardian.line) v.push(`${n.id} : lignée du gardien`);
-        const base = 3 + r;
+        const base = C.ROUTES.lisiere.niveau(r);
         const ok = n.kind === "wild" ? n.lvl === base || n.lvl === base + 1 : n.lvl === base + 3;
         if(!ok) v.push(`${n.id} : niveau ${n.lvl}`);
       }

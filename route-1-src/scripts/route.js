@@ -111,7 +111,7 @@ function remplir(rows, n, R, gardien, rng){
     delete n.line; delete n.lvl; delete n.event; delete n.npc;
     if(n.kind === "wild" || n.kind === "fierce"){
       n.line = tirerLignee(R, n.row, gardien, rng);
-      n.lvl = n.kind === "wild" ? 3 + n.row + rng.int(2) : 3 + n.row + 3;
+      n.lvl = n.kind === "wild" ? R.niveau(n.row) + rng.int(2) : R.niveau(n.row) + 3;
     }else if(n.kind === "event"){
       const libres = R.evenements.filter(e => !vus.has(e) && [R.zone(n.row), "partout"].includes(EVENTS[e].zone));
       if(!libres.length){ n.kind = "wild"; continue; }

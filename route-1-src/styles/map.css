@@ -1,0 +1,59 @@
+/* ---------- CARTE DE LA ROUTE ---------- */
+/* Lisible sans la couleur : chaque état a aussi une marque (✓, ●) ou une forme de contour. */
+.sr-only{position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden;
+  clip:rect(0 0 0 0); white-space:nowrap; border:0;}
+button.card{font-family:inherit; color:inherit; width:100%;}
+/* Double anneau : le bleu ressort sur le crème, l'anneau clair sur la forêt sombre (3:1 partout). */
+.card:focus-visible, .map-node:focus-visible, .lcd-btn:focus-visible, .mini-btn:focus-visible,
+.act:focus-visible, .map-box summary:focus-visible{outline:3px solid #1a4fd0; outline-offset:2px; box-shadow:0 0 0 5px #fffbe8;}
+/* Titre qui reçoit le focus au changement d'écran : marqué par un fond, sans cadre. */
+.h-lcd:focus{outline:none;}
+.h-lcd:focus-visible{background:rgba(26,79,208,.12);}
+h1.brand{margin:0; font-size:13px;}
+.card .nm, .card .slot{display:flex; justify-content:center;}
+#v-event .mini-btn{min-height:44px; font-size:10px; padding:6px 10px; white-space:normal; text-align:left;}
+.map-help{font-size:11px; font-weight:bold; margin-bottom:4px;}
+
+.map-guardian{font-size:11px; line-height:1.4; margin-bottom:6px;}
+.map-team{list-style:none; display:grid; gap:4px; margin-bottom:6px;}
+.map-team li{display:grid; grid-template-columns:1fr auto; gap:0 8px; font-size:10px;
+  border:1.5px solid var(--ink); border-radius:5px; padding:3px 6px; background:rgba(255,255,255,.3);}
+.map-team li.ko{background:rgba(232,64,31,.12); border-style:dashed;}
+.map-team .nm{font-weight:bold;}
+.map-team .minihp{grid-column:1 / -1;}
+.map-bag{font-size:10px; color:var(--ink); margin-bottom:4px;}
+
+.map{position:relative; margin:8px 0; border-radius:6px; overflow:hidden;
+  /* Herbes en bas (rangées 1-4), forêt plus sombre en haut (rangées 5-8). */
+  background:linear-gradient(0deg, rgba(150,200,90,.30) 0%, rgba(150,200,90,.30) 40%,
+    rgba(60,110,60,.30) 55%, rgba(40,80,50,.38) 100%);}
+.map-paths{position:absolute; inset:0; width:100%; height:100%;}
+.map-paths line{stroke:var(--ink2); stroke-width:2; stroke-dasharray:4 4; opacity:.7;}
+.map-paths line.done{stroke:var(--ink); stroke-width:4; stroke-dasharray:none; opacity:1;}
+.map-paths line.lit{stroke:#1a4fd0; stroke-width:3; stroke-dasharray:none; opacity:1;}
+
+.map-node{position:absolute; transform:translate(-50%, -50%); max-width:104px; min-height:44px;
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px;
+  font-family:inherit; font-size:9px; line-height:1.15; color:var(--ink); text-align:center;
+  background:var(--lcd); border:1.5px dashed var(--ink2); border-radius:6px; padding:3px 2px;
+  cursor:default; overflow:hidden;}
+.map-node .ic{font-size:12px; font-weight:bold;}
+.map-node .lb{overflow-wrap:anywhere;}
+.map-node.s-hors{opacity:.45; background:transparent; border-style:dotted;}
+.map-node.s-parcourue{border:2px solid var(--ink); background:#d6d1b4;}
+/* La marque ● et la double bordure portent l'état ; la pulsation ne joue que 3 fois (WCAG 2.2.2). */
+.map-node.s-ici{border:3px double var(--ink); background:#fff3c4; animation:ici 1.4s ease-in-out 3;}
+.map-node.s-atteignable{border:3px solid var(--ink); cursor:pointer; background:#fffbe8; font-weight:bold;}
+.map-node.s-atteignable:hover{background:#fff3c4;}
+.map-node.k-fierce{color:#8a2a20;}
+.map-node.k-guardian{border-color:#8a2a20;}
+.map-node.lit{background:#e3ecff;}
+.map-node.dim{opacity:.3;}
+@keyframes ici{50%{box-shadow:0 0 0 4px rgba(44,51,36,.25)}}
+
+.map-summary{font-size:10.5px; line-height:1.4; min-height:42px; border:1.5px dashed var(--ink2);
+  border-radius:6px; padding:6px 8px; margin-bottom:6px;}
+.map-box{font-size:10px; margin-bottom:6px;}
+.map-box summary{cursor:pointer; font-weight:bold; min-height:24px; padding:4px 0;}
+.map-box p{margin:2px 0 2px 10px;}
+.map-legend{font-size:9px; color:var(--ink); line-height:1.4;}
