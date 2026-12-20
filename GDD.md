@@ -248,7 +248,7 @@ simulation vérifie le niveau minimal viable devant le gardien, et pas seulement
 
 **Ce qui reste comme aujourd'hui** :
 - +1 capsule par K.O. (pas par capture) ;
-- +1 Potion toutes les 2 victoires ;
+- +1 Potion toutes les 2 victoires (versée sur un K.O., voir annexe A) ;
 - plafonds à 6 capsules, 5 Potions et 3 Rappels. On ne les relève pas : ce sont eux qui donnent de
   la valeur à la dépense.
 
@@ -350,7 +350,7 @@ non diagnostiqué).
 
 ## Annexe A. Règles réelles du moteur (code au 2026-12-18)
 
-Références : `data.js`, `engine.js` et `battle.js`. « Infini » désigne le mode actuel, futur Au-delà.
+Références : `data.js`, `rules.js` (règles pures, depuis le lot 0) et `battle.js`. Valeurs vérifiées par `tests/rules.test.js`. « Infini » désigne le mode actuel, futur Au-delà.
 
 | Règle | Valeur dans le code |
 |---|---|
@@ -362,14 +362,14 @@ Références : `data.js`, `engine.js` et `battle.js`. « Infini » désigne le m
 | **XP** | Pour passer un niveau : 32 × niveau. Gain par K.O. = 20 × niveau adverse + 14, × 1,5 avec l'Encens, × 1,6 contre un Alpha. 100 % à la créature active, 50 % aux autres membres non K.O. de l'équipe, rien à la Boîte. **La capture ne donne pas d'XP.** |
 | **Dégâts** | Attaque × puissance / 58 × (1 + 0,11 × (niveau − 1)) × efficacité × aléa [0,85 ; 1,15], arrondi, au moins 1. Pierre de Force ×1,25 ; Écaille Garde ×0,75 sur les dégâts subis. |
 | **Types** | Table `EFF` (`data.js`) : ×2 ou ×0,5 selon le couple ; Normal est neutre. |
-| **Capture** | Chance = min(0,95 ; 0,22 + 0,68 × (1 − PV/PV max) + 0,2 avec le Charme), × 0,45 contre un Alpha. La créature capturée revient à 50 % de ses PV, sans état, et va dans l'équipe s'il reste une place, sinon dans la Boîte. Ni XP ni capsule. Échec : capsule perdue, l'adversaire joue. |
+| **Capture** | Chance = min(0,95 ; 0,22 + 0,68 × (1 − PV/PV max) + 0,2 avec le Charme), × 0,45 contre un Alpha. La créature capturée revient à 50 % de ses PV, sans état, et va dans l'équipe s'il reste une place, sinon dans la Boîte. Ni XP ni capsule, mais elle compte comme une victoire dans la série (campements, Potions). Échec : capsule perdue, l'adversaire joue. |
 | **Potion** | +60 % des PV max à la créature active. Prend le tour. |
 | **Rappel** | Réanime à 50 % des PV max. Prend le tour. |
 | **Changement de créature** | Volontaire : prend le tour. Après un K.O. : gratuit. |
-| **États** | 7 % de chance par attaque Feu, Poison, Glace ou Électrik, si la cible n'a pas déjà un état (pas de cumul). Brûlure : −6 % des PV max par tour. Poison : −8 %. Gel : ne peut pas agir, 40 % de chance de dégeler à chaque tour. Paralysie : 25 % de chance de ne pas agir. Les états persistent après le combat jusqu'au campement. |
+| **États** | 7 % de chance par attaque Feu, Poison, Glace ou Électrik, si la cible n'a pas déjà un état (pas de cumul). Brûlure : −6 % des PV max par tour. Poison : −8 % (arrondi au supérieur, au moins 1). Gel : ne peut pas agir, 40 % de chance de dégeler à chaque tour. Paralysie : 25 % de chance de ne pas agir. Les états persistent après le combat jusqu'au campement ; un K.O. les efface. |
 | **Bonus temporaires** | +3 combats par objet, cumul plafonné à 6, décompte à chaque victoire. |
 | **Butin** | 60 % de chance après un K.O. : Potion 32 %, Rappel 15 %, Force 14 %, Garde 13 %, Charme 13 %, Encens 13 %. |
-| **Gains de victoire** | +1 capsule par K.O. ; +1 Potion toutes les 2 victoires (K.O. ou capture). |
+| **Gains de victoire** | +1 capsule par K.O. ; +1 Potion après un K.O. qui rend la série paire. Une capture fait avancer la série mais ne donne jamais la Potion elle-même. |
 | **Plafonds** | 6 capsules, 5 Potions, 3 Rappels. Équipe de 3, Boîte illimitée. |
 | **Adversaire** | Classe ses attaques par efficacité × puissance : prend la meilleure 70 % du temps, une au hasard sinon. |
 | **Alpha (infini)** | Stade 3, niveau du joueur + 3, PV ×1,6, attaque ×1,25. Victoire : +2 capsules de plus et 2 objets garantis. |

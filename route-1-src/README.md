@@ -13,6 +13,7 @@ Jeu de combat/capture de créatures en pixel art, jouable dans le navigateur.
 - `sprites/<créature>-dos.png` (facultatif) — 2 cases : dos attaque, dos sonnée, pour le monstre du joueur. Sans elle, il garde sa pose de dos fixe ; son K.O. reprend la pose K.O. de face, en miroir
 - `sprites/npc_hiker.png`, `npc_mamie.png`, `npc_kid.png`, `capsule.png` (facultatifs) — une case chacun ; sans eux, les grilles 16x16 de `data.js`
 - `scripts/audio.js` — synthèse sonore (WebAudio)
+- `scripts/rules.js` — règles de combat pures, sans affichage : créatures, dégâts, états, capture, XP, niveaux, évolution
 - `scripts/engine.js` — rendu, état du jeu, UI, menus
 - `scripts/battle.js` — combat, capture, évolutions, boss, états
 - `scripts/camp.js` — campement, PNJ, quêtes, sauvegarde par code
@@ -26,6 +27,16 @@ embarqués en base64.
 Ouvert directement en `file://`, `index.html` marche, mais le navigateur interdit d'y lire les
 pixels des images : les vignettes ne sont alors pas recadrées. Servi en local (http), ou en
 version tout-en-un, tout est normal.
+
+## Tests
+Depuis `route-1-src`, sans dépendance (Node 22 ou plus, Chrome pour le bout en bout) :
+- `node tests/run.js` — tests unitaires. `rules.test.js` rejoue 699 scénarios de règles et les
+  compare aux valeurs relevées avant l'extraction de `rules.js` (`tests/fixtures/regles.json`).
+- `node build.js && node tests/e2e.mjs` — parties jouées dans Chrome sans interface (aucune
+  fenêtre), en `file://` et en tout-en-un : partie complète, sauvegarde, code v1 de référence
+  (`tests/fixtures/code-v1.txt`), code invalide, console sans erreur.
+- `tests/references.js` relève les valeurs de référence. Ne le relancer que si une règle change
+  volontairement, et le dire dans le message de commit.
 
 ## Réglages rapides
 - `CAMP_EVERY` (engine.js) : fréquence des campements

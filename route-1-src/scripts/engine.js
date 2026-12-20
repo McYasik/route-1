@@ -31,18 +31,8 @@ let buffs = {force:0, garde:0, charme:0, encens:0};
 let camps = 0, bossPending = false;
 const CAMP_EVERY = 3;
 
-function makeMon(line, si, lvl){
-  const st = line.stages[si];
-  const maxhp = st.hp + (lvl-1)*4;
-  const moves = line.moves.map(mv=>({...mv}));
-  for(const L of (LEARN[line.type]||[])) if(lvl >= L.at) moves.push({n:L.n, p:L.p, t:L.t});
-  return {line, si, lvl, hp:maxhp, maxhp, atk:st.atk + Math.floor((lvl-1)*1.4), xp:0, moves};
-}
-const stage = m => m.line.stages[m.si];
-const moveOf = (m,i) => { const mv = m.moves[i]; return {n:mv.n, t:mv.t, p:mv.p + m.si*8}; };
-const xpNeed = m => m.lvl*32;
+// makeMon, stage, moveOf, xpNeed et stageForLvl sont dans rules.js.
 const player = () => team[active];
-const stageForLvl = lvl => lvl>=EVO_AT[1] ? 2 : lvl>=EVO_AT[0] ? 1 : 0;
 
 /* =================== ÉCRANS =================== */
 function show(viewId){

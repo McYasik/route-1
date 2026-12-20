@@ -37,9 +37,8 @@ async function capsuleDrop(){
 
 /* =================== ÉTATS EN COMBAT =================== */
 async function maybeStatus(target, moveType, sel, byPlayer){
-  if(target.hp<=0 || target.status) return;
-  const k = TYPE_TO_STATUS[moveType];
-  if(!k || Math.random() >= STATUS_CHANCE) return;
+  const k = rollStatus(target, moveType);
+  if(!k) return;
   target.status = {k};
   sfx.wob();
   burst(sel, moveType, 6);
@@ -74,13 +73,7 @@ async function tickStatus(m, sel){
 }
 
 /* =================== COMBAT =================== */
-function effMult(att, def){ return (EFF[att] && EFF[att][def]) || 1; }
-function damage(attacker, move, defender){
-  const lvlF = 1 + (attacker.lvl-1)*0.11;
-  const eff = effMult(move.t, defender.line.type);
-  const base = attacker.atk * move.p / 58 * lvlF * eff * (0.85+Math.random()*0.3);
-  return {dmg:Math.max(1, Math.round(base)), eff};
-}
+// effMult et damage sont dans rules.js.
 
 async function playerAttack(i){
   if(busy) return; busy = true;
@@ -153,18 +146,14 @@ async function enemyTurn(){
 
 /* =================== ÉVOLUTION =================== */
 async function checkEvolution(p){
-  while(p.si < 2 && p.lvl >= EVO_AT[p.si]){
+  while(canEvolve(p)){
     const oldName = stage(p).name;
     await say("Quoi ?! "+oldName+" est entouré d'une lumière étrange…", 700);
     sfx.evo();
     const evoAnim = anim("#f-player","evolving",2200);
     await sleep(900); // bascule du sprite au cœur du flash
-    p.si++;
+    evolve(p);
     const st = stage(p);
-    const newMax = st.hp + (p.lvl-1)*4;
-    p.hp = Math.min(newMax, p.hp + (newMax - p.maxhp));
-    p.maxhp = newMax;
-    p.atk = st.atk + Math.floor((p.lvl-1)*1.4);
     drawFighter(p, false);
     await evoAnim;
     const c = arenaPos($("#f-player"));
@@ -195,7 +184,7 @@ async function enemyFaints(){
   stats.wins++;
   if(wasBoss) stats.alphaWins++;
   if(p.hp / p.maxhp <= 0.10) stats.survivor = 1;
-  const gain = Math.round((enemy.lvl*20 + 14) * (buffs.encens>0 ? 1.5 : 1) * (wasBoss ? 1.6 : 1));
+  const gain = xpGain(enemy, buffs.encens>0);
   if(wasBoss){
     capsules = Math.min(6, capsules + 2);
     await say("INCROYABLE ! Le "+stage(enemy).name+" ALPHA est vaincu ! +"+gain+" XP · +3 capsules !", 1100);
@@ -206,14 +195,13 @@ async function enemyFaints(){
   checkAch();
   await questProgress("beat");
   await questProgress("beatType", enemy.line.type);
+  // Les membres de soutien encore debout reçoivent la moitié de l'XP (applyXp plus bas).
+  const soutien = team.filter(m => m!==p && m.hp>0);
   p.xp += gain;
-  for(const m of team){ if(m!==p && m.hp>0) m.xp += Math.round(gain*0.5); }
   refreshBars();
   while(p.xp >= xpNeed(p)){
     p.xp -= xpNeed(p);
-    p.lvl++;
-    p.maxhp += 4; p.atk += 1;
-    p.hp = Math.min(p.maxhp, p.hp + Math.round(p.maxhp*0.35));
+    levelUp(p);
     sfx.lvl();
     burst("#f-player","Normal",14);
     refreshBars();
@@ -226,31 +214,21 @@ async function enemyFaints(){
     }
     await checkEvolution(p);
   }
-  for(const m of team){
-    if(m===p || m.hp<=0) continue;
-    let ups = 0;
-    while(m.xp >= xpNeed(m)){
-      m.xp -= xpNeed(m); m.lvl++; m.maxhp += 4; m.atk += 1;
-      m.hp = Math.min(m.maxhp, m.hp + Math.round(m.maxhp*0.35));
-      ups++;
-      while(m.si < 2 && m.lvl >= EVO_AT[m.si]){
-        const oldN = stage(m).name; m.si++;
-        const st = stage(m);
-        const newMax = st.hp + (m.lvl-1)*4;
-        m.hp = Math.min(newMax, m.hp + (newMax - m.maxhp));
-        m.maxhp = newMax; m.atk = st.atk + Math.floor((m.lvl-1)*1.4);
-        sfx.evo();
-        stats.evolutions++;
-        if(m.si === 2) stats.stage3 = 1;
-        checkAch();
-        await say("Dans l'équipe, "+oldN+" évolue en "+st.name+" !", 900);
-        await questProgress("evolve");
-      }
+  // Soutien : les règles s'appliquent d'un bloc, puis le jeu raconte dans le même ordre
+  // qu'avant (évolutions, niveau atteint, attaques apprises).
+  for(const m of soutien){
+    const r = applyXp(m, Math.round(gain*0.5));
+    for(const ev of r.evolved){
+      sfx.evo();
+      stats.evolutions++;
+      if(ev.si === 2) stats.stage3 = 1;
+      checkAch();
+      await say("Dans l'équipe, "+ev.from+" évolue en "+ev.to+" !", 900);
+      await questProgress("evolve");
     }
-    if(ups){
+    if(r.levels){
       await say(stage(m).name+" (en soutien) passe au niveau "+m.lvl+" !", 600);
-      let nm2;
-      while((nm2 = learnNew(m))) await say(stage(m).name+" apprend "+nm2+" !", 700);
+      for(const nm2 of r.learned) await say(stage(m).name+" apprend "+nm2+" !", 700);
     }
   }
   tickBuffs();
@@ -336,19 +314,14 @@ async function tryCapture(){
   $("#f-enemy").style.opacity = 0;
   await capsuleDrop();                        // la capsule tombe et rebondit
   // secousses (plus le monstre est en forme, plus il y en a de tendues)
-  let chance = Math.min(0.95, 0.22 + 0.68*(1 - enemy.hp/enemy.maxhp) + (buffs.charme>0 ? 0.2 : 0));
-  if(enemy.boss) chance *= 0.45;
-  const wobbles = 3;
-  let escaped = false;
+  // Issue tirée d'avance (rules.js) ; l'animation montre les secousses tenues.
+  const {caught, wobbles} = captureRoll(captureChance(enemy, buffs.charme>0));
+  const escaped = !caught;
   for(let i=0;i<wobbles;i++){
     await sleep(300);
     sfx.wob();
     await anim("#capsule","wobble",450);
-    if(i < wobbles-1 && Math.random() > Math.pow(chance, 1/wobbles)){
-      escaped = true; break;
-    }
   }
-  if(!escaped && Math.random() > Math.pow(chance, 1/wobbles)) escaped = true;
   const cap = $("#capsule");
   if(!escaped){
     sfx.catch();
