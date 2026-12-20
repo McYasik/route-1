@@ -77,15 +77,18 @@ capsule:{pal:PAL.caps,px:[
 };
 
 /* =================== TYPES =================== */
-const TYPE_COLORS = {Feu:"#e8401f",Eau:"#3a9ad8",Plante:"#58a838","Électrik":"#d8a818",Roche:"#8a7a5a",Spectre:"#7a4ad8",Glace:"#4ab8d8",Dragon:"#b03a48",Poison:"#b048b8",Normal:"#7a7a72"};
+const TYPE_COLORS = {Son:"#a85010",Eau:"#3a9ad8",Plante:"#58a838","Électrik":"#d8a818",Roche:"#8a7a5a",Spectre:"#7a4ad8",Glace:"#4ab8d8",Dragon:"#b03a48",Poison:"#b048b8",Normal:"#7a7a72"};
+// Son a repris telle quelle la place de Feu (2026-12-20) : triangle des départs et équilibrage
+// inchangés. Fort contre Plante et Glace (les vibrations secouent, le cristal se fend), faible
+// contre Eau et Roche (l'eau étouffe le son, la pierre absorbe l'onde).
 const EFF = {
-  Feu:{Plante:2,Glace:2,Eau:.5,Roche:.5,Feu:.5,Dragon:.5},
-  Eau:{Feu:2,Roche:2,Plante:.5,Eau:.5,Dragon:.5},
-  Plante:{Eau:2,Roche:2,Feu:.5,Plante:.5,Glace:.5,Dragon:.5,Poison:.5},
+  Son:{Plante:2,Glace:2,Eau:.5,Roche:.5,Son:.5,Dragon:.5},
+  Eau:{Son:2,Roche:2,Plante:.5,Eau:.5,Dragon:.5},
+  Plante:{Eau:2,Roche:2,Son:.5,Plante:.5,Glace:.5,Dragon:.5,Poison:.5},
   "Électrik":{Eau:2,Roche:.5,Plante:.5,"Électrik":.5,Dragon:.5},
-  Roche:{Feu:2,Glace:2,"Électrik":2,Poison:2},
+  Roche:{Son:2,Glace:2,"Électrik":2,Poison:2},
   Spectre:{Spectre:2},
-  Glace:{Plante:2,Dragon:2,Feu:.5,Eau:.5,Glace:.5},
+  Glace:{Plante:2,Dragon:2,Son:.5,Eau:.5,Glace:.5},
   Dragon:{Dragon:2},
   Poison:{Plante:2,Poison:.5,Roche:.5},
   Normal:{}
@@ -95,12 +98,13 @@ const EFF = {
 const EVO_AT = [9, 15]; // niveau d'évolution stade 1→2 puis 2→3
 function S(id,name,hp,atk,desc){return {id,name,hp,atk,desc};}
 const LINES = [
- {type:"Feu", starter:true, ghost:false,
-  moves:[{n:"Flammèche",p:52,t:"Feu"},{n:"Coup de Griffe",p:42,t:"Normal"}],
+ {type:"Son", starter:true, ghost:false,
+  moves:[{n:"Cri Perçant",p:52,t:"Son"},{n:"Coup de Coquille",p:42,t:"Normal"}],
+  // Les identifiants (flamzou…) restent ceux des fichiers de sprites et des anciennes parties.
   stages:[
-   S("flamzou","Flamzou",42,13,"Renard ardent. Sa queue s'embrase quand il est content."),
-   S("flamzar","Flamzar",56,16,"Sa crinière crème résiste aux flammes les plus vives."),
-   S("flamferno","Flamferno",70,19,"Une auréole de feu danse en permanence autour de sa tête.")]},
+   S("flamzou","Échoquille",42,13,"Petit lézard des grèves. Il claque ses deux coquilles pour imiter tout ce qu'il entend."),
+   S("flamzar","Coquiphone",56,16,"Ses coquilles ont poussé en pavillons : il entend une feuille tomber à cent pas."),
+   S("flamferno","Tonitrompe",70,19,"La conque sur son dos fait trembler les vitres. Son cri porte d'un bout à l'autre de la Route.")]},
  {type:"Eau", starter:true, ghost:false,
   moves:[{n:"Jet d'Écume",p:52,t:"Eau"},{n:"Coup d'Nageoire",p:42,t:"Normal"}],
   stages:[
@@ -153,7 +157,7 @@ const LINES = [
 
 /* =================== ATTAQUES APPRISES (N.7 et N.12) =================== */
 const LEARN = {
- Feu:[{at:7,n:"Roue de Feu",p:62,t:"Feu"},{at:12,n:"Brasier",p:74,t:"Feu"}],
+ Son:[{at:7,n:"Onde Spirale",p:62,t:"Son"},{at:12,n:"Grand Fracas",p:74,t:"Son"}],
  Eau:[{at:7,n:"Vague Ronde",p:62,t:"Eau"},{at:12,n:"Hydroblast",p:74,t:"Eau"}],
  Plante:[{at:7,n:"Rafale Pétales",p:62,t:"Plante"},{at:12,n:"Lame Canopée",p:74,t:"Plante"}],
  "Électrik":[{at:7,n:"Volt Piqûre",p:62,t:"Électrik"},{at:12,n:"Mégavolt",p:74,t:"Électrik"}],
@@ -205,9 +209,9 @@ function tickBuffs(){ for(const k in buffs) if(buffs[k]>0) buffs[k]--; }
 /* =================== ÉTATS (brûlure, gel, paralysie, poison) =================== */
 const STATUS_CHANCE = 0.07; // ~7% sur les attaques élémentaires concernées
 const STATUS = {
- burn:  {tag:"BRÛLÉ",  c:"#e8401f", onset:" est brûlé !",       dot:0.06},
+ assourdi:{tag:"ASSOURDI", c:"#a85010", onset:" est assourdi !",  dot:0.06},
  poison:{tag:"POISON", c:"#b048b8", onset:" est empoisonné !",  dot:0.08},
  freeze:{tag:"GELÉ",   c:"#4ab8d8", onset:" est gelé !",        dot:0},
  para:  {tag:"PARA",   c:"#d8a818", onset:" est paralysé !",    dot:0},
 };
-const TYPE_TO_STATUS = {Feu:"burn", Poison:"poison", Glace:"freeze", "Électrik":"para"};
+const TYPE_TO_STATUS = {Son:"assourdi", Poison:"poison", Glace:"freeze", "Électrik":"para"};
