@@ -1,50 +1,108 @@
-# ROUTE 1
+# ROUTE 1 : sources
 
-Jeu de combat/capture de créatures en pixel art, jouable dans le navigateur.
+Jeu de combat et de capture de créatures en pixel art, jouable dans le navigateur. JavaScript
+sans dépendance ni framework : des scripts classiques qui partagent la portée globale, chargés
+dans l'ordre de `index.html`. Vue d'ensemble et règles du jeu : `../README.md` et `../GDD.md` ;
+architecture détaillée : `../docs/ARCHITECTURE.md`.
 
 ## Structure
-- `index.html` — squelette de la page (à ouvrir directement dans un navigateur)
-- `styles/console.css` — coque de la console, panneau de contrôle, boutons
-- `styles/screens.css` — écrans (titre, choix, dex, campement, stats, game over)
-- `styles/battle.css` — arène, combattants, capsule, animations
-- `scripts/data.js` — types, lignées, attaques, objets, états ; grilles 16x16 des PNJ, de la capsule, et des créatures en secours
-- `scripts/sprites.js` — chargement et dessin des sprites pixel art des créatures (poses face, attaque, dos, effet, K.O.)
-- `sprites/<créature>.png` — une bande de 6 cases de 160x128 par créature, série rétro (gros pixels en blocs de 2x2) : face, attaque, dos, puis effet, K.O., dos bis
-- `sprites/<créature>-dos.png` (liste `BANDES_DOS` de `sprites.js`, toutes les créatures en rétro) — 2 cases : dos attaque, dos sonnée, pour le monstre du joueur. Une créature retirée de la liste garde sa pose de dos fixe ; son K.O. reprend la pose K.O. de face, en miroir
-- `sprites/npc_hiker.png`, `npc_mamie.png`, `npc_kid.png`, `capsule.png` (facultatifs) — une case chacun, série rétro à grille fine (blocs de 1) ; sans eux, les grilles 16x16 de `data.js`
-- `scripts/audio.js` — synthèse sonore (WebAudio)
-- `scripts/rules.js` — règles de combat pures, sans affichage : créatures, dégâts, états, capture, XP, niveaux, évolution
-- `scripts/engine.js` — rendu, état du jeu, UI, menus
-- `scripts/battle.js` — combat, capture, évolutions, boss, états
-- `scripts/camp.js` — campement, PNJ, quêtes, sauvegarde par code
-- `scripts/stats.js` — statistiques et succès
-- `scripts/main.js` — construction des écrans et démarrage
+
+### Page et styles
+- `index.html` : squelette de la page, tous les écrans (vues `#v-…`) et l'ordre des scripts.
+  S'ouvre directement dans un navigateur.
+- `styles/console.css` : coque de la console, écran fixe de 330 px, fond de page, pied de page.
+- `styles/screens.css` : titre, choix du compagnon, Monstridex, campement, stats, fin de partie,
+  Sauvegarde, Classement, initiales.
+- `styles/battle.css` : arène, combattants, capsule, animations, panneau sous l'écran (texte et
+  menu de combat, pavé de console hors combat).
+- `styles/map.css` : carte de la Route, panneaux « ? » et « Équipe », curseur façon console,
+  icônes.
+
+### Scripts, dans l'ordre de chargement
+- `scripts/data.js` : types et table d'efficacité, lignées, attaques, objets, états ; grilles
+  16x16 des PNJ, de la capsule et des créatures en secours.
+- `scripts/sprites.js` : chargement et dessin des sprites (poses face, attaque, dos, effet, K.O.) ;
+  `BANDES_DOS` liste les créatures qui ont des poses de dos animées.
+- `scripts/audio.js` : sons synthétisés (WebAudio).
+- `scripts/rng.js` : générateur pseudo-aléatoire à graine (mulberry32), pour des cartes
+  rejouables.
+- `scripts/routes-data.js` : données des Routes (zones, lignées par zone, gardiens, niveaux,
+  poids des étapes, réglages d'équilibrage), événements et `ROUTE_GEN`, la version du générateur.
+- `scripts/route.js` : génération pure de la carte (`genRoute`), parcours (`allPaths`,
+  `descendants`, `reachable`), contrôle du contrat (`routeViolations`), palier de difficulté.
+- `scripts/rules.js` : règles de combat pures, sans affichage : créatures, dégâts, états, capture,
+  XP (`applyXp`), niveaux, évolution.
+- `scripts/engine.js` : état du jeu (`run`, équipe, sac), changement d'écran (`show`), menus de
+  combat, barres.
+- `scripts/battle.js` : déroulé des combats, capture, évolutions, ALPHA, tirage du mode infini.
+- `scripts/camp.js` : campement et Veillée, PNJ et quêtes, objets hors combat, entraînement,
+  code de sauvegarde (`saveCode`, `loadCode`).
+- `scripts/map.js` : écran de carte (cachée, paginée), étapes, fin de Route, réserve d'XP, Route
+  suivante, passage au mode infini.
+- `scripts/stats.js` : statistiques et succès.
+- `scripts/sauvegarde.js` : sauvegarde automatique (stockage du navigateur), reprise, bouton Menu,
+  classement local et saisie des initiales.
+- `scripts/pad.js` : clavier façon console (flèches, A, B) et pavé cliquable.
+- `scripts/main.js` : construction des écrans, boutons, démarrage d'une partie.
+
+### Images
+- `sprites/<créature>.png` : une bande de 6 cases de 160x128 par créature, série rétro (gros
+  pixels en blocs de 2x2) : face, attaque, dos, puis effet, K.O., dos bis.
+- `sprites/<créature>-dos.png` (créatures de `BANDES_DOS`) : 2 cases, dos attaque et dos sonnée,
+  pour la créature du joueur. Sans elles, la pose de dos fixe ; le K.O. reprend la pose K.O. de
+  face, en miroir.
+- `sprites/npc_hiker.png`, `npc_mamie.png`, `npc_kid.png`, `capsule.png` : une case chacun, à
+  grille fine. Sans eux, les grilles 16x16 de `data.js`.
+- `images/` : logos, favicons, fonds (arène, page), sentier, planche d'icônes (`icones.png`,
+  16 icônes de 22 px : objets, bonus, campement, états).
 
 ## Build mono-fichier
-`node build.js` → génère `dist/route-1.html` (tout-en-un, pratique à partager). Les sprites y sont
-embarqués en base64.
+
+`node build.js` lit l'ordre des scripts de `index.html` et écrit `dist/route-1.html`, tout-en-un :
+sprites et images y sont embarqués en base64. Recopier ce fichier à la racine (`../route-1.html`)
+pour mettre à jour la version jouable.
 
 Ouvert directement en `file://`, `index.html` marche, mais le navigateur interdit d'y lire les
 pixels des images : les vignettes ne sont alors pas recadrées. Servi en local (http), ou en
 version tout-en-un, tout est normal.
 
 ## Tests
+
 Depuis `route-1-src`, sans dépendance (Node 22 ou plus, Chrome pour le bout en bout) :
-- `node tests/run.js` — tests unitaires. `rules.test.js` rejoue 699 scénarios de règles et les
-  compare aux valeurs relevées avant l'extraction de `rules.js` (`tests/fixtures/regles.json`).
-  `route.test.js` vérifie le contrat de la carte sur 10 000 graines et publie ses mesures.
-- `node build.js && node tests/e2e.mjs` — parties jouées dans Chrome sans interface (aucune
-  fenêtre), en `file://` et en tout-en-un : une Route jusqu'au gardien puis 3 combats dans
-  l'Au-delà, code v2 du campement, codes invalides sans effet, double clic, défaite et reprise
-  d'entraînement, clavier seul, code v1 de référence (`tests/fixtures/code-v1.txt`), console sans
-  erreur. Le compagnon y est renforcé : ce test vérifie l'enchaînement, pas l'équilibrage.
-- `node tests/voir-route.js 42` — affiche la carte de la graine 42 en texte.
-- `node tests/simu.js` — simule des Routes complètes (un robot prudent pour l'instant) et donne le
-  taux de victoire par départ ; `node tests/simu.js 3 0.5 10` essaie d'autres niveaux.
-- `tests/references.js` relève les valeurs de référence. Ne le relancer que si une règle change
-  volontairement, et le dire dans le message de commit.
+- `node tests/run.js` : tests unitaires.
+  - `rules.test.js` rejoue 699 scénarios de règles et les compare aux valeurs de référence
+    (`tests/fixtures/regles.json`).
+  - `route.test.js` vérifie le contrat de la carte sur 10 000 graines (forme, combats par chemin,
+    vrais choix, deux sentiers sœurs jamais de même nature, carte de secours rare) et publie ses
+    mesures.
+- `node build.js && node tests/e2e.mjs` : parties jouées dans Chrome sans interface (aucune
+  fenêtre), en `file://` puis en tout-en-un. Le test vérifie, entre autres :
+  - une Route jusqu'au gardien, les initiales, la réserve d'XP, puis 3 combats en mode infini ;
+  - la carte cachée, les pages de carte, les panneaux « ? » et « Équipe » ;
+  - l'entraînement, les Potions et Rappels hors combat, la Route suivante, le mode infini depuis
+    le titre ;
+  - une partie au clavier seul et une console de taille fixe ;
+  - la sauvegarde automatique, Menu en plein combat puis Reprendre, l'export et l'import, le
+    classement ;
+  - les codes v1 et v2, les codes invalides, le double clic, la défaite et l'entraînement ;
+  - une console sans erreur.
+
+  Le compagnon y est parfois renforcé : ce test vérifie l'enchaînement, pas l'équilibrage.
+- `node tests/simu.js` : simule des Routes complètes avec un robot et donne le taux de victoire
+  par départ. Arguments `base pente gardien` pour d'autres niveaux ; variables `N`, `XP`, `GHP`,
+  `GATK`, `GSI`, `DEPART`, `PROTEGE`, `SOIN`, `TRACE` (détail en tête du fichier).
+- `node tests/voir-route.js 42` : affiche la carte de la graine 42 en texte.
+- `tests/references.js` relève les valeurs de référence des règles. Ne le relancer que si une
+  règle change volontairement, et le dire dans le message de commit.
 
 ## Réglages rapides
-- `CAMP_EVERY` (engine.js) : fréquence des campements
-- `STATUS_CHANCE` (data.js) : probabilité des états (brûlure, gel…)
-- `EVO_AT` (data.js) : niveaux d'évolution
+
+- `routes-data.js`, `ROUTES.lisiere` : `niveau(row)`, `niveauGardien`, `gardienStade`,
+  `niveauDepart`, `xpRoute`, `rangsProteges`, poids des étapes.
+- `route.js` : `PALIER_NIV`, les niveaux ajoutés par Route suivante.
+- `camp.js` : `xpEntrainement`, l'XP d'une Potion d'entraînement.
+- `engine.js` : `CAMP_EVERY`, la fréquence des campements du mode infini.
+- `data.js` : `STATUS_CHANCE` (probabilité des états) et `EVO_AT` (niveaux d'évolution).
+
+Après un changement de la génération de carte, augmenter `ROUTE_GEN` : les anciens codes de Route
+sont alors refusés proprement au lieu de redonner une autre carte.

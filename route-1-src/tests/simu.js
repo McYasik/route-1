@@ -5,7 +5,9 @@
 // Usage, depuis route-1-src : node tests/simu.js [base pente gardien]
 //   sans argument : les niveaux de routes-data.js ; avec : niveau = base + rangée × pente.
 // Variables d'environnement facultatives : N (Routes par départ, 600), XP (multiplicateur d'XP),
-// GHP et GATK (multiplicateurs de l'Alpha, 1,6 et 1,25 dans le jeu).
+// GHP et GATK (multiplicateurs de l'Alpha, 1,6 et 1,25 dans le jeu), GSI (stade du gardien, 2 par
+// défaut), DEPART (niveau du compagnon, 5), PROTEGE (rangées sans contre-type du départ), SOIN
+// (part des PV rendue après chaque victoire), TRACE (affiche l'équipe qui arrive au gardien).
 const fs = require("fs"), vm = require("vm"), path = require("path");
 const ctx = vm.createContext({console, Math});
 for(const s of ["data.js", "rules.js", "rng.js", "routes-data.js", "route.js"]) vm.runInContext(fs.readFileSync(path.join(__dirname, "..", "scripts", s), "utf8"), ctx);
