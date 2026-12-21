@@ -6,7 +6,8 @@
 // Node = { id:"r3c1", row, col, kind, line?, lvl?, event?, npc?, next:["r4c1", ...] }
 
 const ROWS = 11;          // rangées 0 (départ) à 10 (gardien)
-const ESSAIS = 64;        // tentatives avant la carte de secours
+const ESSAIS = 64;
+const PALIER_NIV = 4;      // niveaux ajoutés par palier de difficulté (Route suivante)        // tentatives avant la carte de secours
 const NB_PNJ = 3;         // Marcel, Hortense, Lou (NPCS de camp.js)
 
 const nodeId = (row, col) => `r${row}c${col}`;
@@ -251,16 +252,25 @@ function genRoute(routeId, seed, gen = ROUTE_GEN, opts = {}){
   const gardien = opts.guardian ?? tire;
   const habiller = (rows, fallback) => ({routeId, seed, gen, rows, fallback,
     guardian:{line:gardien, lvl:R.niveauGardien}});
+  // Palier (D35) : la même Route refaite plus dure, tous les niveaux relevés de PALIER_NIV par
+  // palier. Appliqué après le tirage : la forme de la carte ne dépend pas du palier.
+  const palier = opts.palier || 0;
+  const monter = map => {
+    if(palier) for(const n of [...map.rows.flat()]) if(n.lvl) n.lvl += PALIER_NIV * palier;
+    map.guardian.lvl = map.rows[10][0].lvl;
+    map.palier = palier;
+    return map;
+  };
   // opts.essais ne sert qu'aux tests, pour forcer la carte de secours.
   for(let k = 0; k < (opts.essais ?? ESSAIS); k++){
     const map = habiller(construire(R, gardien, rng), false);
-    if(!routeViolations(map).length) return map;
+    if(!routeViolations(map).length) return monter(map);
   }
   // Carte de secours : la première carte valide d'une suite de graines fixe, pour ce gardien.
   for(let s = 1; s < 100000; s++){
     const r2 = makeRng(routeSeed(routeId, s * 7919));
     const map = habiller(construire(R, gardien, r2), true);
-    if(!routeViolations(map).length) return map;
+    if(!routeViolations(map).length) return monter(map);
   }
   throw new Error("aucune carte valide");
 }

@@ -210,7 +210,7 @@ XP ni capsule, la Boîte ne s'échange qu'au campement, et le code de sauvegarde
 
 - **Réserve d'XP** : à la fin d'une Route gagnée, une réserve d'XP égale à la moitié de l'XP gagnée
   sur la Route se répartit à la main entre les créatures de l'équipe et de la Boîte.
-- **Entraînement** : au campement, 1 Potion donne 60 XP × la rangée à une créature au choix,
+- **Entraînement** : au campement, 1 Potion donne 150 XP (D35 ; d'abord 60 XP × la rangée) à une créature au choix,
   équipe ou Boîte. Pas à la Veillée.
 - **Écarté** : l'XP de soutien à 100 %. Elle récompense de rester passif.
 
@@ -277,3 +277,14 @@ XP ni capsule, la Boîte ne s'échange qu'au campement, et le code de sauvegarde
 - Le trio classique (Son, Eau, Plante) s'affiche d'abord ; « Autre trio » en tire trois parmi les
   9 lignées. Les départs ne se débloquent donc plus par l'Héritage : l'idée reste en réserve si
   une méta-progression revient un jour.
+
+## D35. Deux modes, Route suivante, infini relevé (2026-12-21, Yasik)
+
+- **Titre** : « Nouvelle Route » et « Mode infini » ; le même choix du compagnon mène à l'un ou
+  l'autre. Le campement de l'infini propose « Menu titre ».
+- **Après le gardien** : « Route suivante (plus dure) » repart avec la même équipe, son sac et sa
+  Boîte sur une nouvelle carte, tous les niveaux relevés de 4 par palier (`run.palier`, gardé dans
+  le code de partie). « Continuer sa route (mode infini) » remplace « l'Au-delà ».
+- **Mode infini** : les adversaires ne descendent plus sous la créature active moins 1 niveau.
+- **Entraînement** (révise D26) : 1 Potion = 150 XP (+100 par palier), au lieu de 60 × rangée.
+- **Campement** : le sac (capsules, Potions, Rappels) s'affiche en permanence.

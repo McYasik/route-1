@@ -38,7 +38,16 @@ function deplacer(dir){
     const d = vertical ? Math.abs(dy) + 2*Math.abs(dx) : Math.abs(dx) + 2*Math.abs(dy);
     if(d < dMin){ dMin = d; meilleur = el; }
   }
-  if(meilleur){ meilleur.focus(); meilleur.scrollIntoView({block:"nearest"}); }
+  // Écran qui défile (campement, Monstridex) : sans choix plus haut, on remonte au texte du début ;
+  // sans choix plus bas, on descend d'un cran. Le premier choix ramène aussi tout le haut à l'écran.
+  const fenetre = cur.closest(".view, .map-over");
+  if(!meilleur){
+    if(fenetre && vertical) fenetre.scrollBy(0, dir === "haut" ? -fenetre.scrollHeight : 120);
+    return;
+  }
+  meilleur.focus({preventScroll:true});
+  if(fenetre && meilleur === els[0]) fenetre.scrollTop = 0;
+  else meilleur.scrollIntoView({block:"nearest"});
 }
 
 // B : fermer le panneau ouvert, sinon le bouton de retour du calque (data-retour ou « Retour »).

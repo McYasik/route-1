@@ -195,6 +195,8 @@ canvas.sprite{image-rendering:pixelated; image-rendering:crisp-edges; display:bl
   100%{opacity:0; transform:translate(-50%,-12px)}}
 .stag{display:none; font-size:7.5px; font-weight:bold; color:#fff; padding:1px 5px;
   border-radius:6px; letter-spacing:.5px; align-self:center;}
+.camp-bag{font-size:10.5px; display:flex; align-items:center; gap:3px; flex-wrap:wrap; margin:2px 0;}
+#v-route-end .center-row{flex-wrap:wrap;}
 
 </style>
 <style>
@@ -430,7 +432,10 @@ h1.brand{margin:0; font-size:13px;}
         <div class="tagline">Attrape · Combats · Fais évoluer</div>
         <div class="parade" id="parade"></div>
         <!-- Écran fixe (D30) : l'action principale en tête, les trois autres sur une ligne. -->
-        <button class="lcd-btn" id="btn-start">▶ Nouvelle aventure</button>
+        <div class="title-menu">
+          <button class="lcd-btn" id="btn-start">▶ Nouvelle Route</button>
+          <button class="lcd-btn" id="btn-infini">∞ Mode infini</button>
+        </div>
         <div class="title-menu">
           <button class="lcd-btn alt" id="btn-load">Continuer</button>
           <button class="lcd-btn alt" id="btn-stats">Succès</button>
@@ -514,7 +519,8 @@ h1.brand{margin:0; font-size:13px;}
         <div id="end-team"></div>
         <p class="campmsg" id="end-msg" role="status"></p>
         <div class="center-row">
-          <button class="lcd-btn" id="btn-beyond">▶ Continuer dans l'Au-delà</button>
+          <button class="lcd-btn" id="btn-next-route">▶ Route suivante (plus dure)</button>
+          <button class="lcd-btn alt" id="btn-beyond">Continuer sa route (mode infini)</button>
           <button class="lcd-btn alt" id="btn-end-title">Menu titre</button>
         </div>
       </div>
@@ -547,7 +553,8 @@ h1.brand{margin:0; font-size:13px;}
         <div class="campnote" id="camp-note">Toute l'équipe est soignée et réanimée !</div>
         <div id="camp-npc"></div>
         <div id="camp-quest"></div>
-        <div class="campmsg" id="camp-msg"></div>
+        <p class="camp-bag" id="camp-bag"></p>
+        <div class="campmsg" id="camp-msg" role="status"></div>
         <div class="h2-lcd">Équipe — 3 max · ★ = combat en premier</div>
         <div id="camp-team"></div>
         <div class="h2-lcd">Boîte à créatures — <span id="box-count">0</span> en réserve</div>
@@ -556,6 +563,7 @@ h1.brand{margin:0; font-size:13px;}
           <button class="lcd-btn" id="btn-resume">▶ Reprendre la route</button>
           <button class="lcd-btn alt" id="btn-save">💾 Code</button>
           <button class="lcd-btn alt" id="btn-camp-stats" aria-label="Stats et succès">📊</button>
+          <button class="lcd-btn alt" id="camp-title-btn" hidden>Menu titre</button>
         </div>
         <textarea class="codearea" id="save-output" readonly style="display:none;"></textarea>
       </div>
@@ -1096,7 +1104,8 @@ const ROUTE_GEN = 2; // 2 : deux sentiers sœurs n'ont jamais la même nature (D
 // Node = { id:"r3c1", row, col, kind, line?, lvl?, event?, npc?, next:["r4c1", ...] }
 
 const ROWS = 11;          // rangées 0 (départ) à 10 (gardien)
-const ESSAIS = 64;        // tentatives avant la carte de secours
+const ESSAIS = 64;
+const PALIER_NIV = 4;      // niveaux ajoutés par palier de difficulté (Route suivante)        // tentatives avant la carte de secours
 const NB_PNJ = 3;         // Marcel, Hortense, Lou (NPCS de camp.js)
 
 const nodeId = (row, col) => `r${row}c${col}`;
@@ -1341,16 +1350,25 @@ function genRoute(routeId, seed, gen = ROUTE_GEN, opts = {}){
   const gardien = opts.guardian ?? tire;
   const habiller = (rows, fallback) => ({routeId, seed, gen, rows, fallback,
     guardian:{line:gardien, lvl:R.niveauGardien}});
+  // Palier (D35) : la même Route refaite plus dure, tous les niveaux relevés de PALIER_NIV par
+  // palier. Appliqué après le tirage : la forme de la carte ne dépend pas du palier.
+  const palier = opts.palier || 0;
+  const monter = map => {
+    if(palier) for(const n of [...map.rows.flat()]) if(n.lvl) n.lvl += PALIER_NIV * palier;
+    map.guardian.lvl = map.rows[10][0].lvl;
+    map.palier = palier;
+    return map;
+  };
   // opts.essais ne sert qu'aux tests, pour forcer la carte de secours.
   for(let k = 0; k < (opts.essais ?? ESSAIS); k++){
     const map = habiller(construire(R, gardien, rng), false);
-    if(!routeViolations(map).length) return map;
+    if(!routeViolations(map).length) return monter(map);
   }
   // Carte de secours : la première carte valide d'une suite de graines fixe, pour ce gardien.
   for(let s = 1; s < 100000; s++){
     const r2 = makeRng(routeSeed(routeId, s * 7919));
     const map = habiller(construire(R, gardien, r2), true);
-    if(!routeViolations(map).length) return map;
+    if(!routeViolations(map).length) return monter(map);
   }
   throw new Error("aucune carte valide");
 }
@@ -1905,9 +1923,12 @@ async function checkEvolution(p){
 }
 
 async function enemyFaints(){
+  // L'adversaire vaincu est gardé : pendant les récits, la partie peut changer (défaite forcée,
+  // nouvelle Route) et `enemy` repasser à null.
+  const vaincu = enemy;
   sfx.faint();
   // Pose K.O. tenue un instant, puis la chute habituelle.
-  drawFighter(enemy, true, "ko");
+  drawFighter(vaincu, true, "ko");
   await sleep(450);
   await anim("#f-enemy","faint",800);
   $("#f-enemy").style.opacity = 0;
@@ -1916,24 +1937,24 @@ async function enemyFaints(){
   if(streak % 2 === 0) potions = Math.min(5, potions + 1);
   $("#f-enemy").classList.remove("bosshalo");
   const p = player();
-  const wasBoss = !!enemy.boss;
+  const wasBoss = !!vaincu.boss;
   stats.wins++;
   if(wasBoss) stats.alphaWins++;
   if(p.hp / p.maxhp <= 0.10) stats.survivor = 1;
   // D32 : l'XP des combats de la Route est multipliée (xpRoute), l'Au-delà garde la sienne.
-  const gain = Math.round(xpGain(enemy, buffActive("encens")) * (inRoute() ? ROUTES[run.routeId].xpRoute : 1));
+  const gain = Math.round(xpGain(vaincu, buffActive("encens")) * (inRoute() ? ROUTES[run.routeId].xpRoute : 1));
   // D26 : la moitié de l'XP gagnée sur la Route revient en réserve à la fin, pour toute l'équipe.
   if(inRoute()) run.log.xp = (run.log.xp || 0) + gain;
   if(wasBoss){
     capsules = Math.min(6, capsules + 2);
-    await say("INCROYABLE ! Le "+stage(enemy).name+" ALPHA est vaincu ! +"+gain+" XP · +3 capsules !", 1100);
+    await say("INCROYABLE ! Le "+stage(vaincu).name+" ALPHA est vaincu ! +"+gain+" XP · +3 capsules !", 1100);
   }else{
-    await say(stage(enemy).name+" est K.O. ! +"+gain+" XP"+(buffActive("encens")?" (encens ✶)":"")+" · +1 capsule", 700);
+    await say(stage(vaincu).name+" est K.O. ! +"+gain+" XP"+(buffActive("encens")?" (encens ✶)":"")+" · +1 capsule", 700);
   }
   if(streak > stats.maxStreak) stats.maxStreak = streak;
   checkAch();
   await questProgress("beat");
-  await questProgress("beatType", enemy.line.type);
+  await questProgress("beatType", vaincu.line.type);
   // Les membres de soutien encore debout reçoivent la moitié de l'XP (applyXp plus bas).
   const soutien = team.filter(m => m!==p && m.hp>0);
   p.xp += gain;
@@ -1979,13 +2000,14 @@ async function enemyFaints(){
     if(drop) await giveDrop(drop);
   }
   await sleep(300);
-  afterVictory();
+  afterVictory(vaincu);
 }
 // Unique sortie d'un combat gagné, par K.O. ou par capture. Sur une Route, la suite dépend du
-// contexte du combat (enemy.ctx), pas de la nature de la case (ARCHITECTURE.md 3.5).
-async function afterVictory(){
-  // La partie a pu changer pendant le récit du K.O. (défaite forcée, nouvelle Route) : on s'arrête.
-  if(!enemy) return;
+// contexte du combat (vaincu.ctx), pas de la nature de la case (ARCHITECTURE.md 3.5).
+async function afterVictory(vaincu = enemy){
+  // La partie a pu changer pendant le récit du K.O. (défaite forcée, nouvelle Route, autre combat) :
+  // un ancien combat ne doit pas faire avancer la nouvelle carte.
+  if(!enemy || enemy !== vaincu) return;
   if(inRoute()){
     const ctx = enemy.ctx;
     if(ctx === "fierce") run.log.fierce++;
@@ -2182,7 +2204,9 @@ async function nextEnemy(spec){
     mainMenu();
     return;
   }
-  const lvl = Math.max(2, Math.min(player().lvl + 2, 2 + Math.floor(streak*0.8) + Math.floor(Math.random()*2)));
+  // Mode infini : la série fait monter les niveaux jusqu'à 2 au-dessus de la créature active, et
+  // jamais plus d'un niveau sous elle (une équipe venue d'une Route n'écrase plus les débuts).
+  const lvl = Math.max(2, player().lvl - 1, Math.min(player().lvl + 2, 2 + Math.floor(streak*0.8) + Math.floor(Math.random()*2)));
   const si = stageForLvl(lvl);
   enemy = makeMon(line, si, lvl);
   stats.seen[stage(enemy).id] = 1;
@@ -2354,7 +2378,8 @@ function loadCode(code){
     const r = d.run;
     if(!ROUTES[r.routeId] || !Number.isInteger(r.seed)) return {ok:false, err:CODE_ILLISIBLE};
     if(r.gen !== ROUTE_GEN) return {ok:false, err:CODE_VERSION};
-    carte = genRoute(r.routeId, r.seed, r.gen, {guardian: r.guardianChoice ?? undefined});
+    if(r.palier !== undefined && !entier(r.palier, 0, 50)) return {ok:false, err:CODE_ILLISIBLE};
+    carte = genRoute(r.routeId, r.seed, r.gen, {guardian: r.guardianChoice ?? undefined, palier: r.palier || 0});
     const chemin = Array.isArray(r.path) ? r.path : [];
     if(!nodeById(carte, r.pos) || !chemin.length || !chemin.every(id => nodeById(carte, id)))
       return {ok:false, err:CODE_ILLISIBLE};
@@ -2404,9 +2429,10 @@ function giveXp(m, gain){
   if(r.learned.length) t += ", apprend "+r.learned.join(" et ");
   return t+".";
 }
-// Entraînement : au campement d'une Route seulement, pas à la Veillée ; 1 Potion = 60 XP × rangée.
+// Entraînement : au campement d'une Route seulement, pas à la Veillée ; 1 Potion = 150 XP, plus
+// 100 par palier pour suivre les niveaux d'une Route refaite plus dure (D35).
 const peutEntrainer = () => inRoute() && nodeById(routeMap, run.pos)?.kind === "camp";
-const xpEntrainement = () => 60 * rowOf(run.pos);
+const xpEntrainement = () => 150 + 100 * (run.palier || 0);
 // kind : "camp" ou "vigil" sur une Route, absent dans l'Au-delà.
 function enterCamp(kind){
   busy = true;
@@ -2523,7 +2549,13 @@ function campRow(m, where, idx){
   row.appendChild(btns);
   return row;
 }
+// Sac, toujours lisible au campement : on y décide de dépenser une Potion ou non.
+function renderBag(){
+  $("#camp-bag").innerHTML = ico("capsule")+" Capsules "+capsules+"/6 · "+ico("potion")+" Potions <b>"+potions+"</b>/5 · "+ico("rappel")+" Rappels "+rappels+"/3";
+}
 function renderCamp(){
+  renderBag();
+  $("#camp-title-btn").hidden = inRoute();
   const tb = $("#camp-team"), bb = $("#camp-box");
   tb.innerHTML = ""; bb.innerHTML = "";
   team.forEach((m,i)=>tb.appendChild(campRow(m,"team",i)));
@@ -2571,18 +2603,20 @@ function ligneSauvage(n){
 }
 
 // Nouvelle Route : état de partie et carte (ARCHITECTURE.md 3.4).
-function newRun(routeId, guardianChoice){
+function newRun(routeId, guardianChoice, palier = 0){
   run = {mode:"route", routeId, seed:(Date.now() ^ (Math.random()*2**32)) >>> 0, gen:ROUTE_GEN,
     depart: LINES.indexOf(team[0].line),
-    guardianChoice: guardianChoice ?? null, phase:"map", pos:"r0c0", path:["r0c0"], lastCamp:null,
+    guardianChoice: guardianChoice ?? null, palier, phase:"map", pos:"r0c0", path:["r0c0"], lastCamp:null,
     routeBuffs:{force:false, garde:false, charme:false, encens:false}, pending:null, hint:null,
     practice:false, resolved:false,
     log:{captures:[], events:[], fierce:0, evolutions:[], lou:null, outcome:null}, startedAt:Date.now()};
-  routeMap = genRoute(routeId, run.seed, run.gen, {guardian: run.guardianChoice ?? undefined});
+  routeMap = genRoute(routeId, run.seed, run.gen, {guardian: run.guardianChoice ?? undefined, palier});
 }
 
 const typeOf = n => LINES[n.line].type;
-const guardianStage = () => LINES[routeMap.guardian.line].stages[ROUTES[run.routeId].gardienStade];
+// Stade du gardien : celui de la Route, ou plus si son niveau (palier) le fait évoluer.
+const stadeGardien = () => Math.max(ROUTES[run.routeId].gardienStade, stageForLvl(routeMap.guardian.lvl));
+const guardianStage = () => LINES[routeMap.guardian.line].stages[stadeGardien()];
 const guardianName = () => guardianStage().name;
 
 // Carte cachée (D29) : une case ne montre que sa nature. Le contenu (type, niveau, événement,
@@ -2777,7 +2811,7 @@ function enterNode(id){
   switch(n.kind){
     case "wild":     return startBattle({line:ligneSauvage(n), lvl:n.lvl, si:stageForLvl(n.lvl), ctx:"wild"});
     case "fierce":   return startBattle({line:n.line, lvl:n.lvl, si:Math.min(2, stageForLvl(n.lvl) + 1), ctx:"fierce"});
-    case "guardian": return startBattle({line:n.line, lvl:n.lvl, si:ROUTES[run.routeId].gardienStade, ctx:"guardian"});
+    case "guardian": return startBattle({line:n.line, lvl:n.lvl, si:stadeGardien(), ctx:"guardian"});
     case "camp":     return enterCamp("camp");
     case "vigil":    return enterCamp("vigil");
     default:         return showFind(n);
@@ -2943,6 +2977,17 @@ function spendReserve(){
   if(part > 0) for(const m of tous) giveXp(m, part);
 }
 
+// Route suivante (D35) : la même équipe, son sac et sa Boîte repartent sur une nouvelle carte,
+// un palier plus dure. Les bonus durables et la quête restent sur la Route finie.
+function nextRoute(){
+  const palier = (run.palier || 0) + 1;
+  quest = null;
+  newRun(run.routeId, null, palier);
+  campSnapshot = null;
+  busy = false;
+  showMap();
+}
+
 // Passage à l'Au-delà (ARCHITECTURE.md 3.8) : équipe, Boîte, objets et bonus temporaires passent ;
 // les bonus durables et la quête de Route restent sur la Route.
 function toBeyond(){
@@ -2957,7 +3002,7 @@ function toBeyond(){
   $("#f-enemy").classList.remove("bosshalo");
   spawnPlayer();
   setActions([]);
-  say("Au-delà de la Lisière, les Hautes Herbes n'ont plus de fin…", 700).then(() => nextEnemy());
+  say("Tu continues ta route : les Hautes Herbes n'ont plus de fin…", 700).then(() => nextEnemy());
 }
 
 // Commandes fixes de l'écran de carte, branchées une fois.
@@ -3096,7 +3141,16 @@ function deplacer(dir){
     const d = vertical ? Math.abs(dy) + 2*Math.abs(dx) : Math.abs(dx) + 2*Math.abs(dy);
     if(d < dMin){ dMin = d; meilleur = el; }
   }
-  if(meilleur){ meilleur.focus(); meilleur.scrollIntoView({block:"nearest"}); }
+  // Écran qui défile (campement, Monstridex) : sans choix plus haut, on remonte au texte du début ;
+  // sans choix plus bas, on descend d'un cran. Le premier choix ramène aussi tout le haut à l'écran.
+  const fenetre = cur.closest(".view, .map-over");
+  if(!meilleur){
+    if(fenetre && vertical) fenetre.scrollBy(0, dir === "haut" ? -fenetre.scrollHeight : 120);
+    return;
+  }
+  meilleur.focus({preventScroll:true});
+  if(fenetre && meilleur === els[0]) fenetre.scrollTop = 0;
+  else meilleur.scrollIntoView({block:"nearest"});
 }
 
 // B : fermer le panneau ouvert, sinon le bouton de retour du calque (data-retour ou « Retour »).
@@ -3185,7 +3239,7 @@ function buildPick(){
     slot.appendChild(makeSpriteCanvas(d.id, 72));
     c.insertBefore(slot, c.firstChild);
     c.onfocus = ()=>{ $("#pick-desc").textContent = d.desc; };
-    c.onclick = ()=>{ sfx.lvl(); startGame(l); };
+    c.onclick = ()=>{ sfx.lvl(); modeChoisi === "infini" ? startInfini(l) : startGame(l); };
     box.appendChild(c);
   });
 }
@@ -3240,6 +3294,28 @@ function startGame(line, routeId = "lisiere"){
   showMap();
 }
 
+// Mode infini depuis le titre : le jeu d'origine, combats sans fin et campement toutes les 3 victoires.
+function startInfini(line){
+  lastLine = line;
+  stats.playMs = totalPlayMs();
+  playStart = Date.now();
+  campSnapshot = null;
+  team = [makeMon(line, 0, 5)];
+  box = [];
+  active = 0; streak = 0; capsules = 4; potions = 3; rappels = 1;
+  buffs = {force:0, garde:0, charme:0, encens:0};
+  camps = 0; bossPending = false; quest = null;
+  enemy = null;
+  run = {mode:"infini"};
+  busy = true;
+  show("#v-battle");
+  $("#capsule").style.display = "none";
+  $("#f-enemy").style.opacity = 0;
+  spawnPlayer();
+  setActions([]);
+  say("Les Hautes Herbes n'ont pas de fin. Jusqu'où iras-tu ?", 700).then(() => nextEnemy());
+}
+
 function gameOver(){
   if(inRoute()){
     // Défaite sur une Route (D10) : la Route est terminée officiellement ; on peut s'entraîner
@@ -3278,13 +3354,18 @@ loadSheets().then(()=>{
   else drawSprite($("#cv-capsule"), "capsule");
   buildTitle(); buildPick(); buildDex();
 });
-$("#btn-start").onclick = ()=>{ sfx.click(); show("#v-pick"); };
+// Deux modes dès le titre (D35) : une Route, ou le mode infini d'origine. Même choix du compagnon.
+let modeChoisi = "route";
+$("#btn-start").onclick = ()=>{ sfx.click(); modeChoisi = "route"; show("#v-pick"); };
+$("#btn-infini").onclick = ()=>{ sfx.click(); modeChoisi = "infini"; show("#v-pick"); };
+$("#btn-next-route").onclick = ()=>{ sfx.click(); spendReserve(); nextRoute(); };
+$("#camp-title-btn").onclick = ()=>{ sfx.click(); show("#v-title"); };
 $("#btn-reroll").onclick = ()=>{ sfx.click(); autreTrio(); };
 $("#btn-pick-back").onclick = ()=>{ sfx.click(); show("#v-title"); };
 $("#btn-dex").onclick = ()=>{ sfx.click(); show("#v-dex"); };
 $("#btn-dex-back").onclick = ()=>{ sfx.click(); show("#v-title"); };
 $("#btn-retry").onclick = ()=>{ sfx.click(); show("#v-title"); };
-$("#btn-quick").onclick = ()=>{ sfx.click(); if(lastLine) startGame(lastLine); };
+$("#btn-quick").onclick = ()=>{ sfx.click(); if(lastLine) (run && run.mode === "infini" ? startInfini : startGame)(lastLine); };
 // Reprise au dernier campement. Sur une Route, c'est un entraînement : rien ne s'y débloque.
 $("#btn-lastcamp").onclick = ()=>{
   sfx.click();

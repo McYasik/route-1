@@ -169,9 +169,12 @@ async function checkEvolution(p){
 }
 
 async function enemyFaints(){
+  // L'adversaire vaincu est gardé : pendant les récits, la partie peut changer (défaite forcée,
+  // nouvelle Route) et `enemy` repasser à null.
+  const vaincu = enemy;
   sfx.faint();
   // Pose K.O. tenue un instant, puis la chute habituelle.
-  drawFighter(enemy, true, "ko");
+  drawFighter(vaincu, true, "ko");
   await sleep(450);
   await anim("#f-enemy","faint",800);
   $("#f-enemy").style.opacity = 0;
@@ -180,24 +183,24 @@ async function enemyFaints(){
   if(streak % 2 === 0) potions = Math.min(5, potions + 1);
   $("#f-enemy").classList.remove("bosshalo");
   const p = player();
-  const wasBoss = !!enemy.boss;
+  const wasBoss = !!vaincu.boss;
   stats.wins++;
   if(wasBoss) stats.alphaWins++;
   if(p.hp / p.maxhp <= 0.10) stats.survivor = 1;
   // D32 : l'XP des combats de la Route est multipliée (xpRoute), l'Au-delà garde la sienne.
-  const gain = Math.round(xpGain(enemy, buffActive("encens")) * (inRoute() ? ROUTES[run.routeId].xpRoute : 1));
+  const gain = Math.round(xpGain(vaincu, buffActive("encens")) * (inRoute() ? ROUTES[run.routeId].xpRoute : 1));
   // D26 : la moitié de l'XP gagnée sur la Route revient en réserve à la fin, pour toute l'équipe.
   if(inRoute()) run.log.xp = (run.log.xp || 0) + gain;
   if(wasBoss){
     capsules = Math.min(6, capsules + 2);
-    await say("INCROYABLE ! Le "+stage(enemy).name+" ALPHA est vaincu ! +"+gain+" XP · +3 capsules !", 1100);
+    await say("INCROYABLE ! Le "+stage(vaincu).name+" ALPHA est vaincu ! +"+gain+" XP · +3 capsules !", 1100);
   }else{
-    await say(stage(enemy).name+" est K.O. ! +"+gain+" XP"+(buffActive("encens")?" (encens ✶)":"")+" · +1 capsule", 700);
+    await say(stage(vaincu).name+" est K.O. ! +"+gain+" XP"+(buffActive("encens")?" (encens ✶)":"")+" · +1 capsule", 700);
   }
   if(streak > stats.maxStreak) stats.maxStreak = streak;
   checkAch();
   await questProgress("beat");
-  await questProgress("beatType", enemy.line.type);
+  await questProgress("beatType", vaincu.line.type);
   // Les membres de soutien encore debout reçoivent la moitié de l'XP (applyXp plus bas).
   const soutien = team.filter(m => m!==p && m.hp>0);
   p.xp += gain;
@@ -243,13 +246,14 @@ async function enemyFaints(){
     if(drop) await giveDrop(drop);
   }
   await sleep(300);
-  afterVictory();
+  afterVictory(vaincu);
 }
 // Unique sortie d'un combat gagné, par K.O. ou par capture. Sur une Route, la suite dépend du
-// contexte du combat (enemy.ctx), pas de la nature de la case (ARCHITECTURE.md 3.5).
-async function afterVictory(){
-  // La partie a pu changer pendant le récit du K.O. (défaite forcée, nouvelle Route) : on s'arrête.
-  if(!enemy) return;
+// contexte du combat (vaincu.ctx), pas de la nature de la case (ARCHITECTURE.md 3.5).
+async function afterVictory(vaincu = enemy){
+  // La partie a pu changer pendant le récit du K.O. (défaite forcée, nouvelle Route, autre combat) :
+  // un ancien combat ne doit pas faire avancer la nouvelle carte.
+  if(!enemy || enemy !== vaincu) return;
   if(inRoute()){
     const ctx = enemy.ctx;
     if(ctx === "fierce") run.log.fierce++;
@@ -446,7 +450,9 @@ async function nextEnemy(spec){
     mainMenu();
     return;
   }
-  const lvl = Math.max(2, Math.min(player().lvl + 2, 2 + Math.floor(streak*0.8) + Math.floor(Math.random()*2)));
+  // Mode infini : la série fait monter les niveaux jusqu'à 2 au-dessus de la créature active, et
+  // jamais plus d'un niveau sous elle (une équipe venue d'une Route n'écrase plus les débuts).
+  const lvl = Math.max(2, player().lvl - 1, Math.min(player().lvl + 2, 2 + Math.floor(streak*0.8) + Math.floor(Math.random()*2)));
   const si = stageForLvl(lvl);
   enemy = makeMon(line, si, lvl);
   stats.seen[stage(enemy).id] = 1;

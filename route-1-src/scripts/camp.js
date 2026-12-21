@@ -154,7 +154,8 @@ function loadCode(code){
     const r = d.run;
     if(!ROUTES[r.routeId] || !Number.isInteger(r.seed)) return {ok:false, err:CODE_ILLISIBLE};
     if(r.gen !== ROUTE_GEN) return {ok:false, err:CODE_VERSION};
-    carte = genRoute(r.routeId, r.seed, r.gen, {guardian: r.guardianChoice ?? undefined});
+    if(r.palier !== undefined && !entier(r.palier, 0, 50)) return {ok:false, err:CODE_ILLISIBLE};
+    carte = genRoute(r.routeId, r.seed, r.gen, {guardian: r.guardianChoice ?? undefined, palier: r.palier || 0});
     const chemin = Array.isArray(r.path) ? r.path : [];
     if(!nodeById(carte, r.pos) || !chemin.length || !chemin.every(id => nodeById(carte, id)))
       return {ok:false, err:CODE_ILLISIBLE};
@@ -204,9 +205,10 @@ function giveXp(m, gain){
   if(r.learned.length) t += ", apprend "+r.learned.join(" et ");
   return t+".";
 }
-// Entraînement : au campement d'une Route seulement, pas à la Veillée ; 1 Potion = 60 XP × rangée.
+// Entraînement : au campement d'une Route seulement, pas à la Veillée ; 1 Potion = 150 XP, plus
+// 100 par palier pour suivre les niveaux d'une Route refaite plus dure (D35).
 const peutEntrainer = () => inRoute() && nodeById(routeMap, run.pos)?.kind === "camp";
-const xpEntrainement = () => 60 * rowOf(run.pos);
+const xpEntrainement = () => 150 + 100 * (run.palier || 0);
 // kind : "camp" ou "vigil" sur une Route, absent dans l'Au-delà.
 function enterCamp(kind){
   busy = true;
@@ -323,7 +325,13 @@ function campRow(m, where, idx){
   row.appendChild(btns);
   return row;
 }
+// Sac, toujours lisible au campement : on y décide de dépenser une Potion ou non.
+function renderBag(){
+  $("#camp-bag").innerHTML = ico("capsule")+" Capsules "+capsules+"/6 · "+ico("potion")+" Potions <b>"+potions+"</b>/5 · "+ico("rappel")+" Rappels "+rappels+"/3";
+}
 function renderCamp(){
+  renderBag();
+  $("#camp-title-btn").hidden = inRoute();
   const tb = $("#camp-team"), bb = $("#camp-box");
   tb.innerHTML = ""; bb.innerHTML = "";
   team.forEach((m,i)=>tb.appendChild(campRow(m,"team",i)));

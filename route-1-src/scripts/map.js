@@ -20,18 +20,20 @@ function ligneSauvage(n){
 }
 
 // Nouvelle Route : état de partie et carte (ARCHITECTURE.md 3.4).
-function newRun(routeId, guardianChoice){
+function newRun(routeId, guardianChoice, palier = 0){
   run = {mode:"route", routeId, seed:(Date.now() ^ (Math.random()*2**32)) >>> 0, gen:ROUTE_GEN,
     depart: LINES.indexOf(team[0].line),
-    guardianChoice: guardianChoice ?? null, phase:"map", pos:"r0c0", path:["r0c0"], lastCamp:null,
+    guardianChoice: guardianChoice ?? null, palier, phase:"map", pos:"r0c0", path:["r0c0"], lastCamp:null,
     routeBuffs:{force:false, garde:false, charme:false, encens:false}, pending:null, hint:null,
     practice:false, resolved:false,
     log:{captures:[], events:[], fierce:0, evolutions:[], lou:null, outcome:null}, startedAt:Date.now()};
-  routeMap = genRoute(routeId, run.seed, run.gen, {guardian: run.guardianChoice ?? undefined});
+  routeMap = genRoute(routeId, run.seed, run.gen, {guardian: run.guardianChoice ?? undefined, palier});
 }
 
 const typeOf = n => LINES[n.line].type;
-const guardianStage = () => LINES[routeMap.guardian.line].stages[ROUTES[run.routeId].gardienStade];
+// Stade du gardien : celui de la Route, ou plus si son niveau (palier) le fait évoluer.
+const stadeGardien = () => Math.max(ROUTES[run.routeId].gardienStade, stageForLvl(routeMap.guardian.lvl));
+const guardianStage = () => LINES[routeMap.guardian.line].stages[stadeGardien()];
 const guardianName = () => guardianStage().name;
 
 // Carte cachée (D29) : une case ne montre que sa nature. Le contenu (type, niveau, événement,
@@ -226,7 +228,7 @@ function enterNode(id){
   switch(n.kind){
     case "wild":     return startBattle({line:ligneSauvage(n), lvl:n.lvl, si:stageForLvl(n.lvl), ctx:"wild"});
     case "fierce":   return startBattle({line:n.line, lvl:n.lvl, si:Math.min(2, stageForLvl(n.lvl) + 1), ctx:"fierce"});
-    case "guardian": return startBattle({line:n.line, lvl:n.lvl, si:ROUTES[run.routeId].gardienStade, ctx:"guardian"});
+    case "guardian": return startBattle({line:n.line, lvl:n.lvl, si:stadeGardien(), ctx:"guardian"});
     case "camp":     return enterCamp("camp");
     case "vigil":    return enterCamp("vigil");
     default:         return showFind(n);
@@ -392,6 +394,17 @@ function spendReserve(){
   if(part > 0) for(const m of tous) giveXp(m, part);
 }
 
+// Route suivante (D35) : la même équipe, son sac et sa Boîte repartent sur une nouvelle carte,
+// un palier plus dure. Les bonus durables et la quête restent sur la Route finie.
+function nextRoute(){
+  const palier = (run.palier || 0) + 1;
+  quest = null;
+  newRun(run.routeId, null, palier);
+  campSnapshot = null;
+  busy = false;
+  showMap();
+}
+
 // Passage à l'Au-delà (ARCHITECTURE.md 3.8) : équipe, Boîte, objets et bonus temporaires passent ;
 // les bonus durables et la quête de Route restent sur la Route.
 function toBeyond(){
@@ -406,7 +419,7 @@ function toBeyond(){
   $("#f-enemy").classList.remove("bosshalo");
   spawnPlayer();
   setActions([]);
-  say("Au-delà de la Lisière, les Hautes Herbes n'ont plus de fin…", 700).then(() => nextEnemy());
+  say("Tu continues ta route : les Hautes Herbes n'ont plus de fin…", 700).then(() => nextEnemy());
 }
 
 // Commandes fixes de l'écran de carte, branchées une fois.

@@ -273,10 +273,10 @@ try{
       const m = team[0], a = [m.lvl, m.xp, m.si];
       const b = [...document.querySelectorAll("#camp-team button")].find(x => x.textContent.includes("Entraîner"));
       b.click();
-      const ok = potions === 1 && (m.lvl > a[0] || m.xp > a[1] || m.si > a[2]) && document.querySelector("#camp-msg").textContent.includes("+300 XP");
+      const ok = potions === 1 && (m.lvl > a[0] || m.xp > a[1] || m.si > a[2]) && document.querySelector("#camp-msg").textContent.includes("+150 XP");
       run.pos = "r9c0"; enterCamp("vigil");
       return ok && ![...document.querySelectorAll("#camp-team button")].some(x => x.textContent.includes("Entraîner")); })()`);
-    verifier(camp, "campement : 1 Potion = +300 XP en rangée 5 ; aucun entraînement à la Veillée");
+    verifier(camp, "campement : 1 Potion = +150 XP ; aucun entraînement à la Veillée");
 
     // D33 : une partie au clavier seul, touches de console, et une console de taille fixe (D30).
     const T = {ArrowUp:38, ArrowDown:40, ArrowLeft:37, ArrowRight:39, Enter:13, Escape:27, z:90, x:88};
@@ -305,21 +305,42 @@ try{
     const carte = await attendre(s, `document.querySelector(".view.on").id === "v-map"`, 3000);
     const hCarte = await hauteur();
     await appui("Escape");                      // B sur la carte : rien ne se passe
+    const avantA = await s.js(`document.activeElement.className + " " + document.querySelector(".view.on").id + " " + run.phase`);
     await appui("z");                           // A : l'étape qui a le curseur
     const etape = await attendre(s, `run.phase === "node"`, 3000);
     let hCombat = hCarte;
     if(await s.js(`run.path.length && nodeById(routeMap, run.pos).kind`) === "wild"){
-      await attendre(s, `!busy && document.querySelector("#actions button")`, 8000);
+      // Attendre le vrai menu du combat : le curseur s'y pose quand l'apparition est finie.
+      await attendre(s, `document.querySelector(".view.on").id === "v-battle" && !busy && document.activeElement.closest("#actions")`, 8000);
       hCombat = await hauteur();
+      const avantAtq = await s.js(`document.activeElement.textContent + " busy=" + busy`);
       await appui("z");                         // Attaque
       const sousMenu = await s.js(`[...document.querySelectorAll("#actions button")].some(b => /Retour/.test(b.textContent))`);
       await appui("x");                         // B : retour au menu
       verifier(sousMenu && await s.js(`[...document.querySelectorAll("#actions button")].some(b => /Attaque/.test(b.textContent))`),
-        "combat au clavier : A ouvre les attaques, B revient au menu");
+        "combat au clavier : A ouvre les attaques, B revient au menu [" + avantAtq + "]");
     }
     verifier(pick && trioChange && retourTitre, "clavier : A valide, « Autre trio » change le trio, B revient au titre");
-    verifier(carte && etape, "clavier : choix du compagnon aux flèches, étape ouverte avec A");
+    verifier(carte && etape, "clavier : choix du compagnon aux flèches, étape ouverte avec A" + (carte && etape ? "" : " [" + avantA + "]"));
     verifier(hTitre === hCarte && hCarte === hCombat, `console de taille fixe : titre ${hTitre}, carte ${hCarte}, combat ${hCombat} px`);
+
+    // D35 : Route suivante un palier plus dure, mode infini depuis le titre, sac au campement.
+    const suite = await s.js(`(() => {
+      startGame(LINES[1]); const g0 = routeMap.guardian.lvl, w0 = routeMap.rows[1].find(n => n.lvl)?.lvl;
+      run.log.outcome = "win"; nextRoute();
+      const ok = run.palier === 1 && routeMap.guardian.lvl === g0 + 4 && team[0].line === LINES[1]
+        && routeMap.rows.flat().filter(n => n.lvl && n.kind !== "guardian").every(n => n.lvl >= 6)
+        && document.querySelector(".view.on").id === "v-map";
+      const c = routeMap.rows[5].find(n => n.kind === "camp"); run.pos = c.id; potions = 4; enterCamp("camp");
+      return ok && document.querySelector("#camp-bag").textContent.includes("Potions 4/5")
+        && document.querySelector("#camp-title-btn").hidden; })()`);
+    verifier(suite, "Route suivante : même équipe, niveaux +4 ; le sac (Potions) se lit au campement");
+    await s.js(`show("#v-title"); document.querySelector("#btn-infini").click(); document.querySelector("#pick-cards .card").click()`);
+    const infini = await attendre(s, `run.mode === "infini" && enemy && !busy`, 8000);
+    verifier(infini && await s.js(`document.querySelector(".view.on").id === "v-battle" && enemy.lvl >= player().lvl - 1`),
+      "mode infini depuis le titre : combat direct, adversaire à la hauteur");
+    await s.js(`enterCamp()`);
+    verifier(await s.js(`!document.querySelector("#camp-title-btn").hidden`), "mode infini : le campement propose le menu titre");
 
     // Le code v1 de référence se charge dans l'Au-delà.
     const v1 = await chargerCode(s, CODE_V1);

@@ -36,7 +36,7 @@ function buildPick(){
     slot.appendChild(makeSpriteCanvas(d.id, 72));
     c.insertBefore(slot, c.firstChild);
     c.onfocus = ()=>{ $("#pick-desc").textContent = d.desc; };
-    c.onclick = ()=>{ sfx.lvl(); startGame(l); };
+    c.onclick = ()=>{ sfx.lvl(); modeChoisi === "infini" ? startInfini(l) : startGame(l); };
     box.appendChild(c);
   });
 }
@@ -91,6 +91,28 @@ function startGame(line, routeId = "lisiere"){
   showMap();
 }
 
+// Mode infini depuis le titre : le jeu d'origine, combats sans fin et campement toutes les 3 victoires.
+function startInfini(line){
+  lastLine = line;
+  stats.playMs = totalPlayMs();
+  playStart = Date.now();
+  campSnapshot = null;
+  team = [makeMon(line, 0, 5)];
+  box = [];
+  active = 0; streak = 0; capsules = 4; potions = 3; rappels = 1;
+  buffs = {force:0, garde:0, charme:0, encens:0};
+  camps = 0; bossPending = false; quest = null;
+  enemy = null;
+  run = {mode:"infini"};
+  busy = true;
+  show("#v-battle");
+  $("#capsule").style.display = "none";
+  $("#f-enemy").style.opacity = 0;
+  spawnPlayer();
+  setActions([]);
+  say("Les Hautes Herbes n'ont pas de fin. Jusqu'où iras-tu ?", 700).then(() => nextEnemy());
+}
+
 function gameOver(){
   if(inRoute()){
     // Défaite sur une Route (D10) : la Route est terminée officiellement ; on peut s'entraîner
@@ -129,13 +151,18 @@ loadSheets().then(()=>{
   else drawSprite($("#cv-capsule"), "capsule");
   buildTitle(); buildPick(); buildDex();
 });
-$("#btn-start").onclick = ()=>{ sfx.click(); show("#v-pick"); };
+// Deux modes dès le titre (D35) : une Route, ou le mode infini d'origine. Même choix du compagnon.
+let modeChoisi = "route";
+$("#btn-start").onclick = ()=>{ sfx.click(); modeChoisi = "route"; show("#v-pick"); };
+$("#btn-infini").onclick = ()=>{ sfx.click(); modeChoisi = "infini"; show("#v-pick"); };
+$("#btn-next-route").onclick = ()=>{ sfx.click(); spendReserve(); nextRoute(); };
+$("#camp-title-btn").onclick = ()=>{ sfx.click(); show("#v-title"); };
 $("#btn-reroll").onclick = ()=>{ sfx.click(); autreTrio(); };
 $("#btn-pick-back").onclick = ()=>{ sfx.click(); show("#v-title"); };
 $("#btn-dex").onclick = ()=>{ sfx.click(); show("#v-dex"); };
 $("#btn-dex-back").onclick = ()=>{ sfx.click(); show("#v-title"); };
 $("#btn-retry").onclick = ()=>{ sfx.click(); show("#v-title"); };
-$("#btn-quick").onclick = ()=>{ sfx.click(); if(lastLine) startGame(lastLine); };
+$("#btn-quick").onclick = ()=>{ sfx.click(); if(lastLine) (run && run.mode === "infini" ? startInfini : startGame)(lastLine); };
 // Reprise au dernier campement. Sur une Route, c'est un entraînement : rien ne s'y débloque.
 $("#btn-lastcamp").onclick = ()=>{
   sfx.click();

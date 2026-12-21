@@ -123,3 +123,5 @@
   100%{opacity:0; transform:translate(-50%,-12px)}}
 .stag{display:none; font-size:7.5px; font-weight:bold; color:#fff; padding:1px 5px;
   border-radius:6px; letter-spacing:.5px; align-self:center;}
+.camp-bag{font-size:10.5px; display:flex; align-items:center; gap:3px; flex-wrap:wrap; margin:2px 0;}
+#v-route-end .center-row{flex-wrap:wrap;}

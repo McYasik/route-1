@@ -28,7 +28,10 @@
         <div class="tagline">Attrape · Combats · Fais évoluer</div>
         <div class="parade" id="parade"></div>
         <!-- Écran fixe (D30) : l'action principale en tête, les trois autres sur une ligne. -->
-        <button class="lcd-btn" id="btn-start">▶ Nouvelle aventure</button>
+        <div class="title-menu">
+          <button class="lcd-btn" id="btn-start">▶ Nouvelle Route</button>
+          <button class="lcd-btn" id="btn-infini">∞ Mode infini</button>
+        </div>
         <div class="title-menu">
           <button class="lcd-btn alt" id="btn-load">Continuer</button>
           <button class="lcd-btn alt" id="btn-stats">Succès</button>
@@ -112,7 +115,8 @@
         <div id="end-team"></div>
         <p class="campmsg" id="end-msg" role="status"></p>
         <div class="center-row">
-          <button class="lcd-btn" id="btn-beyond">▶ Continuer dans l'Au-delà</button>
+          <button class="lcd-btn" id="btn-next-route">▶ Route suivante (plus dure)</button>
+          <button class="lcd-btn alt" id="btn-beyond">Continuer sa route (mode infini)</button>
           <button class="lcd-btn alt" id="btn-end-title">Menu titre</button>
         </div>
       </div>
@@ -145,7 +149,8 @@
         <div class="campnote" id="camp-note">Toute l'équipe est soignée et réanimée !</div>
         <div id="camp-npc"></div>
         <div id="camp-quest"></div>
-        <div class="campmsg" id="camp-msg"></div>
+        <p class="camp-bag" id="camp-bag"></p>
+        <div class="campmsg" id="camp-msg" role="status"></div>
         <div class="h2-lcd">Équipe — 3 max · ★ = combat en premier</div>
         <div id="camp-team"></div>
         <div class="h2-lcd">Boîte à créatures — <span id="box-count">0</span> en réserve</div>
@@ -154,6 +159,7 @@
           <button class="lcd-btn" id="btn-resume">▶ Reprendre la route</button>
           <button class="lcd-btn alt" id="btn-save">💾 Code</button>
           <button class="lcd-btn alt" id="btn-camp-stats" aria-label="Stats et succès">📊</button>
+          <button class="lcd-btn alt" id="camp-title-btn" hidden>Menu titre</button>
         </div>
         <textarea class="codearea" id="save-output" readonly style="display:none;"></textarea>
       </div>
