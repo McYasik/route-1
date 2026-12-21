@@ -7,10 +7,10 @@
 *{box-sizing:border-box; margin:0; padding:0;}
 html,body{height:100%;}
 body{
-  background:var(--shell3);
-  background-image:radial-gradient(ellipse at 50% -10%, #2a3158 0%, var(--shell3) 60%);
+  /* Fond indigo dessiné, ses touffes d'herbe en bas de page. */
+  background:#16172d url(../images/fond-console.png) center bottom / 100% auto no-repeat fixed;
   font-family:"Courier New", ui-monospace, Menlo, monospace;
-  display:flex; align-items:flex-start; justify-content:center;
+  display:flex; flex-direction:column; align-items:center;
   padding:14px 8px 40px;
   color:var(--lcd);
   -webkit-tap-highlight-color:transparent;
@@ -37,13 +37,18 @@ body{
 .screen{
   position:relative; background:var(--lcd);
   background-image:linear-gradient(180deg, #f0ecd6 0%, var(--lcd) 30%, var(--lcd2) 100%);
-  border-radius:6px; overflow:hidden; color:var(--ink); min-height:330px;
+  /* Écran fixe, comme une console (D30) : il ne s'allonge jamais ; un écran long défile dedans. */
+  border-radius:6px; overflow:hidden; color:var(--ink); height:330px;
 }
 .screen::after{
   content:""; position:absolute; inset:0; pointer-events:none; z-index:50;
   background:repeating-linear-gradient(0deg, rgba(44,51,36,.07) 0 1px, transparent 1px 3px);
   mix-blend-mode:multiply;
 }
-.view{display:none; min-height:330px; padding:14px; position:relative;}
+.view{display:none; height:330px; overflow-y:auto; padding:14px; position:relative;}
+#v-battle, #v-map{padding:0; overflow:hidden;}
+img.pix{image-rendering:pixelated; image-rendering:crisp-edges;}
+.sentier{width:min(379px, 90vw); height:auto; margin-top:10px; opacity:.9;}
+.brand img{display:block; height:36px; width:auto;}
 .view.on{display:block;}
 canvas.sprite{image-rendering:pixelated; image-rendering:crisp-edges; display:block;}

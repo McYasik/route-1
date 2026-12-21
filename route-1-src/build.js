@@ -20,6 +20,11 @@ const inline = js => {
 html = html.replace(/<script src="([^"]+)"><\/script>/g,
   // Fonction de remplacement : un contenu qui porte des « $ » n'est pas réinterprété.
   (_, p) => '<script>\n' + inline(fs.readFileSync(p, 'utf8')) + '\n</script>');
+// Images d'interface (logos, fonds, icônes, favicon) : chaque chemin images/… devient une donnée
+// embarquée, qu'il vienne du HTML ou d'une feuille de style (../images/…).
+html = html.replace(/(?:\.\.\/)?images\/([\w.-]+)\.(png|ico)/g, (_, nom, ext) =>
+  'data:image/' + (ext === 'ico' ? 'x-icon' : 'png') + ';base64,' +
+  fs.readFileSync(path.join('images', nom + '.' + ext)).toString('base64'));
 fs.mkdirSync('dist', {recursive:true});
 fs.writeFileSync('dist/route-1.html', html);
 console.log('dist/route-1.html généré (' + html.length + ' caractères, '

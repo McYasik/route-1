@@ -5,7 +5,7 @@ function buildTitle(){
   LINES.forEach(l=>{
     const s = document.createElement("div");
     s.className = "slot";
-    s.appendChild(makeSpriteCanvas(l.stages[0].id, 38));
+    s.appendChild(makeSpriteCanvas(l.stages[0].id, 32)); // 9 sur une ligne dans l'écran fixe
     par.appendChild(s);
   });
 }

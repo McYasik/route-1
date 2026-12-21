@@ -4,6 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>ROUTE 1</title>
+<link rel="icon" href="images/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" href="images/favicon-32.png">
+<link rel="apple-touch-icon" href="images/favicon-180.png">
 <link rel="stylesheet" href="styles/console.css">
 <link rel="stylesheet" href="styles/screens.css">
 <link rel="stylesheet" href="styles/battle.css">
@@ -12,7 +15,7 @@
 <body>
 <div class="console">
   <div class="console-top">
-    <h1 class="brand">ROUTE 1<small>8 BIT</small></h1>
+    <h1 class="brand"><img class="pix" src="images/logo-compact.png" width="172" height="36" alt="Route 1"></h1>
     <div class="power"><span class="led"></span>POWER</div>
   </div>
 
@@ -21,14 +24,17 @@
 
       <!-- TITRE -->
       <div class="view" id="v-title">
-        <div class="logo">ROUTE 1</div>
+        <img class="logo pix" src="images/logo-complet.png" width="204" height="64" alt="">
         <div class="tagline">Attrape · Combats · Fais évoluer</div>
         <div class="parade" id="parade"></div>
+        <!-- Écran fixe (D30) : l'action principale en tête, les trois autres sur une ligne. -->
         <button class="lcd-btn" id="btn-start">▶ Nouvelle aventure</button>
-        <button class="lcd-btn alt" id="btn-load">⌨ Continuer (code)</button>
-        <button class="lcd-btn alt" id="btn-stats">📊 Stats & Succès</button>
-        <button class="lcd-btn alt" id="btn-dex">Monstridex</button>
-        <div class="blink">Boss ALPHA · quêtes · code de sauvegarde au camp</div>
+        <div class="title-menu">
+          <button class="lcd-btn alt" id="btn-load">Continuer</button>
+          <button class="lcd-btn alt" id="btn-stats">Succès</button>
+          <button class="lcd-btn alt" id="btn-dex">Monstridex</button>
+        </div>
+        <div class="blink">Une Route · un gardien ALPHA · aucun retour en arrière</div>
       </div>
 
       <!-- CHOIX DU STARTER -->
@@ -167,6 +173,7 @@
   </div>
 </div>
 
+<img class="sentier pix" src="images/sentier-nuit.png" width="379" height="170" alt="">
 <script src="scripts/data.js"></script>
 <script src="scripts/sprites.js"></script>
 <script src="scripts/audio.js"></script>
