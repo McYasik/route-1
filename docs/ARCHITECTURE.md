@@ -129,7 +129,7 @@ on a joué.
 | Féroces par chemin | Au plus 2, jamais sur deux rangées consécutives, aucune en rangées 1 et 2. |
 | Campement de mi-parcours | La rangée 5 contient au moins 1 `camp`. Au moins un chemin passe par un campement des rangées 1 à 8, et au moins un n'en traverse aucun. |
 | Vrais choix | Sur chaque chemin, au moins 3 embranchements où les 2 successeurs sont de **familles** différentes. Les familles : combat (`wild`, `fierce`), soin (`camp`, événement de soin), ressources (`loot`, événement de troc ou de ressources), rencontre (`npc`, autres événements). |
-| Successeurs | Deux successeurs d'une même case n'ont jamais la même nature avec la même lignée ou le même événement. |
+| Successeurs | Deux successeurs d'une même case n'ont jamais la même nature (générateur 2, carte cachée D29). |
 | Événements | Pas de doublon sur une carte. Chaque événement doit être autorisé dans sa zone (herbes ou forêt). |
 | Lignées | Jamais celle du gardien sur un combat de carte. |
 | Déterminisme | Même `(routeId, seed, gen)` donne la même carte, à l'octet près une fois sérialisée. |
@@ -269,33 +269,32 @@ La récompense du gardien est versée avant l'écran de fin. `toBeyond()` appliq
 - **États** : parcourue (trait plein), courante (pulsation), atteignable (contour épais),
   inatteignable (grisée). Chaque état porte aussi un motif ou une forme, jamais la couleur seule.
 
-**Contenu d'un bouton d'étape** :
-- **une icône** en `aria-hidden` ;
-- **un libellé visible court**, par exemple « Glace N.7 », « Source » ou « Lou » ;
-- **un libellé accessible complet**, par exemple `aria-label="Rangée 3 : combat sauvage, type Glace,
-  niveau 7. Atteignable."`.
+**Contenu d'un bouton d'étape** (carte cachée, D29) :
+- **une icône** en `aria-hidden` (planche `images/icones.png` pour le campement) ;
+- **un libellé visible court** : la nature seule (« Combat », « Événement », « Camp ») ; le gardien
+  seul est nommé ;
+- **un libellé accessible réduit à la nature** : `aria-label="Case de combat, rangée 3. Atteignable."`.
+  Le type, le niveau et l'événement se découvrent en entrant, au lecteur d'écran comme à l'œil.
 
 **Chemins encore possibles.** Au survol ou au focus d'une case atteignable, `descendants(map, id)`
-éclaire ses descendants et estompe le reste. La même information existe en texte : un résumé sous
-la carte (« Par là : 3 combats, 1 campement, la Source »), mis à jour avec le focus.
+éclaire ses descendants et estompe le reste. Aucun texte ne le double (D28) : c'est de
+l'affordance, et la nature des cases suivantes reste lisible case par case.
 
-**Compagnon conseillé.** Pour une case `wild` ou `fierce` qui a le focus, le résumé ajoute :
-« Efficace : Flamzar (Roche Poli) », calculé sur les attaques réelles de l'équipe et sur `EFF`.
+**Écran fixe (D30).** La vue garde les 330 px de l'écran de combat. La carte (11 rangées de 62 px)
+glisse dans une fenêtre de 4 rangées : `cadrer(bas)` fixe la rangée du bas, les flèches ▲ ▼ changent
+de page, le focus d'une case ramène sa rangée à l'écran, et la fenêtre ne défile jamais d'elle-même.
 
-**Panneau permanent**, au-dessus de la carte, lisible en un coup d'œil :
-- l'équipe (vignettes, PV, état, K.O.) ;
-- capsules, Potions, Rappels ;
-- les bonus actifs ;
-- le gardien (nom, type, niveau, et le conseil d'Hortense s'il a été donné) ;
-- la quête ou le défi en cours ;
-- l'accès à la Boîte, en lecture seule hors campement.
+**Bandeau et panneaux (D28).** Le bandeau montre la Route et le gardien annoncé. Deux boutons ouvrent
+un panneau en surimpression (`role="dialog"`, carte derrière en `inert`, Échap ou Fermer rendent
+le focus au bouton) :
+- **?** : la légende et, s'il a été donné, le conseil d'Hortense ;
+- **Équipe** : l'équipe (PV, état, K.O.), le sac en icônes, les bonus actifs, la quête, la Boîte en
+  lecture seule hors campement.
 
 **Interaction** :
-- **Clic ou Entrée** ouvre l'étape, sans double confirmation : on lit avant de cliquer, cela fait
-  partie du jeu.
-- **Retour sur la carte** : défilement doux vers la position (instantané si
-  `prefers-reduced-motion`), puis focus sur la première case atteignable.
-- **Première carte d'une partie** : la phrase d'aide de `CONTENU.md` §6.
+- **Clic ou Entrée** ouvre l'étape, sans double confirmation.
+- **Retour sur la carte** : la fenêtre se recadre sur la position, puis focus sur la première case
+  atteignable.
 
 ## 6. Sauvegarde et Héritage
 
@@ -350,12 +349,12 @@ Veillée, dans un état stable, sans animation ni récompense en cours. Le code 
 
 **Exigences des nouveaux écrans :**
 - **Clavier** : tout se fait au clavier (Tab, Entrée, Espace). Ordre de tabulation sur la carte :
-  cases atteignables de gauche à droite, résumé des chemins, panneau, légende.
+  Équipe, ?, cases atteignables de gauche à droite, flèches de page.
 - **Information** : jamais par la couleur seule. Le type est écrit ; l'icône est doublée d'un
   libellé.
 - **Survol** : tout ce qu'il montre est aussi disponible au focus et au clic.
-- **Liens entre cases** : compréhensibles sans le dessin SVG, grâce au résumé textuel des chemins
-  possibles.
+- **Liens entre cases** : le dessin SVG n'est pas doublé de texte depuis D28 ; chaque case
+  atteignable dit sa nature et sa rangée, ce qui suffit à choisir sur une carte cachée.
 - **Contraste** : texte à 4,5:1, contours de case et focus à 3:1. Focus visible, jamais supprimé, y
   compris après chaque changement d'écran.
 - **Cibles** : 44 × 44 px visés, 24 × 24 px au minimum.

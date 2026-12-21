@@ -74,14 +74,24 @@
 
       <!-- CARTE DE LA ROUTE -->
       <div class="view" id="v-map">
-        <h2 class="h-lcd" id="map-title" tabindex="-1">La Lisière</h2>
-        <div class="map-guardian" id="map-guardian"></div>
-        <div class="map-panel" id="map-panel"></div>
-        <div class="map" id="map"></div>
-        <p class="map-help" id="map-help"></p>
-        <p class="map-summary" id="map-summary" aria-live="polite"></p>
-        <details class="map-box" id="map-box"></details>
-        <p class="map-legend" id="map-legend">⚔ combat · ☠ féroce · ? événement · ☺ PNJ · ▣ coffre · ⛺ campement · Ω gardien<br>★ en tête du prochain combat · ✓ parcourue · ● tu es ici · contour épais : atteignable · pointillés : plus loin · grisé : hors de portée</p>
+        <!-- Écran fixe (D30) : bandeau, fenêtre de 4 rangées et flèches de page, panneaux en
+             surimpression. Aucune aide permanente (D28) : la légende est derrière « ? ». -->
+        <div id="map-stage">
+          <div class="map-head">
+            <h2 class="h-lcd" id="map-title" tabindex="-1">La Lisière</h2>
+            <button type="button" class="mini-btn" id="map-team-btn">Équipe</button>
+            <button type="button" class="mini-btn" id="map-help-btn" aria-label="Légende">?</button>
+          </div>
+          <p class="map-guardian" id="map-guardian"></p>
+          <div class="map" id="map"><div class="map-inner" id="map-inner"></div></div>
+          <button type="button" class="map-arrow up" id="map-up" aria-label="Voir plus loin sur la carte">▲</button>
+          <button type="button" class="map-arrow down" id="map-down" aria-label="Revenir vers le départ">▼</button>
+        </div>
+        <div class="map-over" id="map-over" role="dialog" aria-modal="true" aria-labelledby="map-over-title" hidden>
+          <h3 class="h-lcd" id="map-over-title" tabindex="-1"></h3>
+          <div id="map-over-body"></div>
+          <button type="button" class="mini-btn" id="map-over-close">Fermer</button>
+        </div>
       </div>
 
       <!-- ÉTAPE SANS COMBAT (provisoire jusqu'au lot 4 : une trouvaille) -->

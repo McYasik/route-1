@@ -72,11 +72,10 @@ function violations(map){
   const evs = toutes.filter(n => n.kind === "event").map(n => n.event);
   if(new Set(evs).size !== evs.length) v.push("événement en double");
 
-  // Deux successeurs d'une même case ne sont jamais identiques.
+  // Carte cachée (D29) : deux successeurs d'une même case n'ont jamais la même nature.
   for(const n of toutes){
     const [a, b] = n.next.map(id => node(map, id));
-    if(b && a.kind === b.kind && a.line === b.line && a.event === b.event && a.npc === b.npc)
-      v.push(`${n.id} : successeurs identiques`);
+    if(b && a.kind === b.kind) v.push(`${n.id} : successeurs de même nature`);
   }
 
   let avec = false, sans = false;

@@ -49,4 +49,4 @@ const ROUTES = {
 };
 
 // Version du générateur de carte : une graine ne redonne la même carte qu'à version égale.
-const ROUTE_GEN = 1;
+const ROUTE_GEN = 2; // 2 : deux sentiers sœurs n'ont jamais la même nature (D29)

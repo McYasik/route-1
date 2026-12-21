@@ -58,7 +58,16 @@ function tirerLignee(R, row, gardien, rng){
 }
 
 // Signature d'une case : deux successeurs d'une même case ne doivent pas l'avoir en commun.
-const signature = n => [n.kind, n.line ?? "", n.event ?? "", n.npc ?? ""].join("|");
+// Depuis la carte cachée (D29, générateur 2), seule la nature se voit : deux sentiers qui partent
+// d'une même case ont donc toujours des natures différentes, sinon le choix ne voudrait rien dire.
+const signature = n => n.kind;
+
+// Natures déjà prises par les cases sœurs de n (qui partagent un parent avec elle).
+function naturesSoeurs(rows, n){
+  const toutes = rows.flat();
+  return new Set(toutes.filter(p => p.next.includes(n.id)).flatMap(p => p.next)
+    .filter(id => id !== n.id).map(id => toutes.find(x => x.id === id).kind).filter(Boolean));
+}
 
 function famille(n){
   return n.kind === "event" ? EVENTS[n.event].famille : FAMILLES[n.kind];
@@ -83,13 +92,19 @@ function construire(R, gardien, rng){
     for(const n of rows[r]){
       const p = {...R.poids(r)};
       if(parents(n.id).some(x => x.kind === "fierce")) p.fierce = 0;
-      n.kind = rng.weighted(Object.entries(p));
+      for(const k of naturesSoeurs(rows, n)) p[k] = 0;
+      const ok = Object.entries(p).filter(([, w]) => w > 0);
+      n.kind = ok.length ? rng.weighted(ok) : "wild";
     }
-    if(!rows[r].some(n => n.kind === "wild")) rng.pick(rows[r]).kind = "wild";
-    if(r === 5 && !rows[r].some(n => n.kind === "camp")){
-      const libres = rows[r].filter(n => n.kind !== "wild" || rows[r].filter(x => x.kind === "wild").length > 1);
-      rng.pick(libres).kind = "camp";
-    }
+    // Combat sauvage et campement obligatoires : de préférence sur une case dont aucune sœur n'a
+    // déjà cette nature ; sinon la tentative échoue au contrôle et la suivante est tirée.
+    const poser = (kind, garder) => {
+      const libres = rows[r].filter(n => !garder(n) && !naturesSoeurs(rows, n).has(kind));
+      rng.pick(libres.length ? libres : rows[r].filter(n => !garder(n))).kind = kind;
+    };
+    if(!rows[r].some(n => n.kind === "wild")) poser("wild", () => false);
+    if(r === 5 && !rows[r].some(n => n.kind === "camp"))
+      poser("camp", n => n.kind === "wild" && rows[r].filter(x => x.kind === "wild").length === 1);
   }
 
   // Contenu : lignées, niveaux, événements, PNJ, rangée par rangée.
@@ -98,29 +113,26 @@ function construire(R, gardien, rng){
   return rows;
 }
 
-// Donne son contenu à une case selon sa nature, sans reprendre un événement déjà présent sur la
-// carte ni la signature d'une case sœur (qui partage un parent). Faute de mieux, la case devient
-// un combat sauvage, dont la lignée se retire jusqu'à différer de ses sœurs.
+// Remplit une case selon sa nature : lignée et niveau d'un combat, événement, PNJ. Un événement
+// n'apparaît qu'une fois par carte ; faute d'événement libre, la case devient un combat, puis,
+// si une sœur est déjà un combat, une autre nature qu'aucune sœur ne porte.
 function remplir(rows, n, R, gardien, rng){
-  const toutes = rows.flat();
-  const soeurs = toutes.filter(p => p.next.includes(n.id)).flatMap(p => p.next)
-    .filter(id => id !== n.id).map(id => toutes.find(x => x.id === id)).filter(x => x.kind);
-  const pris = new Set(soeurs.map(signature));
-  const vus = new Set(toutes.filter(x => x !== n && x.kind === "event").map(x => x.event));
-  for(let k = 0; k < 30; k++){
-    delete n.line; delete n.lvl; delete n.event; delete n.npc;
-    if(n.kind === "wild" || n.kind === "fierce"){
-      n.line = tirerLignee(R, n.row, gardien, rng);
-      n.lvl = n.kind === "wild" ? R.niveau(n.row) + rng.int(2) : R.niveau(n.row) + 3;
-    }else if(n.kind === "event"){
-      const libres = R.evenements.filter(e => !vus.has(e) && [R.zone(n.row), "partout"].includes(EVENTS[e].zone));
-      if(!libres.length){ n.kind = "wild"; continue; }
-      n.event = rng.pick(libres);
-    }else if(n.kind === "npc"){
-      n.npc = rng.int(NB_PNJ);
+  const vus = new Set(rows.flat().filter(x => x !== n && x.kind === "event").map(x => x.event));
+  delete n.line; delete n.lvl; delete n.event; delete n.npc;
+  if(n.kind === "event"){
+    const libres = R.evenements.filter(e => !vus.has(e) && [R.zone(n.row), "partout"].includes(EVENTS[e].zone));
+    if(libres.length) n.event = rng.pick(libres);
+    else{
+      const pris = naturesSoeurs(rows, n);
+      const autres = ["wild", "npc", "loot"].filter(k => !pris.has(k));
+      n.kind = autres.length ? autres[0] : "wild";
     }
-    if(!pris.has(signature(n))) return;
-    if(n.kind === "camp" || n.kind === "loot") n.kind = "wild";
+  }
+  if(n.kind === "wild" || n.kind === "fierce"){
+    n.line = tirerLignee(R, n.row, gardien, rng);
+    n.lvl = n.kind === "wild" ? R.niveau(n.row) + rng.int(2) : R.niveau(n.row) + 3;
+  }else if(n.kind === "npc"){
+    n.npc = rng.int(NB_PNJ);
   }
 }
 
@@ -130,7 +142,12 @@ function remplir(rows, n, R, gardien, rng){
 function reparer(rows, R, gardien, rng){
   const map = {rows};
   const toutes = rows.flat();
-  const changer = (n, kind) => { n.kind = kind; remplir(rows, n, R, gardien, rng); };
+  // Change une case de nature, sauf si une sœur l'a déjà (D29) : renvoie false, et la réparation
+  // essaie une autre case.
+  const changer = (n, kind) => {
+    if(naturesSoeurs(rows, n).has(kind)) return false;
+    n.kind = kind; remplir(rows, n, R, gardien, rng); return true;
+  };
   const seulCamp = n => n.kind === "camp" && n.row === 5 && rows[5].filter(x => x.kind === "camp").length === 1;
   const seulWild = n => n.kind === "wild" && rows[n.row].filter(x => x.kind === "wild").length === 1;
   const calme = row => rng.weighted(Object.entries(R.poids(row)).filter(([k]) => ["event", "npc", "loot"].includes(k)));
@@ -140,19 +157,19 @@ function reparer(rows, R, gardien, rng){
       const ns = p.map(id => nodeById(map, id));
       const combats = ns.filter(estCombat).length;
       if(combats < 4){
-        const c = ns.filter(n => n.row >= 1 && n.row <= 8 && !estCombat(n) && !seulCamp(n));
-        if(c.length){ changer(rng.pick(c), "wild"); fait = true; break; }
+        const c = ns.filter(n => n.row >= 1 && n.row <= 8 && !estCombat(n) && !seulCamp(n) && !naturesSoeurs(rows, n).has("wild"));
+        if(c.length && changer(rng.pick(c), "wild")){ fait = true; break; }
       }
       const fer = ns.filter(n => n.kind === "fierce");
-      if(fer.length > 2){ changer(rng.pick(fer), "wild"); fait = true; break; }
+      if(fer.length > 2 && fer.some(n => changer(n, "wild"))){ fait = true; break; }
       const choix = ns.filter(n => n.next.length === 2 && famille(nodeById(map, n.next[0])) !== famille(nodeById(map, n.next[1])));
       if(choix.length < 3){
         const pareils = ns.filter(n => n.row <= 7 && n.next.length === 2 && !choix.includes(n));
         if(!pareils.length) continue;
         const s = nodeById(map, rng.pick(pareils).next[rng.int(2)]);
         if(estCombat(s)){
-          if(combats > 4 && !seulWild(s)){ changer(s, calme(s.row)); fait = true; break; }
-        }else if(!seulCamp(s)){ changer(s, "wild"); fait = true; break; }
+          if(combats > 4 && !seulWild(s) && changer(s, calme(s.row))){ fait = true; break; }
+        }else if(!seulCamp(s) && changer(s, "wild")){ fait = true; break; }
       }
     }
     if(!fait) return;

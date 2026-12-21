@@ -110,9 +110,8 @@ const CHOIX_CARTE = `(() => {
   const libres = [...document.querySelectorAll("#map .map-node.s-atteignable")];
   const forme = team.reduce((a, m) => a + Math.max(0, m.hp), 0) / team.reduce((a, m) => a + m.maxhp, 0);
   const nature = b => nodeById(routeMap, b.dataset.id).kind;
-  // Un combat se lit sur la carte : on évite le type qui bat la créature active.
-  const sur = b => { const n = nodeById(routeMap, b.dataset.id);
-    return n.kind === "wild" && effMult(LINES[n.line].moves[0].t, player().line.type) <= 1; };
+  // Carte cachée (D29) : le robot ne voit que la nature, comme le joueur.
+  const sur = b => nature(b) === "wild";
   const b = (forme < 0.5 && libres.find(x => nature(x) === "camp"))
     || (forme >= 0.6 && libres.find(sur))
     || (forme < 0.7 && libres.find(x => nature(x) !== "fierce")) || libres[0];
@@ -226,6 +225,31 @@ try{
     await s.cdp("Input.dispatchKeyEvent", {type:"keyDown", key:"Enter", code:"Enter", windowsVirtualKeyCode:13, text:"\r"});
     await s.cdp("Input.dispatchKeyEvent", {type:"keyUp", key:"Enter", code:"Enter", windowsVirtualKeyCode:13});
     verifier(await attendre(s, `run.phase === "node"`, 3000), "au clavier : Entrée ouvre l'étape qui a le focus");
+
+    // Carte cachée, écran fixe et panneaux (D28 à D30), sur une Route neuve.
+    await s.js(`document.querySelector("#btn-start").click(); document.querySelectorAll("#pick-cards .card")[0].click()`);
+    await attendre(s, `document.querySelector(".view.on").id === "v-map"`);
+    const cache = await s.js(`(() => {
+      const types = LINES.map(l => l.type), noms = Object.values(EVENTS).map(e => e.nom);
+      return [...document.querySelectorAll("#map .map-node:not(.k-guardian)")].every(b => {
+        const t = b.textContent + " " + b.getAttribute("aria-label");
+        return !types.some(x => t.includes(x)) && !noms.some(x => t.includes(x)) && !/N\.\d/.test(t); });
+    })()`);
+    verifier(cache, "carte cachée : les cases ne montrent que leur nature, ni type, ni niveau, ni événement");
+    verifier(await s.js(`routeMap.rows.flat().every(n => n.next.length < 2 ||
+      nodeById(routeMap, n.next[0]).kind !== nodeById(routeMap, n.next[1]).kind)`), "deux sentiers sœurs n'ont jamais la même nature");
+    const fixe = await s.js(`(() => { const h0 = document.querySelector(".screen").offsetHeight, m = document.querySelector("#map").offsetHeight;
+      document.querySelector("#map-up").click(); document.querySelector("#map-up").click(); document.querySelector("#map-up").click();
+      const ok = mapVue === vueMax() && document.querySelector("#map-up").disabled && document.querySelector(".screen").offsetHeight === h0;
+      document.activeElement.blur(); document.querySelector("#map .s-atteignable").focus();
+      return ok && mapVue <= rowOf(run.pos) + 1 && m === 248; })()`);
+    verifier(fixe, "écran fixe : les flèches changent de page jusqu'au gardien, le focus ramène la page de la case");
+    const panneau = await s.js(`(() => { const b = document.querySelector("#map-team-btn"); b.focus(); b.click();
+      const ouvert = !document.querySelector("#map-over").hidden && document.querySelector("#map-stage").inert
+        && document.activeElement.id === "map-over-title";
+      document.querySelector("#map-over").dispatchEvent(new KeyboardEvent("keydown", {key:"Escape", bubbles:true}));
+      return ouvert && document.querySelector("#map-over").hidden && document.activeElement === b; })()`);
+    verifier(panneau, "panneau Équipe : s'ouvre au focus, Échap le ferme et rend le focus au bouton");
 
     // Le code v1 de référence se charge dans l'Au-delà.
     const v1 = await chargerCode(s, CODE_V1);

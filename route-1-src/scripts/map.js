@@ -22,36 +22,18 @@ function newRun(routeId, guardianChoice){
 const typeOf = n => LINES[n.line].type;
 const guardianName = () => LINES[routeMap.guardian.line].stages[2].name;
 
-// Libellé court visible sur la case.
+// Carte cachée (D29) : une case ne montre que sa nature. Le contenu (type, niveau, événement,
+// PNJ) se découvre en entrant. Seul le gardien est annoncé, dès le départ (D27).
+const NATURES = {start:"Départ", wild:"Combat", fierce:"Féroce", event:"Événement", npc:"Rencontre",
+  loot:"Coffre", camp:"Campement", vigil:"Veillée", guardian:"Gardien"};
+// Nom accessible : la nature seule, pour garder la surprise au lecteur d'écran aussi.
+const NATURES_SR = {start:"Case de départ", wild:"Case de combat", fierce:"Case de combat féroce",
+  event:"Case d'événement", npc:"Case de rencontre", loot:"Case de coffre", camp:"Case de campement",
+  vigil:"Case de Veillée", guardian:"Case du gardien"};
 function shortLabel(n){
-  switch(n.kind){
-    case "start":    return "Départ";
-    case "wild":     return typeOf(n)+" N."+n.lvl;
-    case "fierce":   return typeOf(n)+" N."+n.lvl;
-    case "event":    return EVENTS[n.event].nom;
-    case "npc":      return PNJ_COURTS[n.npc];
-    case "loot":     return "Coffre";
-    case "camp":     return "Camp";
-    case "vigil":    return "Veillée";
-    case "guardian": return guardianName()+" N."+n.lvl;
-  }
+  return n.kind === "guardian" ? guardianName() : n.kind === "camp" ? "Camp" : NATURES[n.kind];
 }
-// Description complète, pour le libellé accessible et le résumé.
-function longLabel(n){
-  switch(n.kind){
-    case "start":    return "départ";
-    case "wild":     return "combat sauvage, type "+typeOf(n)+", niveau "+n.lvl;
-    case "fierce":   return "rencontre féroce, type "+typeOf(n)+", niveau "+n.lvl+", récompense au choix";
-    case "event":    return "événement, "+EVENTS[n.event].nom+", "+EVENTS[n.event].indice;
-    case "npc":      return "rencontre, "+NPCS[n.npc].name;
-    case "loot":     return "trouvaille, un coffre";
-    case "camp":     return "campement, soin complet";
-    case "vigil":    return "Veillée, soin partiel";
-    case "guardian": return "gardien, "+guardianName()+" ALPHA, type "+typeOf(n)+", niveau "+n.lvl;
-  }
-}
-// Une étape à venir reste lisible : on prépare son trajet en la lisant. Seules les étapes
-// devenues impossibles sont grisées.
+
 function nodeState(id, accessibles, avenir){
   if(id === run.pos) return "ici";
   if(run.path.includes(id)) return "parcourue";
@@ -59,94 +41,41 @@ function nodeState(id, accessibles, avenir){
   if(avenir.has(id)) return "avenir";
   return "hors";
 }
-const ETATS = {ici:"Tu es ici", parcourue:"Parcourue", atteignable:"Atteignable", avenir:"Plus loin sur ta route", hors:"Hors de portée"};
+const ETATS = {ici:"Tu es ici", parcourue:"Parcourue", atteignable:"Atteignable", avenir:"Plus loin", hors:"Hors de portée"};
 
-// Compagnons qui ont une attaque efficace contre ce type, d'après leurs vraies attaques et EFF.
-function advisedCompanions(type){
-  const out = [];
-  for(const m of team){
-    if(m.hp <= 0) continue;
-    const bon = m.moves.map((_, i) => moveOf(m, i)).find(mv => effMult(mv.t, type) > 1);
-    if(bon) out.push(stage(m).name+" ("+bon.n+")");
-  }
-  return out;
-}
+// Icône de la planche images/icones.png (16 cases de 22 px), par son rang.
+const ICO = {capsule:0, potion:1, rappel:2, force:3, garde:4, charme:5, encens:6, camp:7};
+const ico = (nom, cls = "") => '<i class="ico '+cls+'" style="--i:'+ICO[nom]+'" aria-hidden="true"></i>';
 
-// Ce qu'une case laisse accessible, en une phrase : « Par là : 3 combats, 1 campement, Source. »
-function pathSummary(id){
-  const n = nodeById(routeMap, id);
-  const desc = [...descendants(routeMap, id)].map(x => nodeById(routeMap, x))
-    .filter(x => x.kind !== "vigil" && x.kind !== "guardian");
-  const nb = k => desc.filter(x => x.kind === k).length;
-  const parts = [];
-  const combats = nb("wild") + nb("fierce");
-  if(combats) parts.push(combats+" combat"+(combats>1?"s":"")+(nb("fierce") ? " (dont "+nb("fierce")+" féroce"+(nb("fierce")>1?"s":"")+")" : ""));
-  if(nb("camp")) parts.push(nb("camp")+" campement"+(nb("camp")>1?"s":""));
-  for(const x of desc.filter(x => x.kind === "event")) parts.push(EVENTS[x.event].nom);
-  for(const x of desc.filter(x => x.kind === "npc")) parts.push(PNJ_COURTS[x.npc]);
-  if(nb("loot")) parts.push(nb("loot")+" coffre"+(nb("loot")>1?"s":""));
-  let txt = "Rangée "+n.row+" : "+longLabel(n)+". ";
-  if(n.kind === "fierce") txt += "Plus coriace que les autres. Une belle récompense t'attend. ";
-  if(n.kind === "camp" && n.row === 5) txt += "Repose ton équipe, ou poursuis pour gagner de l'expérience. ";
-  if(n.kind === "wild" || n.kind === "fierce" || n.kind === "guardian"){
-    const conseil = advisedCompanions(typeOf(n));
-    txt += conseil.length ? "Efficace : "+conseil.join(", ")+". " : "Aucun compagnon n'a d'attaque efficace contre ce type. ";
-  }
-  if(n.kind !== "guardian") txt += "Par là : "+(parts.length ? parts.join(", ") : "la Veillée")+", puis la Veillée et le gardien.";
-  return txt;
+// Écran fixe (D30) : la carte fait 11 rangées, la fenêtre en montre VUE_RANGS. `mapVue` est la
+// rangée du bas de la fenêtre ; les flèches la déplacent d'une page, un focus la recadre.
+const VUE_RANGS = 4;
+let mapVue = 0;
+const vueMax = () => 11 - VUE_RANGS;
+function cadrer(bas){
+  mapVue = Math.max(0, Math.min(vueMax(), bas));
+  const inner = $("#map-inner");
+  if(inner) inner.style.transform = "translateY("+(-(vueMax() - mapVue) * ROW_H)+"px)";
+  const haut = $("#map-up"), basB = $("#map-down");
+  if(haut) haut.disabled = mapVue >= vueMax();
+  if(basB) basB.disabled = mapVue <= 0;
 }
-function defaultSummary(){
-  return "Survole une étape atteignable, ou donne-lui le focus, pour voir où elle mène.";
-}
+// Fenêtre par défaut : la rangée où l'on est, en bas, et les trois suivantes.
+const cadrerIci = () => cadrer(rowOf(run.pos) - (rowOf(run.pos) > 0 ? 1 : 0));
+// Une case qui reçoit le focus ramène sa rangée dans la fenêtre.
+function cadrerRang(r){ if(r < mapVue || r >= mapVue + VUE_RANGS) cadrer(r - 1); }
 
-// Panneau permanent : gardien, équipe, sac, bonus. On ne doit jamais ouvrir trois écrans pour
-// savoir si on peut prendre un risque (GDD.md §5.2).
-function renderMapPanel(){
+// Bandeau du haut : nom de la Route et gardien annoncé, sans autre aide (D28).
+function renderMapHead(){
   const g = routeMap.guardian;
   $("#map-title").textContent = ROUTES[run.routeId].nom.replace(/^./, c => c.toUpperCase()) + (run.practice ? " · entraînement" : "");
-  $("#map-guardian").innerHTML = "Au sommet : <b>"+guardianName()+" ALPHA</b> · N."+g.lvl+" · "+LINES[g.line].type +
-    (run.hint ? "<br>Hortense : « "+run.hint+" »" : "");
-  const p = $("#map-panel");
-  p.innerHTML = "";
-  const ul = document.createElement("ul");
-  ul.className = "map-team";
-  team.forEach((m, i) => {
-    const li = document.createElement("li");
-    li.className = m.hp <= 0 ? "ko" : "";
-    const etat = m.hp <= 0 ? " · K.O." : m.status ? " · "+STATUS[m.status.k].tag : "";
-    li.innerHTML = '<span class="nm">'+(i === active ? '<span aria-hidden="true">★ </span><span class="sr-only">En tête : </span>' : "")+stage(m).name+" N."+m.lvl+'</span>' +
-      '<span class="hp">'+Math.max(0, m.hp)+"/"+m.maxhp+" PV"+etat+'</span>' +
-      '<span class="minihp" aria-hidden="true"><i style="width:'+Math.max(0, m.hp)/m.maxhp*100+'%"></i></span>';
-    ul.appendChild(li);
-  });
-  p.appendChild(ul);
-  const sac = document.createElement("p");
-  sac.className = "map-bag";
-  const b = buffsText();
-  sac.textContent = "Capsules "+capsules+"/6 · Potions "+potions+"/5 · Rappels "+rappels+"/3" + (b ? " · "+b : "");
-  p.appendChild(sac);
-  if(quest && !quest.done){
-    const q = document.createElement("p");
-    q.className = "map-bag";
-    q.textContent = "Quête : "+quest.text+" ("+quest.got+"/"+quest.need+")";
-    p.appendChild(q);
-  }
-  // La Boîte se consulte partout, mais ne se change qu'au campement.
-  const box_ = $("#map-box");
-  box_.innerHTML = "<summary>Boîte à créatures ("+box.length+")</summary>";
-  const note = document.createElement("p");
-  note.textContent = box.length ? "Tu pourras changer ton équipe au prochain campement." : "Vide.";
-  box_.appendChild(note);
-  for(const m of box){
-    const d = document.createElement("p");
-    d.textContent = stage(m).name+" N."+m.lvl+" · "+m.line.type+" · "+Math.max(0, m.hp)+"/"+m.maxhp+" PV";
-    box_.appendChild(d);
-  }
+  $("#map-guardian").textContent = "Ω "+guardianName()+" ALPHA · N."+g.lvl+" · "+LINES[g.line].type;
 }
 
-// Dessin de la carte : sentiers en SVG sous les cases, cases en vrais boutons par-dessus.
+// Dessin de la carte : sentiers en SVG sous les cases, cases en vrais boutons par-dessus, le tout
+// dans un conteneur de 11 rangées que la fenêtre fait glisser.
 function renderMap(){
-  const el = $("#map");
+  const el = $("#map-inner");
   el.innerHTML = "";
   const H = ROW_H * 11;
   el.style.height = H+"px";
@@ -182,15 +111,17 @@ function renderMap(){
       b.dataset.id = n.id;
       const p = pos(n);
       b.style.left = p.x+"%"; b.style.top = p.y+"px";
-      b.style.width = "calc("+(100 / routeMap.rows[r].length)+"% - 8px)";
-      const marque = etat === "parcourue" ? "✓ " : etat === "ici" ? "● " : "";
-      b.innerHTML = '<span class="ic" aria-hidden="true">'+marque+ICONES[n.kind]+'</span><span class="lb">'+shortLabel(n)+'</span>';
-      // Le nom accessible commence par le libellé visible (commande vocale : « clique Glace N.7 »).
-      b.setAttribute("aria-label", shortLabel(n)+" – rangée "+n.row+", "+longLabel(n)+". "+ETATS[etat]+".");
+      b.style.width = "calc("+(100 / routeMap.rows[r].length)+"% - 10px)";
+      const marque = etat === "parcourue" ? "✓" : etat === "ici" ? "●" : "";
+      const icone = n.kind === "camp" || n.kind === "vigil" ? ico("camp") : '<span class="ic">'+ICONES[n.kind]+'</span>';
+      b.innerHTML = '<span class="mk" aria-hidden="true">'+marque+'</span><span aria-hidden="true">'+icone+'</span><span class="lb" aria-hidden="true">'+shortLabel(n)+'</span>';
+      const quoi = n.kind === "guardian" ? "Case du gardien, "+guardianName()+" ALPHA" : NATURES_SR[n.kind];
+      b.setAttribute("aria-label", quoi+", rangée "+n.row+". "+ETATS[etat]+".");
       if(etat !== "atteignable") b.disabled = true;
       else{
         b.onclick = () => { sfx.click(); enterNode(n.id); };
-        b.onmouseenter = b.onfocus = () => highlight(n.id);
+        b.onmouseenter = () => highlight(n.id);
+        b.onfocus = () => { cadrerRang(n.row); highlight(n.id); };
         // En quittant une case, on revient à celle qui a le focus, s'il y en a une.
         b.onmouseleave = b.onblur = () => {
           const f = document.activeElement;
@@ -202,39 +133,74 @@ function renderMap(){
   }
 }
 
-// Chemins encore possibles : éclaire les descendants d'une case, estompe le reste.
+// Affordance sans texte : au survol ou au focus, les sentiers encore possibles s'éclairent.
 function highlight(id){
-  const el = $("#map");
+  const el = $("#map-inner");
   const lit = id ? descendants(routeMap, id) : null;
   const row = rowOf(run.pos);
   el.querySelectorAll(".map-node").forEach(b => {
     const r = rowOf(b.dataset.id);
     b.classList.toggle("lit", !!lit && lit.has(b.dataset.id));
-    // Les autres choix du moment restent lisibles : on n'estompe que ce qu'ils ne laissent pas.
     b.classList.toggle("dim", !!lit && r > row + 1 && !lit.has(b.dataset.id));
   });
   el.querySelectorAll("line").forEach(l => {
     l.classList.toggle("lit", !!lit && lit.has(l.dataset.from) && lit.has(l.dataset.to));
   });
-  $("#map-summary").textContent = id ? pathSummary(id) : defaultSummary();
+}
+
+// Panneaux en surimpression (« ? » et « Équipe ») : la carte derrière devient inerte, Échap ou
+// Fermer rendent le focus au bouton qui a ouvert.
+let mapOpener = null;
+function openMapPanel(kind, opener){
+  const box = $("#map-over");
+  mapOpener = opener;
+  $("#map-over-title").textContent = kind === "aide" ? "Légende" : "Équipe et sac";
+  $("#map-over-body").innerHTML = kind === "aide" ? aideHtml() : equipeHtml();
+  box.hidden = false;
+  $("#map-stage").inert = true;
+  $("#map-over-title").focus();
+}
+function closeMapPanel(){
+  const box = $("#map-over");
+  if(box.hidden) return;
+  box.hidden = true;
+  $("#map-stage").inert = false;
+  (mapOpener || $("#map .s-atteignable"))?.focus();
+}
+function aideHtml(){
+  const L = [["⌂","Départ"],["⚔","Combat"],["☠","Féroce : plus coriace, meilleure récompense"],["?","Événement"],
+    ["☺","Rencontre"],["▣","Coffre"],[ico("camp"),"Campement, puis Veillée avant le gardien"],["Ω","Gardien"],
+    ["●","Tu es ici"],["✓","Parcourue"]];
+  let h = '<ul class="legend">'+L.map(([i, t]) => '<li><span class="lg-i" aria-hidden="true">'+i+'</span>'+t+'</li>').join("")+'</ul>';
+  h += '<p>Contour épais : tu peux y aller. Pas de retour en arrière.</p>';
+  if(run.hint) h += '<p>Hortense : « '+run.hint+' »</p>';
+  return h;
+}
+function equipeHtml(){
+  let h = '<ul class="map-team">';
+  team.forEach((m, i) => {
+    const etat = m.hp <= 0 ? " · K.O." : m.status ? " · "+STATUS[m.status.k].tag : "";
+    h += '<li class="'+(m.hp <= 0 ? "ko" : "")+'"><span class="nm">'+(i === active ? '<span aria-hidden="true">★ </span><span class="sr-only">En tête : </span>' : "")+stage(m).name+" N."+m.lvl+'</span>' +
+      '<span class="hp">'+Math.max(0, m.hp)+"/"+m.maxhp+" PV"+etat+'</span>' +
+      '<span class="minihp" aria-hidden="true"><i style="width:'+Math.max(0, m.hp)/m.maxhp*100+'%"></i></span></li>';
+  });
+  h += '</ul><ul class="map-bag">' +
+    '<li>'+ico("capsule")+'Capsules '+capsules+'/6</li><li>'+ico("potion")+'Potions '+potions+'/5</li><li>'+ico("rappel")+'Rappels '+rappels+'/3</li></ul>';
+  const actifs = ["force", "garde", "charme", "encens"].filter(k => buffActive(k));
+  if(actifs.length) h += '<p class="map-buffs">'+actifs.map(k => ico(k)).join("")+'<span>'+buffsText()+'</span></p>';
+  if(quest && !quest.done) h += '<p>Quête : '+quest.text+' ('+quest.got+'/'+quest.need+')</p>';
+  h += '<p>Boîte ('+box.length+') : '+(box.length ? box.map(m => stage(m).name+" N."+m.lvl).join(", ")+". Elle se change au campement." : "vide.")+'</p>';
+  return h;
 }
 
 function showMap(){
   show("#v-map");
-  renderMapPanel();
+  closeMapPanel();
+  renderMapHead();
   renderMap();
-  // Consigne de la première carte : à part du résumé, pour qu'il ne l'écrase pas.
-  $("#map-help").textContent = run.path.length === 1 ? "Choisis un sentier. Tu ne pourras pas revenir en arrière." : "";
-  // Écrit après l'affichage : une région live remplie dans la même tâche est souvent ignorée.
-  $("#map-summary").textContent = "";
-  requestAnimationFrame(() => { if(!$("#map-summary").textContent) $("#map-summary").textContent = defaultSummary(); });
-  // Retour sur la carte : défilement vers la position, puis focus sur la première case
-  // atteignable (instantané si l'utilisateur limite les animations).
-  const doux = !window.matchMedia || !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const premier = $("#map .map-node.s-atteignable");
-  const ici = $("#map .map-node.s-ici");
-  (ici || premier)?.scrollIntoView?.({block:"center", behavior: doux ? "smooth" : "auto"});
-  premier?.focus({preventScroll:true});
+  cadrerIci();
+  $("#map-inner").classList.toggle("anim", !window.matchMedia || !window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  $("#map .map-node.s-atteignable")?.focus({preventScroll:true});
 }
 function backToMap(){
   run.phase = "map";
@@ -395,3 +361,14 @@ function toBeyond(){
   setActions([]);
   say("Au-delà de la Lisière, les Hautes Herbes n'ont plus de fin…", 700).then(() => nextEnemy());
 }
+
+// Commandes fixes de l'écran de carte, branchées une fois.
+$("#map-up").onclick = () => { sfx.click(); cadrer(mapVue + VUE_RANGS - 1); };
+$("#map-down").onclick = () => { sfx.click(); cadrer(mapVue - (VUE_RANGS - 1)); };
+$("#map-help-btn").onclick = e => { sfx.click(); openMapPanel("aide", e.currentTarget); };
+$("#map-team-btn").onclick = e => { sfx.click(); openMapPanel("equipe", e.currentTarget); };
+$("#map-over-close").onclick = () => closeMapPanel();
+$("#map-over").addEventListener("keydown", e => { if(e.key === "Escape"){ e.preventDefault(); closeMapPanel(); } });
+// La fenêtre ne défile jamais d'elle-même : un focus au clavier ferait glisser la carte sous le
+// cadre. C'est cadrer() qui décide de ce qu'on voit.
+$("#map").addEventListener("scroll", e => { e.currentTarget.scrollTop = 0; });
