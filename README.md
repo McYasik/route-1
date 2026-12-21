@@ -59,10 +59,14 @@ bouton **Menu**, en haut de la console, ramène au titre de partout, combat comp
 ## Sauvegarde et classement
 
 - **Sauvegarde automatique** dans le navigateur, à chaque moment calme : carte, campement, fin de
-  Route, victoire dans l'infini. « Reprendre », au titre, retrouve la partie. Un combat quitté en
-  cours se rejoue depuis la carte.
-- **Écran Sauvegarde** : exporter la partie (copier le code, télécharger un fichier .txt) ou en
-  importer une (coller un code, ouvrir un fichier).
+  Route, victoire dans l'infini. Chaque mode a **sa propre partie** : lancer le mode infini ne
+  touche pas à la Route en cours. Le titre affiche un « Reprendre » par mode, avec son résumé. Un
+  combat quitté en cours se rejoue depuis la carte.
+- **Écran Sauvegarde** : exporter chaque partie (copier le code, télécharger un fichier .txt) ou
+  en importer une (coller un code, ouvrir un fichier).
+- **À propos**, au titre : le projet (fait avec l'IA, et pourquoi), l'accessibilité et les
+  données (aucun cookie, aucune mesure d'audience, un bouton pour tout effacer), les crédits et le
+  contact.
 - **Classement** de ce navigateur : Routes franchies et séries du mode infini, avec des initiales
   de 3 lettres façon borne d'arcade. Le classement en ligne viendra avec la mise en ligne du jeu.
 

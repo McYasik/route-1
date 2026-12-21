@@ -310,3 +310,27 @@ XP ni capsule, la Boîte ne s'échange qu'au campement, et le code de sauvegarde
 - **Classement local** : Routes franchies (nombre de Routes enchaînées, puis temps) et mode infini
   (série), 10 places chacun, initiales de 3 lettres façon borne d'arcade. Le classement en ligne
   viendra avec la mise en ligne (Netlify).
+
+## D38. Une sauvegarde par mode (2026-12-21)
+
+- **Problème** : passer en mode infini remplaçait la Route en cours, et inversement.
+- **Décision** : la Route et le mode infini ont chacun leur sauvegarde (`route1.partie.route`,
+  `route1.partie.infini`). Le titre affiche un « Reprendre » par mode, avec son résumé (rangée et
+  compagnon, ou série). L'écran Sauvegarde exporte chaque partie séparément. Continuer en mode
+  infini après le gardien clôt la Route ; si une partie infinie existe, une seconde validation est
+  demandée avant de la remplacer.
+- **Menu** n'enregistre plus en partant : la partie est déjà enregistrée au dernier moment calme,
+  et enregistrer au départ pouvait sauter une étape ouverte (événement en cours).
+
+## D39. Page À propos (2026-12-21)
+
+- **Décision** : une entrée « À propos » au titre ouvre un menu de console à trois entrées, dans
+  l'écran fixe :
+  - **Le projet** : jeu fait avec l'IA, sans le cacher (code par Claude sous la direction de
+    Yasik, images générées par ChatGPT d'après ses descriptions puis nettoyées par script) ; appel
+    aux créateurs de créatures qui voudraient en discuter ;
+  - **Accessibilité et données** : ce qui est fait, les limites connues ; aucun cookie, aucune
+    mesure d'audience, aucun serveur, tout reste dans le navigateur ; bouton « Effacer mes
+    données » (parties, classement, initiales), à seconde validation ;
+  - **Crédits et contact**.
+- **Quand la mise en ligne ajoutera un compteur de visites**, la page Données devra le dire.

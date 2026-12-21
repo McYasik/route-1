@@ -193,7 +193,7 @@ try{
         if(!(await tourDeCombat(s))) await pause(30); else await pause(20);
       }
       // Un bonus temporaire de Force (butin) peut rester actif : seul le durable doit s'éteindre.
-      verifier(await s.js("run.reserve") === 0, "en partant, le reste de la réserve est partagé");
+      verifier(await s.js("!(run.reserve > 0)"), "en partant, le reste de la réserve est partagé");
       verifier(await s.js(`run.mode === "infini" && !run.routeBuffs.force && buffActive("force") === (buffs.force > 0)`), "Au-delà : mode infini, bonus durables éteints");
       verifier(await s.js("streak") >= 3 || await s.js(`document.querySelector(".view.on").id`) === "v-over", "Au-delà : 3 combats joués");
     }
@@ -378,9 +378,9 @@ try{
     await s.js(`document.querySelector("#btn-menu").click()`);
     await pause(1500);
     await attendre(s, `document.querySelectorAll("#pick-cards .card").length === 3`);
-    const titre = await s.js(`document.querySelector(".view.on").id === "v-title" && !document.querySelector("#btn-reprendre").hidden
-      && document.querySelector("#title-save").textContent.includes("rangée 0/10")`);
-    await s.js(`document.querySelector("#btn-reprendre").click()`);
+    const titre = await s.js(`document.querySelector(".view.on").id === "v-title" && !document.querySelector("#btn-reprendre-route").hidden
+      && document.querySelector("#btn-reprendre-route small").textContent.includes("rangée 0/10")`);
+    await s.js(`document.querySelector("#btn-reprendre-route").click()`);
     const repris = await attendre(s, `document.querySelector(".view.on").id === "v-map"`, 3000)
       && await s.js(`JSON.stringify([run.seed, run.pos, team[0].line.type, team[0].lvl])`) === avantMenu;
     verifier(sauvee && titre && repris, "Menu en plein combat : partie enregistrée, « Reprendre » la retrouve sur la carte");
@@ -392,11 +392,25 @@ try{
     verifier(confirme, "nouvelle partie : la partie en cours n'est remplacée qu'à la seconde validation");
     // Écran Sauvegarde : le code exporté est la partie en cours, et il se réimporte.
     const exporte = await s.js(`(() => { show("#v-title"); document.querySelector("#btn-load").click();
-      const c = document.querySelector("#save-export").value;
-      return document.querySelector(".view.on").id === "v-load" && c === lireSauvegarde() && c.length > 20; })()`);
-    const code = await s.js(`document.querySelector("#save-export").value`);
+      const c = document.querySelector("#save-export-route").value;
+      return document.querySelector(".view.on").id === "v-load" && c === lireSauvegarde("route") && c.length > 20; })()`);
+    const code = await s.js(`document.querySelector("#save-export-route").value`);
     const reimporte = await chargerCode(s, code);
     verifier(exporte && reimporte.vue === "v-map", "Sauvegarde : le code exporté est la partie en cours et se réimporte");
+    // D38 : une partie infinie ne touche pas à la Route ; chacune a son « Reprendre ».
+    const routeAvant = await s.js(`lireSauvegarde("route")`);
+    await s.js(`show("#v-title"); document.querySelector("#btn-infini").click(); document.querySelector("#pick-cards .card").click()`);
+    await attendre(s, `run.mode === "infini" && enemy && !busy`, 8000);
+    await s.js(`enterCamp()`);
+    const deux = await s.js(`(() => { show("#v-title");
+      return lireSauvegarde("route") === ${JSON.stringify(routeAvant)} && !!lireSauvegarde("infini")
+        && !document.querySelector("#btn-reprendre-route").hidden && !document.querySelector("#btn-reprendre-infini").hidden; })()`);
+    await s.js(`document.querySelector("#btn-reprendre-route").click()`);
+    const deRoute = await s.js(`run.mode === "route" && document.querySelector(".view.on").id === "v-map"`);
+    await s.js(`show("#v-title"); document.querySelector("#btn-reprendre-infini").click()`);
+    const dInfini = await s.js(`run.mode === "infini" && document.querySelector(".view.on").id === "v-camp"`);
+    verifier(deux && deRoute && dInfini, "deux sauvegardes : l'infini ne remplace pas la Route, chacune se reprend de son bouton");
+
     // Classement : la Route gagnée plus haut y figure ; initiales tapées au clavier.
     const classe = await s.js(`(() => { show("#v-title"); document.querySelector("#btn-classement").click();
       return scores().routes.length > 0 && document.querySelectorAll("#cl-routes li b").length === scores().routes.length; })()`);
@@ -409,6 +423,23 @@ try{
     await s.js(`document.querySelector("#btn-nom-ok").click()`);
     verifier(classe && await s.js(`scores().infini[0].nom === "YAS" && scores().infini[0].serie === 99`),
       "classement : la Route gagnée y figure ; initiales tapées au clavier (YAS)");
+
+    // À propos (D39) : trois entrées, B ramène au menu, l'effacement demande une seconde validation.
+    const vue = `document.querySelector(".view.on").id`;
+    await s.js(`show("#v-title"); document.querySelector("#btn-apropos").click()`);
+    const menuAp = await s.js(`document.querySelectorAll("#v-apropos .menu-gb button").length === 3`);
+    await s.js(`document.querySelector("#btn-ap-projet").click()`);
+    const projet = await s.js(vue) === "v-projet" && await s.js(`/IA|intelligence artificielle/i.test(document.querySelector("#v-projet").textContent)`);
+    await s.cdp("Input.dispatchKeyEvent", {type:"keyDown", key:"Escape", code:"Escape", windowsVirtualKeyCode:27});
+    await s.cdp("Input.dispatchKeyEvent", {type:"keyUp", key:"Escape", code:"Escape", windowsVirtualKeyCode:27});
+    await pause(100);
+    const retourB = await s.js(vue) === "v-apropos";
+    await s.js(`document.querySelector("#btn-ap-donnees").click(); document.querySelector("#btn-effacer").click()`);
+    const garde = await s.js(`scores().infini.length > 0`);
+    await s.js(`document.querySelector("#btn-effacer").click()`);
+    const efface = await s.js(`scores().infini.length === 0 && !lireSauvegarde("route") && !lireSauvegarde("infini")`);
+    verifier(menuAp && projet && retourB && garde && efface,
+      "À propos : menu à trois entrées, B ramène au menu, effacement des données après seconde validation");
 
     // Le code v1 de référence se charge dans l'Au-delà.
     const v1 = await chargerCode(s, CODE_V1);

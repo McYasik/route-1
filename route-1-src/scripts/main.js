@@ -5,7 +5,7 @@ function buildTitle(){
   LINES.forEach(l=>{
     const s = document.createElement("div");
     s.className = "slot";
-    s.appendChild(makeSpriteCanvas(l.stages[0].id, 32)); // 9 sur une ligne dans l'écran fixe
+    s.appendChild(makeSpriteCanvas(l.stages[0].id, 28)); // 9 sur une ligne dans l'écran fixe
     par.appendChild(s);
   });
 }
@@ -115,7 +115,7 @@ function startInfini(line){
 
 function gameOver(){
   // Une partie perdue ne se reprend pas : seul le dernier campement reste, pour s'entraîner.
-  oublierPartie();
+  oublierPartie(run.mode);
   if(inRoute()){
     // Défaite sur une Route (D10) : la Route est terminée officiellement ; on peut s'entraîner
     // depuis le dernier campement, sans rien débloquer.
@@ -159,9 +159,9 @@ let modeChoisi = "route", remplacerOk = 0;
 // Une partie enregistrée n'est remplacée qu'après une seconde validation.
 function nouvellePartie(mode){
   sfx.click();
-  if(lireSauvegarde() && Date.now() - remplacerOk > 6000){
+  if(lireSauvegarde(mode) && Date.now() - remplacerOk > 6000){
     remplacerOk = Date.now();
-    $("#title-save").textContent = "Une partie est en cours : « Reprendre » la retrouve. Valide encore pour la remplacer.";
+    $("#title-save").textContent = (mode === "route" ? "Une Route" : "Une partie infinie")+" est en cours : « Reprendre » la retrouve. Valide encore pour la remplacer.";
     return;
   }
   remplacerOk = 0;
@@ -170,8 +170,25 @@ function nouvellePartie(mode){
 }
 $("#btn-start").onclick = ()=>nouvellePartie("route");
 $("#btn-infini").onclick = ()=>nouvellePartie("infini");
-$("#btn-reprendre").onclick = ()=>{ sfx.click(); if(!reprendre().ok){ sfx.fail(); $("#title-save").textContent = "Cette partie ne se charge plus. Ouvre « Sauvegarde » pour en importer une."; } };
+for(const m of ["route", "infini"]) $("#btn-reprendre-"+m).onclick = ()=>{ sfx.click();
+  if(!reprendre(lireSauvegarde(m)).ok){ sfx.fail(); $("#title-save").textContent = "Cette partie ne se charge plus. Ouvre « Sauvegarde » pour en importer une."; } };
 $("#btn-menu").onclick = ()=>{ sfx.click(); quitterVersMenu(); };
+// À propos (D39) : menu à trois entrées ; chaque page revient au menu (data-vers).
+$("#btn-apropos").onclick = ()=>{ sfx.click(); show("#v-apropos"); };
+$("#btn-ap-back").onclick = ()=>{ sfx.click(); show("#v-title"); };
+$("#btn-ap-projet").onclick = ()=>{ sfx.click(); show("#v-projet"); };
+$("#btn-ap-donnees").onclick = ()=>{ sfx.click(); $("#effacer-msg").textContent = ""; show("#v-donnees"); };
+$("#btn-ap-credits").onclick = ()=>{ sfx.click(); show("#v-credits"); };
+document.querySelectorAll("[data-vers]").forEach(b => b.onclick = ()=>{ sfx.click(); show(b.dataset.vers); });
+// Effacer ses données : parties, classement, initiales ; seconde validation demandée.
+let effacerOk = 0;
+$("#btn-effacer").onclick = ()=>{
+  sfx.click();
+  if(Date.now() - effacerOk > 6000){ effacerOk = Date.now(); $("#effacer-msg").textContent = "Parties, classement et initiales seront effacés. Valide encore pour confirmer."; return; }
+  effacerOk = 0;
+  effacerDonnees();
+  $("#effacer-msg").textContent = "Tes données sont effacées.";
+};
 $("#btn-classement").onclick = ()=>{ sfx.click(); renderClassement(); show("#v-classement"); };
 $("#btn-classement-back").onclick = ()=>{ sfx.click(); show("#v-title"); };
 $("#btn-nom-ok").onclick = ()=>validerNom();
@@ -192,7 +209,21 @@ $("#btn-lastcamp").onclick = ()=>{
     sfx.heal(); resumeFromCode();
   }
 };
-$("#btn-beyond").onclick = ()=>{ sfx.click(); spendReserve(); toBeyond(); };
+// L'équipe de la Route passe dans l'infini (D38) : la Route est finie, sa sauvegarde s'efface ; une
+// partie infinie déjà enregistrée n'est remplacée qu'à la seconde validation.
+let remplacerInfini = 0;
+$("#btn-beyond").onclick = ()=>{
+  sfx.click();
+  if(lireSauvegarde("infini") && Date.now() - remplacerInfini > 6000){
+    remplacerInfini = Date.now();
+    $("#end-msg").textContent = "Une partie infinie est déjà enregistrée : valide encore pour la remplacer par cette équipe.";
+    return;
+  }
+  remplacerInfini = 0;
+  spendReserve();
+  oublierPartie("route");
+  toBeyond();
+};
 $("#btn-end-title").onclick = ()=>{ sfx.click(); spendReserve(); show("#v-title"); };
 // Un clic sur le message ou l'arène passe le texte en cours.
 $("#msg").onclick = $("#arena").onclick = ()=>{ skipText = true; };
@@ -219,11 +250,29 @@ $("#btn-save").onclick = ()=>{
 // Écran Sauvegarde (D37) : exporter la partie en cours (code, fichier) ou en importer une.
 $("#btn-load").onclick = ()=>{
   sfx.click();
-  const code = lireSauvegarde();
-  $("#save-export").value = code || "";
-  $("#save-export-zone").hidden = !code;
-  $("#save-none").hidden = !!code;
-  $("#save-resume").textContent = code ? resumeSauvegarde(code) : "";
+  const zone = $("#save-export-zone");
+  zone.innerHTML = "";
+  let aucune = true;
+  for(const m of ["route", "infini"]){
+    const code = lireSauvegarde(m);
+    if(!code) continue;
+    aucune = false;
+    const titre = m === "route" ? "Route" : "Mode infini";
+    const bloc = document.createElement("div");
+    bloc.className = "export";
+    bloc.innerHTML = '<p class="dexdesc"><b>'+titre+'</b> : '+resumeSauvegarde(code)+'</p>' +
+      '<textarea class="codearea" id="save-export-'+m+'" readonly aria-label="Code de la partie, '+titre+'"></textarea>' +
+      '<div class="center-row"><button class="lcd-btn alt">Copier</button><button class="lcd-btn alt">Télécharger</button></div>';
+    bloc.querySelector("textarea").value = code;
+    const [copier, telecharger] = bloc.querySelectorAll("button");
+    copier.setAttribute("aria-label", "Copier le code, "+titre);
+    telecharger.setAttribute("aria-label", "Télécharger le code, "+titre);
+    copier.onclick = ()=>copierCode(bloc.querySelector("textarea"));
+    telecharger.onclick = ()=>telechargerCode(code, m);
+    zone.appendChild(bloc);
+  }
+  $("#save-none").hidden = !aucune;
+  $("#save-msg").textContent = "";
   $("#load-err").textContent = ""; $("#load-input").value = "";
   show("#v-load");
 };
@@ -234,21 +283,21 @@ $("#btn-do-load").onclick = ()=>{
   if(r.ok) sfx.lvl();
   else{ sfx.fail(); $("#load-err").textContent = r.err; }
 };
-$("#btn-copy").onclick = async ()=>{
+async function copierCode(ta){
   sfx.click();
-  const ta = $("#save-export");
   try{ await navigator.clipboard.writeText(ta.value); $("#save-msg").textContent = "Code copié."; }
   catch{ ta.focus(); ta.select(); $("#save-msg").textContent = "Code sélectionné : copie-le avec Ctrl+C."; }
-};
-$("#btn-download").onclick = ()=>{
+}
+function telechargerCode(code, mode){
   sfx.click();
+  const nom = "route-1-sauvegarde-"+mode+".txt";
   const a = document.createElement("a");
-  a.href = URL.createObjectURL(new Blob([$("#save-export").value], {type:"text/plain"}));
-  a.download = "route-1-sauvegarde.txt";
+  a.href = URL.createObjectURL(new Blob([code], {type:"text/plain"}));
+  a.download = nom;
   a.click();
   URL.revokeObjectURL(a.href);
-  $("#save-msg").textContent = "Fichier route-1-sauvegarde.txt enregistré.";
-};
+  $("#save-msg").textContent = "Fichier "+nom+" enregistré.";
+}
 $("#save-file").onchange = async e=>{
   const f = e.target.files[0];
   if(f) $("#load-input").value = (await f.text()).trim();

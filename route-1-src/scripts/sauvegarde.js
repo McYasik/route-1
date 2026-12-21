@@ -3,7 +3,10 @@
 // campement, fin de Route, victoire dans l'infini). Revenir au menu ne perd donc plus rien.
 // Le classement est local en attendant la mise en ligne (pseudo de 3 lettres).
 
-const CLE_PARTIE = "route1.partie", CLE_SCORES = "route1.scores", CLE_NOM = "route1.nom";
+// Une sauvegarde par mode (D38) : le mode infini ne remplace jamais la Route, et inversement.
+const CLE_SCORES = "route1.scores", CLE_NOM = "route1.nom";
+const MODES = ["route", "infini"];
+const clePartie = mode => "route1.partie." + mode;
 
 // Stockage absent (banc d'essai Node, navigation privée stricte) : le jeu tourne sans sauvegarde.
 const stock = (() => { try{ return typeof localStorage !== "undefined" ? localStorage : null; }catch{ return null; } })();
@@ -18,10 +21,20 @@ function partieEnCours(){
   return team.some(m => m.hp > 0);
 }
 function autoSave(){
-  if(partieEnCours()) ecrire(CLE_PARTIE, saveCode());
+  if(partieEnCours()) ecrire(clePartie(run.mode), saveCode());
 }
-const lireSauvegarde = () => lire(CLE_PARTIE);
-function oublierPartie(){ effacer(CLE_PARTIE); }
+// Sans mode : la première partie trouvée (Route d'abord).
+const lireSauvegarde = mode => mode ? lire(clePartie(mode)) : (lire(clePartie("route")) || lire(clePartie("infini")));
+// Sans mode : les deux parties (remise à zéro).
+function oublierPartie(mode){ for(const m of mode ? [mode] : MODES) effacer(clePartie(m)); }
+// Une sauvegarde d'avant D38 (clé unique) rejoint la place de son mode.
+(() => {
+  const ancien = lire("route1.partie");
+  if(!ancien) return;
+  try{ const d = JSON.parse(decodeURIComponent(escape(atob(ancien))));
+    ecrire(clePartie(d.run?.mode === "route" ? "route" : "infini"), ancien); }catch{ /* illisible : abandonné */ }
+  effacer("route1.partie");
+})();
 
 // Résumé lisible d'un code, pour le titre : « Route · rangée 4/10 · Échoquille N.8 ».
 function resumeSauvegarde(code){
@@ -42,7 +55,7 @@ function reprendre(code = lireSauvegarde()){
   if(!code) return {ok:false, err:CODE_ILLISIBLE};
   const r = loadCode(code);
   if(!r.ok) return r;
-  ecrire(CLE_PARTIE, code);
+  ecrire(clePartie(run.mode), code);
   busy = false;
   if(run.mode === "route"){
     if(run.phase === "end"){ renderEnd(); return r; }
@@ -57,11 +70,19 @@ function reprendre(code = lireSauvegarde()){
   return r;
 }
 
-// Bouton Menu (et touche Échap longue absente) : la partie est enregistrée au dernier point stable,
-// puis la console redémarre sur le titre. Le redémarrage coupe net un combat en cours.
+// Bouton Menu : la partie est déjà enregistrée à son dernier point stable (carte, campement, fin
+// de Route, victoire dans l'infini) ; on n'enregistre rien de plus, sinon une étape ouverte
+// (combat, événement) passerait pour faite. La console redémarre sur le titre, ce qui coupe net
+// tout combat en cours.
 function quitterVersMenu(){
-  if(!$("#v-battle").classList.contains("on")) autoSave();
   location.reload();
+}
+
+// Tout ce que le jeu garde dans le navigateur (page « Accessibilité et données »).
+function effacerDonnees(){
+  oublierPartie();
+  effacer(CLE_SCORES);
+  effacer(CLE_NOM);
 }
 
 /* ---------- Classement local ---------- */
@@ -126,9 +147,12 @@ function renderClassement(){
     : "<li>Aucune série pour l'instant.</li>";
 }
 
-// Titre : « Reprendre » n'apparaît que s'il y a une partie, avec son résumé.
+// Titre : un « Reprendre » par mode qui a une partie, avec son résumé sous le libellé.
 function majTitre(){
-  const code = lireSauvegarde();
-  $("#btn-reprendre").hidden = !code;
-  $("#title-save").textContent = code ? "Partie en cours : "+resumeSauvegarde(code) : "";
+  for(const m of MODES){
+    const code = lireSauvegarde(m), b = $("#btn-reprendre-"+m);
+    b.hidden = !code;
+    b.querySelector("small").textContent = code ? resumeSauvegarde(code).replace(/^(Route[^·]*|Mode infini) · /, "") : "";
+  }
+  $("#title-save").textContent = "";
 }

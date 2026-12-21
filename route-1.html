@@ -76,7 +76,7 @@ canvas.sprite{image-rendering:pixelated; image-rendering:crisp-edges; display:bl
 /* ---------- TITRE ---------- */
 #v-title{text-align:center; display:none;}
 /* « safe center » : si le contenu dépasse, il reste accessible par le haut au lieu d'être rogné. */
-#v-title.on{display:flex; flex-direction:column; align-items:center; justify-content:safe center; gap:8px;}
+#v-title.on{display:flex; flex-direction:column; align-items:center; justify-content:safe center; gap:6px; padding:10px 12px;}
 /* Logo à ×2 de sa grille native (102×32) : pixels nets. */
 .logo{width:204px; height:auto;
   text-shadow:3px 3px 0 rgba(44,51,36,.18); animation:logodrop .7s cubic-bezier(.2,1.6,.4,1) both;}
@@ -84,7 +84,7 @@ canvas.sprite{image-rendering:pixelated; image-rendering:crisp-edges; display:bl
 .tagline{font-size:11px; letter-spacing:3px; color:var(--ink2); text-transform:uppercase;}
 .parade{display:flex; gap:4px; margin:2px 0; flex-wrap:nowrap; justify-content:center;}
 .title-menu{display:flex; gap:6px; justify-content:center; flex-wrap:wrap;}
-.title-menu .lcd-btn{padding:7px 9px; font-size:11px;}
+.title-menu .lcd-btn{padding:6px 8px; font-size:10.5px;}
 .parade .slot{animation:bob 1.5s ease-in-out infinite alternate;}
 .parade .slot:nth-child(2n){animation-delay:.35s}
 .parade .slot:nth-child(3n){animation-delay:.7s}
@@ -215,6 +215,22 @@ canvas.sprite{image-rendering:pixelated; image-rendering:crisp-edges; display:bl
   background:transparent; border:3px solid var(--ink); border-radius:2px; cursor:pointer;}
 .lettre:focus-visible{background:var(--ink); color:var(--lcd); outline:3px solid var(--ink); outline-offset:2px;}
 .center{text-align:center;}
+.reprise{display:flex; flex-direction:column; align-items:center; gap:1px; padding:6px 10px;}
+.reprise small{font-size:8.5px; text-transform:none; letter-spacing:0; font-weight:normal;}
+.reprises:not(:has(.reprise:not([hidden]))){display:none;}
+.export{border-top:1px dashed var(--ink2); padding-top:4px; margin-top:4px;}
+
+/* ---------- À propos (D39) ---------- */
+.menu-gb{display:flex; flex-direction:column; gap:10px; align-items:stretch; margin:14px 10px;}
+.menu-gb .lcd-btn{text-align:left;}
+.page-gb{font-size:10.5px; line-height:1.5;}
+.page-gb p, .page-gb ul{margin:4px 0;}
+.page-gb ul{padding-left:16px;}
+.page-gb a{color:var(--ink); font-weight:bold;}
+.page-gb a:focus-visible{outline:3px solid var(--ink); outline-offset:2px;}
+.credits{display:grid; grid-template-columns:auto 1fr; gap:3px 10px; font-size:10.5px;}
+.credits dt{font-weight:bold;}
+.credits dd{margin:0;}
 
 </style>
 <style>
@@ -457,12 +473,17 @@ h1.brand{margin:0; font-size:13px;}
           <button class="lcd-btn" id="btn-start">▶ Nouvelle Route</button>
           <button class="lcd-btn" id="btn-infini">∞ Mode infini</button>
         </div>
-        <button class="lcd-btn" id="btn-reprendre" hidden>▶ Reprendre</button>
+        <!-- D38 : une partie par mode, chacune son « Reprendre ». -->
+        <div class="title-menu reprises">
+          <button class="lcd-btn reprise" id="btn-reprendre-route" hidden>▶ Reprendre la Route<small></small></button>
+          <button class="lcd-btn reprise" id="btn-reprendre-infini" hidden>∞ Reprendre l'infini<small></small></button>
+        </div>
         <div class="title-menu">
           <button class="lcd-btn alt" id="btn-load">Sauvegarde</button>
           <button class="lcd-btn alt" id="btn-classement">Classement</button>
           <button class="lcd-btn alt" id="btn-stats">Succès</button>
           <button class="lcd-btn alt" id="btn-dex">Monstridex</button>
+          <button class="lcd-btn alt" id="btn-apropos">À propos</button>
         </div>
         <p class="title-save" id="title-save" role="status"></p>
         <div class="blink">Une Route · un gardien ALPHA · aucun retour en arrière</div>
@@ -494,18 +515,11 @@ h1.brand{margin:0; font-size:13px;}
         <h2 class="h-lcd" tabindex="-1">Sauvegarde</h2>
         <p class="dexdesc">La partie s'enregistre toute seule dans ce navigateur. Garde-la ailleurs,
           ou reprends une partie venue d'un autre appareil.</p>
-        <h3 class="h2-lcd">Exporter la partie en cours</h3>
+        <h3 class="h2-lcd">Exporter</h3>
         <p class="dexdesc" id="save-none">Aucune partie en cours.</p>
-        <div id="save-export-zone">
-          <p class="dexdesc" id="save-resume"></p>
-          <label class="sr-only" for="save-export">Code de la partie en cours</label>
-          <textarea class="codearea" id="save-export" readonly></textarea>
-          <div class="center-row">
-            <button class="lcd-btn alt" id="btn-copy">Copier</button>
-            <button class="lcd-btn alt" id="btn-download">Télécharger</button>
-          </div>
-          <p class="campmsg" id="save-msg" role="status"></p>
-        </div>
+        <!-- Une zone par mode qui a une partie : Route, puis infini. -->
+        <div id="save-export-zone"></div>
+        <p class="campmsg" id="save-msg" role="status"></p>
         <h3 class="h2-lcd">Importer une partie</h3>
         <label class="sr-only" for="load-input">Code de sauvegarde à charger</label>
         <textarea class="codearea" id="load-input" placeholder="Colle ton code ici…"></textarea>
@@ -515,6 +529,75 @@ h1.brand{margin:0; font-size:13px;}
           <button class="lcd-btn" id="btn-do-load">Charger</button>
           <button class="lcd-btn alt" id="btn-load-back" data-retour>Retour</button>
         </div>
+      </div>
+
+      <!-- À PROPOS (D39) : un menu à trois entrées, chacune sa page dans l'écran. -->
+      <div class="view" id="v-apropos">
+        <h2 class="h-lcd" tabindex="-1">À propos</h2>
+        <div class="menu-gb">
+          <button class="lcd-btn alt" id="btn-ap-projet">▸ Le projet</button>
+          <button class="lcd-btn alt" id="btn-ap-donnees">▸ Accessibilité et données</button>
+          <button class="lcd-btn alt" id="btn-ap-credits">▸ Crédits et contact</button>
+        </div>
+        <div class="center-row"><button class="lcd-btn alt" id="btn-ap-back" data-retour>Retour</button></div>
+      </div>
+
+      <div class="view page-gb" id="v-projet">
+        <h2 class="h-lcd" tabindex="-1">Le projet</h2>
+        <p>Route 1 est un jeu de capture de créatures, fait par Yasik pour le plaisir, dans l'esprit
+          des consoles portables des années 90.</p>
+        <h3 class="h2-lcd">Fait avec l'IA</h3>
+        <p>Je ne le cache pas :</p>
+        <ul>
+          <li>le <b>code</b> est écrit avec Claude (Anthropic), sous ma direction : idées, règles,
+            choix et tests en jouant ;</li>
+          <li>les <b>créatures, les PNJ, les icônes et les décors</b> sont générés avec ChatGPT
+            (OpenAI) à partir de mes descriptions, puis nettoyés par script ;</li>
+          <li>les <b>sons</b> sont synthétisés par le code.</li>
+        </ul>
+        <h3 class="h2-lcd">Créateurs, créatrices</h3>
+        <p>Tu inventes ou dessines des créatures ? Je serais ravi d'en discuter avec de vrais
+          créateurs : concepts, lignées, idées. Écris-moi à
+          <a href="mailto:contact.route-1@mcyasik.fr">contact.route-1@mcyasik.fr</a>.</p>
+        <div class="center-row"><button class="lcd-btn alt" data-retour data-vers="#v-apropos">Retour</button></div>
+      </div>
+
+      <div class="view page-gb" id="v-donnees">
+        <h2 class="h-lcd" tabindex="-1">Accessibilité et données</h2>
+        <h3 class="h2-lcd">Accessibilité</h3>
+        <ul>
+          <li>Tout se joue au clavier : flèches, A (Entrée, Z), B (Échap, X).</li>
+          <li>Les boutons et les cases ont un nom lisible par les lecteurs d'écran ; les messages de
+            combat sont annoncés.</li>
+          <li>Les animations se réduisent si ton système le demande.</li>
+          <li>Contrastes visés : WCAG 2.1 niveau AA.</li>
+        </ul>
+        <p>Limites connues : les tailles de texte sont fixes, et les liens entre les cases de la
+          carte ne sont pas décrits en texte. Un souci ? Écris à
+          <a href="mailto:contact.route-1@mcyasik.fr">contact.route-1@mcyasik.fr</a>.</p>
+        <h3 class="h2-lcd">Tes données</h3>
+        <p>Pas de cookie, pas de mesure d'audience, pas de serveur : le jeu tourne entièrement dans
+          ton navigateur. Il y garde tes parties en cours, ton classement et tes dernières
+          initiales. Rien ne quitte ton appareil, sauf si tu exportes toi-même un code.</p>
+        <div class="center-row">
+          <button class="lcd-btn alt" id="btn-effacer">Effacer mes données</button>
+          <button class="lcd-btn alt" data-retour data-vers="#v-apropos">Retour</button>
+        </div>
+        <p class="campmsg" id="effacer-msg" role="status"></p>
+      </div>
+
+      <div class="view page-gb" id="v-credits">
+        <h2 class="h-lcd" tabindex="-1">Crédits et contact</h2>
+        <dl class="credits">
+          <dt>Conception, direction, tests</dt><dd>Yasik</dd>
+          <dt>Code</dt><dd>Claude (Anthropic), sous la direction de Yasik</dd>
+          <dt>Images</dt><dd>ChatGPT (OpenAI), d'après les descriptions de Yasik, nettoyées par script</dd>
+          <dt>Sons</dt><dd>synthèse sonore du navigateur (WebAudio)</dd>
+          <dt>Police</dt><dd>la police à chasse fixe de ton système</dd>
+        </dl>
+        <h3 class="h2-lcd">Contact</h3>
+        <p><a href="mailto:contact.route-1@mcyasik.fr">contact.route-1@mcyasik.fr</a></p>
+        <div class="center-row"><button class="lcd-btn alt" data-retour data-vers="#v-apropos">Retour</button></div>
       </div>
 
       <!-- CLASSEMENT LOCAL -->
@@ -3140,7 +3223,7 @@ function nextRoute(){
 // Passage à l'Au-delà (ARCHITECTURE.md 3.8) : équipe, Boîte, objets et bonus temporaires passent ;
 // les bonus durables et la quête de Route restent sur la Route.
 function toBeyond(){
-  run.mode = "infini";
+  run = {mode:"infini"};
   run.routeBuffs = {force:false, garde:false, charme:false, encens:false};
   streak = 0; camps = 0; bossPending = false; quest = null;
   if(player().hp <= 0) active = team.findIndex(m => m.hp > 0);
@@ -3255,7 +3338,10 @@ function renderStats(){
 // campement, fin de Route, victoire dans l'infini). Revenir au menu ne perd donc plus rien.
 // Le classement est local en attendant la mise en ligne (pseudo de 3 lettres).
 
-const CLE_PARTIE = "route1.partie", CLE_SCORES = "route1.scores", CLE_NOM = "route1.nom";
+// Une sauvegarde par mode (D38) : le mode infini ne remplace jamais la Route, et inversement.
+const CLE_SCORES = "route1.scores", CLE_NOM = "route1.nom";
+const MODES = ["route", "infini"];
+const clePartie = mode => "route1.partie." + mode;
 
 // Stockage absent (banc d'essai Node, navigation privée stricte) : le jeu tourne sans sauvegarde.
 const stock = (() => { try{ return typeof localStorage !== "undefined" ? localStorage : null; }catch{ return null; } })();
@@ -3270,10 +3356,20 @@ function partieEnCours(){
   return team.some(m => m.hp > 0);
 }
 function autoSave(){
-  if(partieEnCours()) ecrire(CLE_PARTIE, saveCode());
+  if(partieEnCours()) ecrire(clePartie(run.mode), saveCode());
 }
-const lireSauvegarde = () => lire(CLE_PARTIE);
-function oublierPartie(){ effacer(CLE_PARTIE); }
+// Sans mode : la première partie trouvée (Route d'abord).
+const lireSauvegarde = mode => mode ? lire(clePartie(mode)) : (lire(clePartie("route")) || lire(clePartie("infini")));
+// Sans mode : les deux parties (remise à zéro).
+function oublierPartie(mode){ for(const m of mode ? [mode] : MODES) effacer(clePartie(m)); }
+// Une sauvegarde d'avant D38 (clé unique) rejoint la place de son mode.
+(() => {
+  const ancien = lire("route1.partie");
+  if(!ancien) return;
+  try{ const d = JSON.parse(decodeURIComponent(escape(atob(ancien))));
+    ecrire(clePartie(d.run?.mode === "route" ? "route" : "infini"), ancien); }catch{ /* illisible : abandonné */ }
+  effacer("route1.partie");
+})();
 
 // Résumé lisible d'un code, pour le titre : « Route · rangée 4/10 · Échoquille N.8 ».
 function resumeSauvegarde(code){
@@ -3294,7 +3390,7 @@ function reprendre(code = lireSauvegarde()){
   if(!code) return {ok:false, err:CODE_ILLISIBLE};
   const r = loadCode(code);
   if(!r.ok) return r;
-  ecrire(CLE_PARTIE, code);
+  ecrire(clePartie(run.mode), code);
   busy = false;
   if(run.mode === "route"){
     if(run.phase === "end"){ renderEnd(); return r; }
@@ -3309,11 +3405,19 @@ function reprendre(code = lireSauvegarde()){
   return r;
 }
 
-// Bouton Menu (et touche Échap longue absente) : la partie est enregistrée au dernier point stable,
-// puis la console redémarre sur le titre. Le redémarrage coupe net un combat en cours.
+// Bouton Menu : la partie est déjà enregistrée à son dernier point stable (carte, campement, fin
+// de Route, victoire dans l'infini) ; on n'enregistre rien de plus, sinon une étape ouverte
+// (combat, événement) passerait pour faite. La console redémarre sur le titre, ce qui coupe net
+// tout combat en cours.
 function quitterVersMenu(){
-  if(!$("#v-battle").classList.contains("on")) autoSave();
   location.reload();
+}
+
+// Tout ce que le jeu garde dans le navigateur (page « Accessibilité et données »).
+function effacerDonnees(){
+  oublierPartie();
+  effacer(CLE_SCORES);
+  effacer(CLE_NOM);
 }
 
 /* ---------- Classement local ---------- */
@@ -3378,11 +3482,14 @@ function renderClassement(){
     : "<li>Aucune série pour l'instant.</li>";
 }
 
-// Titre : « Reprendre » n'apparaît que s'il y a une partie, avec son résumé.
+// Titre : un « Reprendre » par mode qui a une partie, avec son résumé sous le libellé.
 function majTitre(){
-  const code = lireSauvegarde();
-  $("#btn-reprendre").hidden = !code;
-  $("#title-save").textContent = code ? "Partie en cours : "+resumeSauvegarde(code) : "";
+  for(const m of MODES){
+    const code = lireSauvegarde(m), b = $("#btn-reprendre-"+m);
+    b.hidden = !code;
+    b.querySelector("small").textContent = code ? resumeSauvegarde(code).replace(/^(Route[^·]*|Mode infini) · /, "") : "";
+  }
+  $("#title-save").textContent = "";
 }
 
 </script>
@@ -3503,7 +3610,7 @@ function buildTitle(){
   LINES.forEach(l=>{
     const s = document.createElement("div");
     s.className = "slot";
-    s.appendChild(makeSpriteCanvas(l.stages[0].id, 32)); // 9 sur une ligne dans l'écran fixe
+    s.appendChild(makeSpriteCanvas(l.stages[0].id, 28)); // 9 sur une ligne dans l'écran fixe
     par.appendChild(s);
   });
 }
@@ -3613,7 +3720,7 @@ function startInfini(line){
 
 function gameOver(){
   // Une partie perdue ne se reprend pas : seul le dernier campement reste, pour s'entraîner.
-  oublierPartie();
+  oublierPartie(run.mode);
   if(inRoute()){
     // Défaite sur une Route (D10) : la Route est terminée officiellement ; on peut s'entraîner
     // depuis le dernier campement, sans rien débloquer.
@@ -3657,9 +3764,9 @@ let modeChoisi = "route", remplacerOk = 0;
 // Une partie enregistrée n'est remplacée qu'après une seconde validation.
 function nouvellePartie(mode){
   sfx.click();
-  if(lireSauvegarde() && Date.now() - remplacerOk > 6000){
+  if(lireSauvegarde(mode) && Date.now() - remplacerOk > 6000){
     remplacerOk = Date.now();
-    $("#title-save").textContent = "Une partie est en cours : « Reprendre » la retrouve. Valide encore pour la remplacer.";
+    $("#title-save").textContent = (mode === "route" ? "Une Route" : "Une partie infinie")+" est en cours : « Reprendre » la retrouve. Valide encore pour la remplacer.";
     return;
   }
   remplacerOk = 0;
@@ -3668,8 +3775,25 @@ function nouvellePartie(mode){
 }
 $("#btn-start").onclick = ()=>nouvellePartie("route");
 $("#btn-infini").onclick = ()=>nouvellePartie("infini");
-$("#btn-reprendre").onclick = ()=>{ sfx.click(); if(!reprendre().ok){ sfx.fail(); $("#title-save").textContent = "Cette partie ne se charge plus. Ouvre « Sauvegarde » pour en importer une."; } };
+for(const m of ["route", "infini"]) $("#btn-reprendre-"+m).onclick = ()=>{ sfx.click();
+  if(!reprendre(lireSauvegarde(m)).ok){ sfx.fail(); $("#title-save").textContent = "Cette partie ne se charge plus. Ouvre « Sauvegarde » pour en importer une."; } };
 $("#btn-menu").onclick = ()=>{ sfx.click(); quitterVersMenu(); };
+// À propos (D39) : menu à trois entrées ; chaque page revient au menu (data-vers).
+$("#btn-apropos").onclick = ()=>{ sfx.click(); show("#v-apropos"); };
+$("#btn-ap-back").onclick = ()=>{ sfx.click(); show("#v-title"); };
+$("#btn-ap-projet").onclick = ()=>{ sfx.click(); show("#v-projet"); };
+$("#btn-ap-donnees").onclick = ()=>{ sfx.click(); $("#effacer-msg").textContent = ""; show("#v-donnees"); };
+$("#btn-ap-credits").onclick = ()=>{ sfx.click(); show("#v-credits"); };
+document.querySelectorAll("[data-vers]").forEach(b => b.onclick = ()=>{ sfx.click(); show(b.dataset.vers); });
+// Effacer ses données : parties, classement, initiales ; seconde validation demandée.
+let effacerOk = 0;
+$("#btn-effacer").onclick = ()=>{
+  sfx.click();
+  if(Date.now() - effacerOk > 6000){ effacerOk = Date.now(); $("#effacer-msg").textContent = "Parties, classement et initiales seront effacés. Valide encore pour confirmer."; return; }
+  effacerOk = 0;
+  effacerDonnees();
+  $("#effacer-msg").textContent = "Tes données sont effacées.";
+};
 $("#btn-classement").onclick = ()=>{ sfx.click(); renderClassement(); show("#v-classement"); };
 $("#btn-classement-back").onclick = ()=>{ sfx.click(); show("#v-title"); };
 $("#btn-nom-ok").onclick = ()=>validerNom();
@@ -3690,7 +3814,21 @@ $("#btn-lastcamp").onclick = ()=>{
     sfx.heal(); resumeFromCode();
   }
 };
-$("#btn-beyond").onclick = ()=>{ sfx.click(); spendReserve(); toBeyond(); };
+// L'équipe de la Route passe dans l'infini (D38) : la Route est finie, sa sauvegarde s'efface ; une
+// partie infinie déjà enregistrée n'est remplacée qu'à la seconde validation.
+let remplacerInfini = 0;
+$("#btn-beyond").onclick = ()=>{
+  sfx.click();
+  if(lireSauvegarde("infini") && Date.now() - remplacerInfini > 6000){
+    remplacerInfini = Date.now();
+    $("#end-msg").textContent = "Une partie infinie est déjà enregistrée : valide encore pour la remplacer par cette équipe.";
+    return;
+  }
+  remplacerInfini = 0;
+  spendReserve();
+  oublierPartie("route");
+  toBeyond();
+};
 $("#btn-end-title").onclick = ()=>{ sfx.click(); spendReserve(); show("#v-title"); };
 // Un clic sur le message ou l'arène passe le texte en cours.
 $("#msg").onclick = $("#arena").onclick = ()=>{ skipText = true; };
@@ -3717,11 +3855,29 @@ $("#btn-save").onclick = ()=>{
 // Écran Sauvegarde (D37) : exporter la partie en cours (code, fichier) ou en importer une.
 $("#btn-load").onclick = ()=>{
   sfx.click();
-  const code = lireSauvegarde();
-  $("#save-export").value = code || "";
-  $("#save-export-zone").hidden = !code;
-  $("#save-none").hidden = !!code;
-  $("#save-resume").textContent = code ? resumeSauvegarde(code) : "";
+  const zone = $("#save-export-zone");
+  zone.innerHTML = "";
+  let aucune = true;
+  for(const m of ["route", "infini"]){
+    const code = lireSauvegarde(m);
+    if(!code) continue;
+    aucune = false;
+    const titre = m === "route" ? "Route" : "Mode infini";
+    const bloc = document.createElement("div");
+    bloc.className = "export";
+    bloc.innerHTML = '<p class="dexdesc"><b>'+titre+'</b> : '+resumeSauvegarde(code)+'</p>' +
+      '<textarea class="codearea" id="save-export-'+m+'" readonly aria-label="Code de la partie, '+titre+'"></textarea>' +
+      '<div class="center-row"><button class="lcd-btn alt">Copier</button><button class="lcd-btn alt">Télécharger</button></div>';
+    bloc.querySelector("textarea").value = code;
+    const [copier, telecharger] = bloc.querySelectorAll("button");
+    copier.setAttribute("aria-label", "Copier le code, "+titre);
+    telecharger.setAttribute("aria-label", "Télécharger le code, "+titre);
+    copier.onclick = ()=>copierCode(bloc.querySelector("textarea"));
+    telecharger.onclick = ()=>telechargerCode(code, m);
+    zone.appendChild(bloc);
+  }
+  $("#save-none").hidden = !aucune;
+  $("#save-msg").textContent = "";
   $("#load-err").textContent = ""; $("#load-input").value = "";
   show("#v-load");
 };
@@ -3732,21 +3888,21 @@ $("#btn-do-load").onclick = ()=>{
   if(r.ok) sfx.lvl();
   else{ sfx.fail(); $("#load-err").textContent = r.err; }
 };
-$("#btn-copy").onclick = async ()=>{
+async function copierCode(ta){
   sfx.click();
-  const ta = $("#save-export");
   try{ await navigator.clipboard.writeText(ta.value); $("#save-msg").textContent = "Code copié."; }
   catch{ ta.focus(); ta.select(); $("#save-msg").textContent = "Code sélectionné : copie-le avec Ctrl+C."; }
-};
-$("#btn-download").onclick = ()=>{
+}
+function telechargerCode(code, mode){
   sfx.click();
+  const nom = "route-1-sauvegarde-"+mode+".txt";
   const a = document.createElement("a");
-  a.href = URL.createObjectURL(new Blob([$("#save-export").value], {type:"text/plain"}));
-  a.download = "route-1-sauvegarde.txt";
+  a.href = URL.createObjectURL(new Blob([code], {type:"text/plain"}));
+  a.download = nom;
   a.click();
   URL.revokeObjectURL(a.href);
-  $("#save-msg").textContent = "Fichier route-1-sauvegarde.txt enregistré.";
-};
+  $("#save-msg").textContent = "Fichier "+nom+" enregistré.";
+}
 $("#save-file").onchange = async e=>{
   const f = e.target.files[0];
   if(f) $("#load-input").value = (await f.text()).trim();

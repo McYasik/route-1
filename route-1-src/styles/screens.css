@@ -1,7 +1,7 @@
 /* ---------- TITRE ---------- */
 #v-title{text-align:center; display:none;}
 /* « safe center » : si le contenu dépasse, il reste accessible par le haut au lieu d'être rogné. */
-#v-title.on{display:flex; flex-direction:column; align-items:center; justify-content:safe center; gap:8px;}
+#v-title.on{display:flex; flex-direction:column; align-items:center; justify-content:safe center; gap:6px; padding:10px 12px;}
 /* Logo à ×2 de sa grille native (102×32) : pixels nets. */
 .logo{width:204px; height:auto;
   text-shadow:3px 3px 0 rgba(44,51,36,.18); animation:logodrop .7s cubic-bezier(.2,1.6,.4,1) both;}
@@ -9,7 +9,7 @@
 .tagline{font-size:11px; letter-spacing:3px; color:var(--ink2); text-transform:uppercase;}
 .parade{display:flex; gap:4px; margin:2px 0; flex-wrap:nowrap; justify-content:center;}
 .title-menu{display:flex; gap:6px; justify-content:center; flex-wrap:wrap;}
-.title-menu .lcd-btn{padding:7px 9px; font-size:11px;}
+.title-menu .lcd-btn{padding:6px 8px; font-size:10.5px;}
 .parade .slot{animation:bob 1.5s ease-in-out infinite alternate;}
 .parade .slot:nth-child(2n){animation-delay:.35s}
 .parade .slot:nth-child(3n){animation-delay:.7s}
@@ -140,3 +140,19 @@
   background:transparent; border:3px solid var(--ink); border-radius:2px; cursor:pointer;}
 .lettre:focus-visible{background:var(--ink); color:var(--lcd); outline:3px solid var(--ink); outline-offset:2px;}
 .center{text-align:center;}
+.reprise{display:flex; flex-direction:column; align-items:center; gap:1px; padding:6px 10px;}
+.reprise small{font-size:8.5px; text-transform:none; letter-spacing:0; font-weight:normal;}
+.reprises:not(:has(.reprise:not([hidden]))){display:none;}
+.export{border-top:1px dashed var(--ink2); padding-top:4px; margin-top:4px;}
+
+/* ---------- À propos (D39) ---------- */
+.menu-gb{display:flex; flex-direction:column; gap:10px; align-items:stretch; margin:14px 10px;}
+.menu-gb .lcd-btn{text-align:left;}
+.page-gb{font-size:10.5px; line-height:1.5;}
+.page-gb p, .page-gb ul{margin:4px 0;}
+.page-gb ul{padding-left:16px;}
+.page-gb a{color:var(--ink); font-weight:bold;}
+.page-gb a:focus-visible{outline:3px solid var(--ink); outline-offset:2px;}
+.credits{display:grid; grid-template-columns:auto 1fr; gap:3px 10px; font-size:10.5px;}
+.credits dt{font-weight:bold;}
+.credits dd{margin:0;}

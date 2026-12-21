@@ -12,7 +12,7 @@ architecture détaillée : `../docs/ARCHITECTURE.md`.
   S'ouvre directement dans un navigateur.
 - `styles/console.css` : coque de la console, écran fixe de 330 px, fond de page, pied de page.
 - `styles/screens.css` : titre, choix du compagnon, Monstridex, campement, stats, fin de partie,
-  Sauvegarde, Classement, initiales.
+  Sauvegarde, Classement, initiales, pages À propos (menu `.menu-gb`, pages `.page-gb`).
 - `styles/battle.css` : arène, combattants, capsule, animations, panneau sous l'écran (texte et
   menu de combat, pavé de console hors combat).
 - `styles/map.css` : carte de la Route, panneaux « ? » et « Équipe », curseur façon console,
@@ -82,8 +82,9 @@ Depuis `route-1-src`, sans dépendance (Node 22 ou plus, Chrome pour le bout en 
   - l'entraînement, les Potions et Rappels hors combat, la Route suivante, le mode infini depuis
     le titre ;
   - une partie au clavier seul et une console de taille fixe ;
-  - la sauvegarde automatique, Menu en plein combat puis Reprendre, l'export et l'import, le
-    classement ;
+  - la sauvegarde automatique, Menu en plein combat puis Reprendre, les deux sauvegardes
+    indépendantes (Route et infini), l'export et l'import, le classement ;
+  - la page À propos (trois entrées, retour par B) et l'effacement des données ;
   - les codes v1 et v2, les codes invalides, le double clic, la défaite et l'entraînement ;
   - une console sans erreur.
 
