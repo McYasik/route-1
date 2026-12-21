@@ -52,3 +52,8 @@ img.pix{image-rendering:pixelated; image-rendering:crisp-edges;}
 .brand img{display:block; height:36px; width:auto;}
 .view.on{display:block;}
 canvas.sprite{image-rendering:pixelated; image-rendering:crisp-edges; display:block;}
+
+/* Pied de page sur le fond indigo : texte clair, contraste au-dessus de 7:1. */
+.pied{margin:6px 0 14px; font-size:11px; letter-spacing:1px;}
+.pied a{color:#e8e6ce; text-underline-offset:3px;}
+.pied a:focus-visible{outline:3px solid #fffbe8; outline-offset:3px;}
