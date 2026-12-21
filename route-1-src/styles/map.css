@@ -83,3 +83,5 @@ h1.brand{margin:0; font-size:13px;}
 .map-bag{list-style:none; display:flex; gap:10px; flex-wrap:wrap; margin:4px 0;}
 .map-bag li, .map-buffs{display:flex; align-items:center; gap:3px;}
 #end-team .map-team li{grid-template-columns:1fr auto auto; align-items:center;}
+.map-team .soins{grid-column:1 / -1; display:flex; gap:6px; margin-top:3px;}
+.map-team .soins:empty{display:none;}

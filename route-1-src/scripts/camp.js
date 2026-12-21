@@ -310,6 +310,15 @@ function campRow(m, where, idx){
       renderCamp(); };
     btns.appendChild(b2);
   }
+  // D36 : Potion ou Rappel, au campement comme à la Veillée.
+  for(const b of boutonsSoin(m, (t, objet) => {
+    campMsg(t); renderCamp(); refreshBottom();
+    // Le bouton a été redessiné : le curseur revient sur le même objet de la même créature.
+    const ligne = [...team, ...box].indexOf(m);
+    const rang = document.querySelectorAll("#v-camp .crow")[ligne];
+    (rang?.querySelector((objet === "potion" ? "[aria-label^='Donner']" : "[aria-label^='Utiliser']")+":not(:disabled)")
+      || rang?.querySelector("button:not(:disabled)") || $("#btn-resume")).focus();
+  })) btns.appendChild(b);
   // D26 : entraînement, pour l'équipe comme pour la Boîte.
   if(peutEntrainer()){
     const bt = document.createElement("button");
@@ -325,9 +334,46 @@ function campRow(m, where, idx){
   row.appendChild(btns);
   return row;
 }
+// Objets hors combat (D36) : Potion (+60 % des PV max, comme en combat) sur une créature debout
+// et blessée, Rappel (50 % des PV) sur une créature K.O. Au campement, à la Veillée et sur la
+// carte. Renvoie la phrase à afficher, ou null si l'objet ne sert à rien sur cette créature.
+const potionUtile = m => potions > 0 && m.hp > 0 && m.hp < m.maxhp;
+const rappelUtile = m => rappels > 0 && m.hp <= 0;
+function soigner(m, objet){
+  if(objet === "potion" && potionUtile(m)){
+    potions--;
+    const avant = m.hp;
+    m.hp = Math.min(m.maxhp, m.hp + Math.round(m.maxhp*0.6));
+    sfx.heal();
+    return stage(m).name+" récupère "+(m.hp - avant)+" PV. Il reste "+pluriel(potions, "Potion")+".";
+  }
+  if(objet === "rappel" && rappelUtile(m)){
+    rappels--;
+    m.hp = Math.round(m.maxhp*0.5);
+    m.status = null;
+    sfx.heal();
+    return stage(m).name+" est réanimé ("+m.hp+" PV). Il reste "+pluriel(rappels, "Rappel")+".";
+  }
+  return null;
+}
+// Boutons d'objets d'une créature, pour le campement et le panneau Équipe.
+function boutonsSoin(m, apres){
+  const out = [];
+  for(const [objet, utile, label] of [["potion", potionUtile, "✚ Potion"], ["rappel", rappelUtile, "✣ Rappel"]]){
+    if(objet === "rappel" ? m.hp > 0 : m.hp <= 0) continue;
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "mini-btn"; b.textContent = label;
+    b.setAttribute("aria-label", (objet === "potion" ? "Donner une Potion à " : "Utiliser un Rappel sur ")+stage(m).name);
+    b.disabled = !utile(m);
+    b.onclick = () => { const t = soigner(m, objet); if(t) apres(t, objet); };
+    out.push(b);
+  }
+  return out;
+}
+
 // Sac, toujours lisible au campement : on y décide de dépenser une Potion ou non.
 function renderBag(){
-  $("#camp-bag").innerHTML = ico("capsule")+" Capsules "+capsules+"/6 · "+ico("potion")+" Potions <b>"+potions+"</b>/5 · "+ico("rappel")+" Rappels "+rappels+"/3";
+  $("#camp-bag").innerHTML = '<span>'+ico("capsule")+" Capsules "+capsules+"/6</span><span>"+ico("potion")+" Potions <b>"+potions+"</b>/5</span><span>"+ico("rappel")+" Rappels "+rappels+"/3</span>";
 }
 function renderCamp(){
   renderBag();

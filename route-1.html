@@ -195,7 +195,8 @@ canvas.sprite{image-rendering:pixelated; image-rendering:crisp-edges; display:bl
   100%{opacity:0; transform:translate(-50%,-12px)}}
 .stag{display:none; font-size:7.5px; font-weight:bold; color:#fff; padding:1px 5px;
   border-radius:6px; letter-spacing:.5px; align-self:center;}
-.camp-bag{font-size:10.5px; display:flex; align-items:center; gap:3px; flex-wrap:wrap; margin:2px 0;}
+.camp-bag{font-size:10.5px; display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin:2px 0;}
+.camp-bag span{display:flex; align-items:center; gap:3px;}
 #v-route-end .center-row{flex-wrap:wrap;}
 
 </style>
@@ -413,6 +414,8 @@ h1.brand{margin:0; font-size:13px;}
 .map-bag{list-style:none; display:flex; gap:10px; flex-wrap:wrap; margin:4px 0;}
 .map-bag li, .map-buffs{display:flex; align-items:center; gap:3px;}
 #end-team .map-team li{grid-template-columns:1fr auto auto; align-items:center;}
+.map-team .soins{grid-column:1 / -1; display:flex; gap:6px; margin-top:3px;}
+.map-team .soins:empty{display:none;}
 
 </style>
 </head>
@@ -501,6 +504,8 @@ h1.brand{margin:0; font-size:13px;}
         </div>
         <div class="map-over" id="map-over" role="dialog" aria-modal="true" aria-labelledby="map-over-title" hidden>
           <h3 class="h-lcd" id="map-over-title" tabindex="-1"></h3>
+          <!-- Région permanente : un message inséré à la volée n'est pas toujours annoncé. -->
+          <p class="campmsg" id="map-over-msg" role="status"></p>
           <div id="map-over-body"></div>
           <button type="button" class="mini-btn" id="map-over-close" data-retour>Fermer</button>
         </div>
@@ -2534,6 +2539,15 @@ function campRow(m, where, idx){
       renderCamp(); };
     btns.appendChild(b2);
   }
+  // D36 : Potion ou Rappel, au campement comme à la Veillée.
+  for(const b of boutonsSoin(m, (t, objet) => {
+    campMsg(t); renderCamp(); refreshBottom();
+    // Le bouton a été redessiné : le curseur revient sur le même objet de la même créature.
+    const ligne = [...team, ...box].indexOf(m);
+    const rang = document.querySelectorAll("#v-camp .crow")[ligne];
+    (rang?.querySelector((objet === "potion" ? "[aria-label^='Donner']" : "[aria-label^='Utiliser']")+":not(:disabled)")
+      || rang?.querySelector("button:not(:disabled)") || $("#btn-resume")).focus();
+  })) btns.appendChild(b);
   // D26 : entraînement, pour l'équipe comme pour la Boîte.
   if(peutEntrainer()){
     const bt = document.createElement("button");
@@ -2549,9 +2563,46 @@ function campRow(m, where, idx){
   row.appendChild(btns);
   return row;
 }
+// Objets hors combat (D36) : Potion (+60 % des PV max, comme en combat) sur une créature debout
+// et blessée, Rappel (50 % des PV) sur une créature K.O. Au campement, à la Veillée et sur la
+// carte. Renvoie la phrase à afficher, ou null si l'objet ne sert à rien sur cette créature.
+const potionUtile = m => potions > 0 && m.hp > 0 && m.hp < m.maxhp;
+const rappelUtile = m => rappels > 0 && m.hp <= 0;
+function soigner(m, objet){
+  if(objet === "potion" && potionUtile(m)){
+    potions--;
+    const avant = m.hp;
+    m.hp = Math.min(m.maxhp, m.hp + Math.round(m.maxhp*0.6));
+    sfx.heal();
+    return stage(m).name+" récupère "+(m.hp - avant)+" PV. Il reste "+pluriel(potions, "Potion")+".";
+  }
+  if(objet === "rappel" && rappelUtile(m)){
+    rappels--;
+    m.hp = Math.round(m.maxhp*0.5);
+    m.status = null;
+    sfx.heal();
+    return stage(m).name+" est réanimé ("+m.hp+" PV). Il reste "+pluriel(rappels, "Rappel")+".";
+  }
+  return null;
+}
+// Boutons d'objets d'une créature, pour le campement et le panneau Équipe.
+function boutonsSoin(m, apres){
+  const out = [];
+  for(const [objet, utile, label] of [["potion", potionUtile, "✚ Potion"], ["rappel", rappelUtile, "✣ Rappel"]]){
+    if(objet === "rappel" ? m.hp > 0 : m.hp <= 0) continue;
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "mini-btn"; b.textContent = label;
+    b.setAttribute("aria-label", (objet === "potion" ? "Donner une Potion à " : "Utiliser un Rappel sur ")+stage(m).name);
+    b.disabled = !utile(m);
+    b.onclick = () => { const t = soigner(m, objet); if(t) apres(t, objet); };
+    out.push(b);
+  }
+  return out;
+}
+
 // Sac, toujours lisible au campement : on y décide de dépenser une Potion ou non.
 function renderBag(){
-  $("#camp-bag").innerHTML = ico("capsule")+" Capsules "+capsules+"/6 · "+ico("potion")+" Potions <b>"+potions+"</b>/5 · "+ico("rappel")+" Rappels "+rappels+"/3";
+  $("#camp-bag").innerHTML = '<span>'+ico("capsule")+" Capsules "+capsules+"/6</span><span>"+ico("potion")+" Potions <b>"+potions+"</b>/5</span><span>"+ico("rappel")+" Rappels "+rappels+"/3</span>";
 }
 function renderCamp(){
   renderBag();
@@ -2749,7 +2800,9 @@ function openMapPanel(kind, opener){
   const box = $("#map-over");
   mapOpener = opener;
   $("#map-over-title").textContent = kind === "aide" ? "Légende" : "Équipe et sac";
+  $("#map-over-msg").textContent = "";
   $("#map-over-body").innerHTML = kind === "aide" ? aideHtml() : equipeHtml();
+  if(kind !== "aide") brancherSoins();
   box.hidden = false;
   $("#map-stage").inert = true;
   $("#map-over-title").focus();
@@ -2769,6 +2822,22 @@ function aideHtml(){
   h += '<p>Contour épais : tu peux y aller. Pas de retour en arrière.</p>';
   if(run.hint) h += '<p>Hortense : « '+run.hint+' »</p>';
   return h;
+}
+// D36 : entre deux étapes, Potion et Rappel s'utilisent depuis le panneau Équipe.
+function brancherSoins(msg = ""){
+  const lis = $("#map-over-body").querySelectorAll(".map-team li");
+  team.forEach((m, i) => {
+    const zone = document.createElement("span");
+    zone.className = "soins";
+    for(const b of boutonsSoin(m, (t, objet) => {
+      $("#map-over-body").innerHTML = equipeHtml();
+      brancherSoins(t);
+      const z = $("#map-over-body").querySelectorAll(".map-team li .soins")[i];
+      (z?.querySelector("button:not(:disabled)") || $("#map-over-close")).focus();
+    })) zone.appendChild(b);
+    lis[i]?.appendChild(zone);
+  });
+  $("#map-over-msg").textContent = msg;
 }
 function equipeHtml(){
   let h = '<ul class="map-team">';

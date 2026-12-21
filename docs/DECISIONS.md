@@ -288,3 +288,10 @@ XP ni capsule, la Boîte ne s'échange qu'au campement, et le code de sauvegarde
 - **Mode infini** : les adversaires ne descendent plus sous la créature active moins 1 niveau.
 - **Entraînement** (révise D26) : 1 Potion = 150 XP (+100 par palier), au lieu de 60 × rangée.
 - **Campement** : le sac (capsules, Potions, Rappels) s'affiche en permanence.
+
+## D36. Potions et Rappels hors combat (2026-12-21, Yasik)
+
+- Au campement, à la Veillée et, sur la carte, depuis le panneau Équipe : Potion (+60 % des PV
+  max) sur une créature debout et blessée, Rappel (50 % des PV) sur une créature K.O.
+- Mêmes effets qu'en combat, sans tour adverse. La Veillée reste un soin partiel : c'est le sac
+  qui fait la différence avant le gardien.

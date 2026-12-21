@@ -342,6 +342,28 @@ try{
     await s.js(`enterCamp()`);
     verifier(await s.js(`!document.querySelector("#camp-title-btn").hidden`), "mode infini : le campement propose le menu titre");
 
+    // D36 : Potion et Rappel hors combat, à la Veillée et dans le panneau Équipe de la carte.
+    const soins = await s.js(`(() => {
+      startGame(LINES[0]); team.push(makeMon(LINES[2], 0, 5));
+      team[0].hp = 10; team[1].hp = 0; potions = 2; rappels = 1;
+      run.pos = "r9c0"; enterCamp("vigil");
+      const veillee = team[0].hp > 10 || potions === 2;   // la Veillée soigne déjà la moitié
+      team[0].hp = 10; team[1].hp = 0;
+      renderCamp();
+      const bP = document.querySelector("#v-camp [aria-label^='Donner une Potion']"); bP.click();
+      const okP = team[0].hp === 10 + Math.round(team[0].maxhp*0.6) && potions === 1 && /récupère/.test(document.querySelector("#camp-msg").textContent);
+      const bR = document.querySelector("#v-camp [aria-label^='Utiliser un Rappel']"); bR.click();
+      const okR = team[1].hp === Math.round(team[1].maxhp*0.5) && rappels === 0;
+      // Sur la carte : panneau Équipe, une Potion de plus.
+      run.pos = "r0c0"; run.phase = "map"; team[0].hp = 5; showMap();
+      document.querySelector("#map-team-btn").click();
+      document.querySelector("#map-over [aria-label^='Donner une Potion']").click();
+      const okC = team[0].hp > 5 && potions === 0 && /récupère/.test(document.querySelector("#map-over-msg").textContent)
+        && document.activeElement.closest("#map-over");
+      closeMapPanel();
+      return veillee && okP && okR && okC; })()`);
+    verifier(soins, "objets hors combat : Potion et Rappel à la Veillée, Potion depuis le panneau Équipe");
+
     // Le code v1 de référence se charge dans l'Au-delà.
     const v1 = await chargerCode(s, CODE_V1);
     verifier(v1.vue === "v-camp" && await s.js("run.mode") === "infini" && await s.js("team.length") > 0, "le code v1 de référence se charge dans l'Au-delà");

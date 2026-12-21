@@ -166,7 +166,9 @@ function openMapPanel(kind, opener){
   const box = $("#map-over");
   mapOpener = opener;
   $("#map-over-title").textContent = kind === "aide" ? "Légende" : "Équipe et sac";
+  $("#map-over-msg").textContent = "";
   $("#map-over-body").innerHTML = kind === "aide" ? aideHtml() : equipeHtml();
+  if(kind !== "aide") brancherSoins();
   box.hidden = false;
   $("#map-stage").inert = true;
   $("#map-over-title").focus();
@@ -186,6 +188,22 @@ function aideHtml(){
   h += '<p>Contour épais : tu peux y aller. Pas de retour en arrière.</p>';
   if(run.hint) h += '<p>Hortense : « '+run.hint+' »</p>';
   return h;
+}
+// D36 : entre deux étapes, Potion et Rappel s'utilisent depuis le panneau Équipe.
+function brancherSoins(msg = ""){
+  const lis = $("#map-over-body").querySelectorAll(".map-team li");
+  team.forEach((m, i) => {
+    const zone = document.createElement("span");
+    zone.className = "soins";
+    for(const b of boutonsSoin(m, (t, objet) => {
+      $("#map-over-body").innerHTML = equipeHtml();
+      brancherSoins(t);
+      const z = $("#map-over-body").querySelectorAll(".map-team li .soins")[i];
+      (z?.querySelector("button:not(:disabled)") || $("#map-over-close")).focus();
+    })) zone.appendChild(b);
+    lis[i]?.appendChild(zone);
+  });
+  $("#map-over-msg").textContent = msg;
 }
 function equipeHtml(){
   let h = '<ul class="map-team">';
