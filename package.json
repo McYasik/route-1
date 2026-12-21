@@ -1,0 +1,11 @@
+{
+  "name": "route-1",
+  "private": true,
+  "description": "Route 1 : jeu tout-en-un (route-1.html) et fonctions Netlify (mesure anonyme, classement). Voir README.md.",
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "@netlify/blobs": "^11.1.13"
+  }
+}

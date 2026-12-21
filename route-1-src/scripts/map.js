@@ -359,6 +359,7 @@ function endRoute(outcome){
   run.reserve = outcome === "win" ? Math.floor((run.log.xp || 0) / 2) : 0;
   run.part = Math.max(1, Math.ceil(run.reserve / 6));
   autoSave();
+  if(outcome === "win") signalRoute("gagnee");
   // D37 : une Route franchie peut entrer au classement local (initiales), avant le bilan.
   demanderNom("routes", {routes:(run.palier || 0) + 1, temps:run.duree},
     "Route franchie en "+fmtTime(run.duree)+". Inscris tes initiales au classement.", renderEnd);

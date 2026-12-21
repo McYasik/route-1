@@ -334,3 +334,33 @@ XP ni capsule, la Boîte ne s'échange qu'au campement, et le code de sauvegarde
     données » (parties, classement, initiales), à seconde validation ;
   - **Crédits et contact**.
 - **Quand la mise en ligne ajoutera un compteur de visites**, la page Données devra le dire.
+
+## D40. Un titre en menu de console (2026-12-21)
+
+- **Demande de Yasik** : retrouver l'esthétique des menus de console, où tout est présent d'emblée,
+  grisé au besoin, à la même taille.
+- **Décision** :
+  - le titre est une grille fixe : ligne Route (Nouvelle, Continuer), ligne Infini (Nouvelle,
+    Continuer), ligne Sauvegarde et Succès. « Continuer » reste en place, grisé tant que le mode
+    n'a pas de partie, avec le résumé de la partie dessous ;
+  - Monstridex, Classement et À propos passent sous le pavé, en boutons façon Start / Select,
+    actifs depuis le titre et ses pages, grisés pendant une partie ; les flèches y descendent ;
+  - le message clignotant du titre et l'aide sous les boutons sont retirés : les commandes sont
+    dans À propos, Commandes (quatrième entrée) ;
+  - l'adresse de contact quitte le pied de page : elle est dans À propos.
+
+## D41. En ligne : mesure anonyme et classement (2026-12-21)
+
+- **Décision** : sur Netlify seulement (https, ou `netlify dev`), le jeu envoie des signaux
+  anonymes et lit ou écrit un classement public. Ouvert en fichier, il ne contacte rien.
+- **Mesure** : visite et provenance (une catégorie), partie lancée (mode, départ), fin de Route
+  (issue, rangée, palier, gardien, lignées de l'équipe), fin de série infinie. Ni cookie, ni IP,
+  ni identifiant ; une clé par signal dans Netlify Blobs ; 25 mois de conservation. Le résumé
+  (`/api/stats`) est réservé au jeton `STATS_TOKEN`. But : voir où les joueurs tombent pour
+  équilibrer en jouant (rangée de défaite, gardiens, départs).
+- **Classement** : initiales de 3 lettres, contrôles de vraisemblance côté serveur, 100 places
+  gardées, 10 affichées. Les initiales sont demandées si le score entre dans le classement du
+  navigateur ou en ligne. L'écran Classement montre l'en ligne et bascule vers le navigateur.
+- **Écarté pour l'instant** : parties rejouables côté serveur (graine du combat et liste
+  d'actions), seule vraie protection contre la triche, mais un chantier à part.
+- La page Accessibilité et données décrit la mesure et le classement public.

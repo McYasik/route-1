@@ -4,14 +4,12 @@ Jeu de combat et de capture de créatures en pixel art rétro, façon console po
 dans le navigateur, sans installation, entièrement au clavier ou à la souris.
 
 > **En cours de développement.** Une Route complète se joue de bout en bout. D'autres
-> environnements, des événements plus riches et un classement en ligne sont prévus.
+> environnements et des événements plus riches sont prévus.
 
 ## Jouer
 
 Ouvrir `route-1.html` dans un navigateur. C'est la version tout-en-un : un seul fichier, images
-comprises, à partager tel quel.
-
-Contact : contact.route-1@mcyasik.fr
+comprises, à partager tel quel. Le contact est dans « À propos ».
 
 ## Deux modes
 
@@ -53,22 +51,50 @@ Contact : contact.route-1@mcyasik.fr
 | A : Entrée, Espace ou Z | valider |
 | B : Échap, X ou Retour arrière | revenir, fermer |
 
-Sous l'écran, hors combat, une croix et deux boutons A et B font la même chose à la souris. Le
-bouton **Menu**, en haut de la console, ramène au titre de partout, combat compris.
+Sous l'écran, hors combat, une croix et deux boutons A et B font la même chose à la souris.
+Dessous, trois boutons façon Start / Select ouvrent le **Monstridex**, le **Classement** et
+**À propos** depuis le titre ; ils sont grisés pendant une partie. Le bouton **Menu**, en haut de
+la console, ramène au titre de partout, combat compris. Le détail est dans À propos, Commandes.
+
+Le titre est un menu de console où tout est présent d'emblée, à la même taille : une ligne Route
+et une ligne Infini (Nouvelle, Continuer, grisé sans partie), puis Sauvegarde et Succès.
 
 ## Sauvegarde et classement
 
 - **Sauvegarde automatique** dans le navigateur, à chaque moment calme : carte, campement, fin de
   Route, victoire dans l'infini. Chaque mode a **sa propre partie** : lancer le mode infini ne
-  touche pas à la Route en cours. Le titre affiche un « Reprendre » par mode, avec son résumé. Un
+  touche pas à la Route en cours. Chaque « Continuer » du titre affiche le résumé de sa partie. Un
   combat quitté en cours se rejoue depuis la carte.
 - **Écran Sauvegarde** : exporter chaque partie (copier le code, télécharger un fichier .txt) ou
   en importer une (coller un code, ouvrir un fichier).
-- **À propos**, au titre : le projet (fait avec l'IA, et pourquoi), l'accessibilité et les
-  données (aucun cookie, aucune mesure d'audience, un bouton pour tout effacer), les crédits et le
-  contact.
-- **Classement** de ce navigateur : Routes franchies et séries du mode infini, avec des initiales
-  de 3 lettres façon borne d'arcade. Le classement en ligne viendra avec la mise en ligne du jeu.
+- **À propos** : le projet (fait avec l'IA, et pourquoi), l'accessibilité et les données (aucun
+  cookie, un bouton pour tout effacer), les commandes, les crédits et le contact.
+- **Classement** : Routes franchies et séries du mode infini, avec des initiales de 3 lettres
+  façon borne d'arcade. Celui de ce navigateur toujours ; en ligne, un classement public en plus.
+
+## En ligne (Netlify)
+
+Le dépôt se publie tel quel sur Netlify (`netlify.toml`) : le site est `route-1.html`, servi
+comme page d'accueil ; les fonctions de `netlify/functions/` répondent sous `/api/` et stockent
+dans Netlify Blobs. Ouvert en fichier ou sur un autre serveur, le jeu ne contacte rien.
+
+- **Mesure anonyme** (`/api/signal`) : visites et provenance, parties lancées (mode, départ),
+  fins de Route (issue, rangée, palier, gardien, équipe), fins de série infinie. Ni cookie, ni IP,
+  ni identifiant ; conservation 25 mois.
+- **Statistiques** (`/api/stats`) : le résumé, réservé au jeton de la variable d'environnement
+  `STATS_TOKEN`, à définir dans Netlify (portée Functions, contexte Production). Le jeton est
+  rangé hors dépôt, dans `~/.route1-stats-token`. Lecture, une fois le site en ligne, en
+  remplaçant l'adresse par celle du site :
+
+  ```bash
+  curl -s -H "Authorization: Bearer $(cat ~/.route1-stats-token)" https://route-1.netlify.app/api/stats
+  ```
+
+- **Classement en ligne** (`/api/classement`) : GET pour les 10 premiers de chaque tableau, POST
+  pour un score. Le serveur n'accepte que 3 lettres majuscules et des nombres vraisemblables (une
+  Route prend au moins 90 secondes) et garde les 100 meilleurs. Le jeu tournant dans le
+  navigateur, c'est une protection contre la triche facile, pas une garantie.
+- **Logique serveur** : `netlify/route1.mjs`, testée sans Netlify (voir les tests des sources).
 
 ## Développer
 
@@ -81,4 +107,4 @@ bouton **Menu**, en haut de la console, ramène au titre de partout, combat comp
   - `docs/ARCHITECTURE.md` : le code, la carte, la sauvegarde, l'accessibilité, les tests ;
   - `docs/CONTENU.md` : événements, PNJ, récompenses ;
   - `docs/FEUILLE-DE-ROUTE.md` : les lots de travail ;
-  - `docs/DECISIONS.md` : chaque décision, sa raison et ce qui a été écarté (D1 à D37).
+  - `docs/DECISIONS.md` : chaque décision, sa raison et ce qui a été écarté (D1 à D41).

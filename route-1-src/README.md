@@ -42,7 +42,8 @@ architecture détaillée : `../docs/ARCHITECTURE.md`.
 - `scripts/stats.js` : statistiques et succès.
 - `scripts/sauvegarde.js` : sauvegarde automatique (stockage du navigateur), reprise, bouton Menu,
   classement local et saisie des initiales.
-- `scripts/pad.js` : clavier façon console (flèches, A, B) et pavé cliquable.
+- `scripts/en-ligne.js` : sur Netlify seulement, mesure anonyme et classement en ligne (D41).
+- `scripts/pad.js` : clavier façon console (flèches, A, B), pavé cliquable, pilules du bas.
 - `scripts/main.js` : construction des écrans, boutons, démarrage d'une partie.
 
 ### Images
@@ -84,11 +85,16 @@ Depuis `route-1-src`, sans dépendance (Node 22 ou plus, Chrome pour le bout en 
   - une partie au clavier seul et une console de taille fixe ;
   - la sauvegarde automatique, Menu en plein combat puis Reprendre, les deux sauvegardes
     indépendantes (Route et infini), l'export et l'import, le classement ;
-  - la page À propos (trois entrées, retour par B) et l'effacement des données ;
+  - la page À propos (quatre entrées, retour par B) et l'effacement des données ;
   - les codes v1 et v2, les codes invalides, le double clic, la défaite et l'entraînement ;
   - une console sans erreur.
 
   Le compagnon y est parfois renforcé : ce test vérifie l'enchaînement, pas l'équilibrage.
+- `node build.js && node tests/en-ligne.e2e.mjs` : le jeu servi comme sur Netlify, par un petit
+  serveur local (port 8888) qui rejoue les fonctions `/api/` avec le vrai code serveur sur un
+  stockage en mémoire. Vérifie la visite, la partie, la fin de Route et de série, l'envoi des
+  initiales, le classement en ligne et le refus d'un score invraisemblable.
+  `tests/en-ligne.test.js` (dans `run.js`) teste la même logique serveur sans navigateur.
 - `node tests/simu.js` : simule des Routes complètes avec un robot et donne le taux de victoire
   par départ. Arguments `base pente gardien` pour d'autres niveaux ; variables `N`, `XP`, `GHP`,
   `GATK`, `GSI`, `DEPART`, `PROTEGE`, `SOIN`, `TRACE` (détail en tête du fichier).

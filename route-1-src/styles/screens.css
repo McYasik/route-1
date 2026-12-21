@@ -8,13 +8,15 @@
 @keyframes logodrop{from{transform:translateY(-40px); opacity:0}to{transform:none; opacity:1}}
 .tagline{font-size:11px; letter-spacing:3px; color:var(--ink2); text-transform:uppercase;}
 .parade{display:flex; gap:4px; margin:2px 0; flex-wrap:nowrap; justify-content:center;}
-.title-menu{display:flex; gap:6px; justify-content:center; flex-wrap:wrap;}
-.title-menu .lcd-btn{padding:6px 8px; font-size:10.5px;}
+/* Menu du titre (D40) : une grille fixe, une ligne par mode, tous les boutons à la même taille. */
+.menu-titre{display:grid; gap:6px; width:100%; max-width:330px; margin-top:4px;}
+.ligne-mode{display:grid; grid-template-columns:64px 1fr 1fr; gap:6px; align-items:center;}
+.mode-nom{font-size:11px; font-weight:bold; letter-spacing:2px; text-transform:uppercase; text-align:left;
+  border-bottom:2px solid var(--ink); padding-bottom:2px;}
+.ligne-mode .lcd-btn{height:38px; padding:0 6px; font-size:10.5px;}
 .parade .slot{animation:bob 1.5s ease-in-out infinite alternate;}
 .parade .slot:nth-child(2n){animation-delay:.35s}
 .parade .slot:nth-child(3n){animation-delay:.7s}
-.blink{animation:blink 1.2s steps(2) infinite; font-size:10px; letter-spacing:2px; margin-top:2px; color:var(--ink);}
-@keyframes blink{50%{opacity:0}}
 
 /* ---------- UI LCD GÉNÉRIQUE ---------- */
 .lcd-btn{
@@ -129,7 +131,6 @@
 
 /* ---------- Sauvegarde, classement, initiales (D37) ---------- */
 .title-save{font-size:9.5px; text-align:center; min-height:12px; color:var(--ink);}
-#v-title .lcd-btn[hidden]{display:none;}
 #v-load .h2-lcd, #v-classement .h2-lcd{margin-top:8px;}
 #save-export-zone[hidden], #save-none[hidden]{display:none;}
 .file-lb{display:block; margin-top:4px;}
@@ -140,9 +141,8 @@
   background:transparent; border:3px solid var(--ink); border-radius:2px; cursor:pointer;}
 .lettre:focus-visible{background:var(--ink); color:var(--lcd); outline:3px solid var(--ink); outline-offset:2px;}
 .center{text-align:center;}
-.reprise{display:flex; flex-direction:column; align-items:center; gap:1px; padding:6px 10px;}
+.reprise{display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px;}
 .reprise small{font-size:8.5px; text-transform:none; letter-spacing:0; font-weight:normal;}
-.reprises:not(:has(.reprise:not([hidden]))){display:none;}
 .export{border-top:1px dashed var(--ink2); padding-top:4px; margin-top:4px;}
 
 /* ---------- À propos (D39) ---------- */
@@ -156,3 +156,7 @@
 .credits{display:grid; grid-template-columns:auto 1fr; gap:3px 10px; font-size:10.5px;}
 .credits dt{font-weight:bold;}
 .credits dd{margin:0;}
+
+/* Bouton grisé (D40) : présent mais inactif, comme une entrée de menu indisponible sur console. */
+.lcd-btn:disabled{background:transparent; color:var(--ink2); border:2px dashed var(--ink2); box-shadow:none; cursor:default;}
+.lcd-btn:disabled:active{transform:none;}

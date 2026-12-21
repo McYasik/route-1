@@ -1,2 +1,5 @@
 save.txt
 route-1-src/dist/
+node_modules/
+_site/
+.netlify/

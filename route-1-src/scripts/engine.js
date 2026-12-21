@@ -42,6 +42,9 @@ const buffActive = k => buffs[k] > 0 || !!(inRoute() && run.routeBuffs[k]);
 const player = () => team[active];
 
 /* =================== ÉCRANS =================== */
+// Écrans du menu de la console, hors partie (D40).
+const VUES_MENU = ["#v-title", "#v-apropos", "#v-projet", "#v-donnees", "#v-commandes", "#v-credits",
+  "#v-dex", "#v-classement", "#v-load"];
 function show(viewId){
   document.querySelectorAll(".view").forEach(v=>v.classList.remove("on"));
   $(viewId).classList.add("on");
@@ -49,6 +52,10 @@ function show(viewId){
   $("#combat-ui").hidden = viewId !== "#v-battle";
   $("#pad").hidden = viewId === "#v-battle";
   refreshBottom();
+  // Pilules Monstridex, Classement, À propos (D40) : actives depuis le titre et ses pages, grisées
+  // pendant une partie (y compris les Succès ouverts depuis un campement).
+  const menu = VUES_MENU.includes(viewId) || (viewId === "#v-stats" && typeof statsReturn !== "undefined" && statsReturn === "#v-title");
+  document.querySelectorAll("#pilules button").forEach(b => b.disabled = !menu);
   if(viewId === "#v-title" && typeof majTitre === "function") majTitre();
   // Changement d'écran : le focus va au titre de l'écran (WCAG 2.4.3), sauf en combat où les
   // boutons d'action le prennent dès qu'ils apparaissent.

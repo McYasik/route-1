@@ -87,6 +87,7 @@ function startGame(line, routeId = "lisiere"){
   camps = 0; bossPending = false; quest = null;
   enemy = null;
   newRun(routeId, null);
+  signalPartie("route", line);
   busy = false;
   showMap();
 }
@@ -104,6 +105,7 @@ function startInfini(line){
   camps = 0; bossPending = false; quest = null;
   enemy = null;
   run = {mode:"infini"};
+  signalPartie("infini", line);
   busy = true;
   show("#v-battle");
   $("#capsule").style.display = "none";
@@ -122,6 +124,7 @@ function gameOver(){
     run.resolved = true;
     run.phase = "end";
     run.log.outcome = "defeat";
+    signalRoute("perdue");
     $("#over-title").textContent = "Fin de la Route";
     $("#over-score").textContent = rowOf(run.pos)+"/10";
     $("#over-msg").textContent = "rangée atteinte";
@@ -142,6 +145,7 @@ function gameOver(){
   $("#over-msg").textContent = streak<=1 ? "victoire… courage !" :
     streak<5 ? "victoires — pas mal !" :
     streak<10 ? "victoires — beau parcours !" : "victoires — légendaire !";
+  signalInfini();
   if(streak > 0) demanderNom("infini", {serie:streak}, "Série de "+pluriel(streak, "victoire")+". Inscris tes initiales au classement.", () => show("#v-over"));
   else show("#v-over");
 }
@@ -161,7 +165,7 @@ function nouvellePartie(mode){
   sfx.click();
   if(lireSauvegarde(mode) && Date.now() - remplacerOk > 6000){
     remplacerOk = Date.now();
-    $("#title-save").textContent = (mode === "route" ? "Une Route" : "Une partie infinie")+" est en cours : « Reprendre » la retrouve. Valide encore pour la remplacer.";
+    $("#title-save").textContent = (mode === "route" ? "Une Route" : "Une partie infinie")+" est en cours : « Continuer » la retrouve. Valide encore pour la remplacer.";
     return;
   }
   remplacerOk = 0;
@@ -179,17 +183,21 @@ $("#btn-ap-back").onclick = ()=>{ sfx.click(); show("#v-title"); };
 $("#btn-ap-projet").onclick = ()=>{ sfx.click(); show("#v-projet"); };
 $("#btn-ap-donnees").onclick = ()=>{ sfx.click(); $("#effacer-msg").textContent = ""; show("#v-donnees"); };
 $("#btn-ap-credits").onclick = ()=>{ sfx.click(); show("#v-credits"); };
+$("#btn-ap-commandes").onclick = ()=>{ sfx.click(); show("#v-commandes"); };
 document.querySelectorAll("[data-vers]").forEach(b => b.onclick = ()=>{ sfx.click(); show(b.dataset.vers); });
 // Effacer ses données : parties, classement, initiales ; seconde validation demandée.
 let effacerOk = 0;
 $("#btn-effacer").onclick = ()=>{
   sfx.click();
-  if(Date.now() - effacerOk > 6000){ effacerOk = Date.now(); $("#effacer-msg").textContent = "Parties, classement et initiales seront effacés. Valide encore pour confirmer."; return; }
+  if(Date.now() - effacerOk > 6000){ effacerOk = Date.now(); $("#effacer-msg").textContent = "Parties, classement et initiales de ce navigateur seront effacés. Valide encore pour confirmer."; return; }
   effacerOk = 0;
   effacerDonnees();
   $("#effacer-msg").textContent = "Tes données sont effacées.";
 };
-$("#btn-classement").onclick = ()=>{ sfx.click(); renderClassement(); show("#v-classement"); };
+// Classement : en ligne quand le jeu est servi par Netlify (D41), sinon celui de ce navigateur.
+$("#btn-classement").onclick = ()=>{ sfx.click(); voirEnLigne = EN_LIGNE; renderClassement(); show("#v-classement");
+  chargerClassementEnLigne().then(() => { if($("#v-classement").classList.contains("on")) renderClassement(); }); };
+$("#btn-cl-source").onclick = ()=>{ sfx.click(); voirEnLigne = !voirEnLigne; renderClassement(); };
 $("#btn-classement-back").onclick = ()=>{ sfx.click(); show("#v-title"); };
 $("#btn-nom-ok").onclick = ()=>validerNom();
 document.querySelectorAll("#v-nom .lettre").forEach(b => b.onclick = ()=>{ sfx.click(); tournerLettre(b, 1); });

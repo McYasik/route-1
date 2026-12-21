@@ -16,7 +16,9 @@ function calque(){
 function choix(){
   const c = calque();
   if(!c) return [];
-  return [...c.querySelectorAll("button, a[href], summary, textarea, input")]
+  // Hors combat et hors panneau, les pilules sous le pavé sont aussi des choix (D40).
+  const pilules = c.classList.contains("view") ? [...document.querySelectorAll("#pilules button")] : [];
+  return [...c.querySelectorAll("button, a[href], summary, textarea, input"), ...pilules]
     .filter(el => !el.disabled && el.getClientRects().length && !el.closest("[inert]"));
 }
 

@@ -67,9 +67,6 @@ img.pix{image-rendering:pixelated; image-rendering:crisp-edges;}
 canvas.sprite{image-rendering:pixelated; image-rendering:crisp-edges; display:block;}
 
 /* Pied de page sur le fond indigo : texte clair, contraste au-dessus de 7:1. */
-.pied{margin:6px 0 14px; font-size:11px; letter-spacing:1px;}
-.pied a{color:#e8e6ce; text-underline-offset:3px;}
-.pied a:focus-visible{outline:3px solid #fffbe8; outline-offset:3px;}
 
 </style>
 <style>
@@ -83,13 +80,15 @@ canvas.sprite{image-rendering:pixelated; image-rendering:crisp-edges; display:bl
 @keyframes logodrop{from{transform:translateY(-40px); opacity:0}to{transform:none; opacity:1}}
 .tagline{font-size:11px; letter-spacing:3px; color:var(--ink2); text-transform:uppercase;}
 .parade{display:flex; gap:4px; margin:2px 0; flex-wrap:nowrap; justify-content:center;}
-.title-menu{display:flex; gap:6px; justify-content:center; flex-wrap:wrap;}
-.title-menu .lcd-btn{padding:6px 8px; font-size:10.5px;}
+/* Menu du titre (D40) : une grille fixe, une ligne par mode, tous les boutons à la même taille. */
+.menu-titre{display:grid; gap:6px; width:100%; max-width:330px; margin-top:4px;}
+.ligne-mode{display:grid; grid-template-columns:64px 1fr 1fr; gap:6px; align-items:center;}
+.mode-nom{font-size:11px; font-weight:bold; letter-spacing:2px; text-transform:uppercase; text-align:left;
+  border-bottom:2px solid var(--ink); padding-bottom:2px;}
+.ligne-mode .lcd-btn{height:38px; padding:0 6px; font-size:10.5px;}
 .parade .slot{animation:bob 1.5s ease-in-out infinite alternate;}
 .parade .slot:nth-child(2n){animation-delay:.35s}
 .parade .slot:nth-child(3n){animation-delay:.7s}
-.blink{animation:blink 1.2s steps(2) infinite; font-size:10px; letter-spacing:2px; margin-top:2px; color:var(--ink);}
-@keyframes blink{50%{opacity:0}}
 
 /* ---------- UI LCD GÉNÉRIQUE ---------- */
 .lcd-btn{
@@ -204,7 +203,6 @@ canvas.sprite{image-rendering:pixelated; image-rendering:crisp-edges; display:bl
 
 /* ---------- Sauvegarde, classement, initiales (D37) ---------- */
 .title-save{font-size:9.5px; text-align:center; min-height:12px; color:var(--ink);}
-#v-title .lcd-btn[hidden]{display:none;}
 #v-load .h2-lcd, #v-classement .h2-lcd{margin-top:8px;}
 #save-export-zone[hidden], #save-none[hidden]{display:none;}
 .file-lb{display:block; margin-top:4px;}
@@ -215,9 +213,8 @@ canvas.sprite{image-rendering:pixelated; image-rendering:crisp-edges; display:bl
   background:transparent; border:3px solid var(--ink); border-radius:2px; cursor:pointer;}
 .lettre:focus-visible{background:var(--ink); color:var(--lcd); outline:3px solid var(--ink); outline-offset:2px;}
 .center{text-align:center;}
-.reprise{display:flex; flex-direction:column; align-items:center; gap:1px; padding:6px 10px;}
+.reprise{display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px;}
 .reprise small{font-size:8.5px; text-transform:none; letter-spacing:0; font-weight:normal;}
-.reprises:not(:has(.reprise:not([hidden]))){display:none;}
 .export{border-top:1px dashed var(--ink2); padding-top:4px; margin-top:4px;}
 
 /* ---------- À propos (D39) ---------- */
@@ -231,6 +228,10 @@ canvas.sprite{image-rendering:pixelated; image-rendering:crisp-edges; display:bl
 .credits{display:grid; grid-template-columns:auto 1fr; gap:3px 10px; font-size:10.5px;}
 .credits dt{font-weight:bold;}
 .credits dd{margin:0;}
+
+/* Bouton grisé (D40) : présent mais inactif, comme une entrée de menu indisponible sur console. */
+.lcd-btn:disabled{background:transparent; color:var(--ink2); border:2px dashed var(--ink2); box-shadow:none; cursor:default;}
+.lcd-btn:disabled:active{transform:none;}
 
 </style>
 <style>
@@ -358,7 +359,16 @@ canvas.sprite{image-rendering:pixelated; image-rendering:crisp-edges; display:bl
 .croix button{border-radius:4px; font-size:13px;}
 .ab{grid-column:3; display:flex; gap:16px; transform:rotate(-20deg);}
 .ab .rond{width:52px; height:52px; border-radius:50%; font-size:15px; background:#8a2a40; color:#fbe3e8; box-shadow:0 4px 0 #4a1422;}
-.pad-aide{grid-column:1 / -1; text-align:center; font-size:9px; letter-spacing:1px; color:#9aa2d4; padding:8px 0 4px;}
+/* Pilules façon Start / Select (D40) : un trait penché, le libellé dessous. Grisées en partie. */
+.pilules{display:flex; justify-content:center; gap:22px; margin-top:10px;}
+.pilules button{display:flex; flex-direction:column; align-items:center; gap:5px; background:none; border:none;
+  font-family:inherit; font-size:9px; letter-spacing:2px; text-transform:uppercase; color:#c9cde8; cursor:pointer; padding:2px;}
+.pilules button span{width:42px; height:11px; border-radius:6px; background:#5a6188; transform:rotate(-20deg);
+  box-shadow:0 2px 0 #151a30;}
+.pilules button:active span{transform:rotate(-20deg) translateY(2px); box-shadow:none;}
+.pilules button:focus-visible{outline:3px solid #fffbe8; outline-offset:2px;}
+.pilules button:disabled{color:#7880a8; cursor:default;}
+.pilules button:disabled span{background:#3a405e;}
 
 </style>
 <style>
@@ -468,25 +478,26 @@ h1.brand{margin:0; font-size:13px;}
         <img class="logo pix" src="data:image/png;base64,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" width="204" height="64" alt="">
         <div class="tagline">Attrape · Combats · Fais évoluer</div>
         <div class="parade" id="parade"></div>
-        <!-- Écran fixe (D30) : l'action principale en tête, les trois autres sur une ligne. -->
-        <div class="title-menu">
-          <button class="lcd-btn" id="btn-start">▶ Nouvelle Route</button>
-          <button class="lcd-btn" id="btn-infini">∞ Mode infini</button>
-        </div>
-        <!-- D38 : une partie par mode, chacune son « Reprendre ». -->
-        <div class="title-menu reprises">
-          <button class="lcd-btn reprise" id="btn-reprendre-route" hidden>▶ Reprendre la Route<small></small></button>
-          <button class="lcd-btn reprise" id="btn-reprendre-infini" hidden>∞ Reprendre l'infini<small></small></button>
-        </div>
-        <div class="title-menu">
-          <button class="lcd-btn alt" id="btn-load">Sauvegarde</button>
-          <button class="lcd-btn alt" id="btn-classement">Classement</button>
-          <button class="lcd-btn alt" id="btn-stats">Succès</button>
-          <button class="lcd-btn alt" id="btn-dex">Monstridex</button>
-          <button class="lcd-btn alt" id="btn-apropos">À propos</button>
+        <!-- Menu de console (D40) : tout est là d'emblée, à la même taille ; « Continuer » est
+             grisé tant que le mode n'a pas de partie. Une ligne par mode. -->
+        <div class="menu-titre">
+          <div class="ligne-mode" role="group" aria-labelledby="mode-route">
+            <span class="mode-nom" id="mode-route">Route</span>
+            <button class="lcd-btn" id="btn-start" aria-label="Nouvelle Route">Nouvelle</button>
+            <button class="lcd-btn reprise" id="btn-reprendre-route" disabled>Continuer<small>aucune partie</small></button>
+          </div>
+          <div class="ligne-mode" role="group" aria-labelledby="mode-infini">
+            <span class="mode-nom" id="mode-infini">Infini</span>
+            <button class="lcd-btn" id="btn-infini" aria-label="Nouvelle partie infinie">Nouvelle</button>
+            <button class="lcd-btn reprise" id="btn-reprendre-infini" disabled>Continuer<small>aucune partie</small></button>
+          </div>
+          <div class="ligne-mode">
+            <span class="mode-nom" aria-hidden="true"></span>
+            <button class="lcd-btn alt" id="btn-load">Sauvegarde</button>
+            <button class="lcd-btn alt" id="btn-stats">Succès</button>
+          </div>
         </div>
         <p class="title-save" id="title-save" role="status"></p>
-        <div class="blink">Une Route · un gardien ALPHA · aucun retour en arrière</div>
       </div>
 
       <!-- CHOIX DU STARTER -->
@@ -531,12 +542,13 @@ h1.brand{margin:0; font-size:13px;}
         </div>
       </div>
 
-      <!-- À PROPOS (D39) : un menu à trois entrées, chacune sa page dans l'écran. -->
+      <!-- À PROPOS (D39, D40) : un menu à quatre entrées, chacune sa page dans l'écran. -->
       <div class="view" id="v-apropos">
         <h2 class="h-lcd" tabindex="-1">À propos</h2>
         <div class="menu-gb">
           <button class="lcd-btn alt" id="btn-ap-projet">▸ Le projet</button>
           <button class="lcd-btn alt" id="btn-ap-donnees">▸ Accessibilité et données</button>
+          <button class="lcd-btn alt" id="btn-ap-commandes">▸ Commandes</button>
           <button class="lcd-btn alt" id="btn-ap-credits">▸ Crédits et contact</button>
         </div>
         <div class="center-row"><button class="lcd-btn alt" id="btn-ap-back" data-retour>Retour</button></div>
@@ -576,14 +588,33 @@ h1.brand{margin:0; font-size:13px;}
           carte ne sont pas décrits en texte. Un souci ? Écris à
           <a href="mailto:contact.route-1@mcyasik.fr">contact.route-1@mcyasik.fr</a>.</p>
         <h3 class="h2-lcd">Tes données</h3>
-        <p>Pas de cookie, pas de mesure d'audience, pas de serveur : le jeu tourne entièrement dans
-          ton navigateur. Il y garde tes parties en cours, ton classement et tes dernières
-          initiales. Rien ne quitte ton appareil, sauf si tu exportes toi-même un code.</p>
+        <p>Pas de cookie. Le jeu tourne dans ton navigateur et y garde tes parties en cours, ton
+          classement et tes dernières initiales.</p>
+        <p>En ligne seulement, il envoie une <b>mesure anonyme</b> : une visite et sa provenance
+          (directe, recherche, GitHub…), les parties lancées, et la fin de chaque Route ou série
+          (rangée atteinte, lignées de l'équipe). Ni adresse IP, ni identifiant : ces chiffres
+          servent à équilibrer le jeu et sont effacés après 25 mois.</p>
+        <p>Le <b>classement en ligne</b> est public : tes 3 initiales et ton score. Pour en retirer
+          un, écris-moi.</p>
         <div class="center-row">
           <button class="lcd-btn alt" id="btn-effacer">Effacer mes données</button>
           <button class="lcd-btn alt" data-retour data-vers="#v-apropos">Retour</button>
         </div>
         <p class="campmsg" id="effacer-msg" role="status"></p>
+      </div>
+
+      <div class="view page-gb" id="v-commandes">
+        <h2 class="h-lcd" tabindex="-1">Commandes</h2>
+        <dl class="credits">
+          <dt>Flèches</dt><dd>déplacer le curseur entre les choix</dd>
+          <dt>A</dt><dd>Entrée, Espace ou Z : valider</dd>
+          <dt>B</dt><dd>Échap, X ou Retour arrière : revenir, fermer</dd>
+          <dt>Pavé sous l'écran</dt><dd>les mêmes touches à la souris ou au doigt</dd>
+          <dt>Boutons du bas</dt><dd>Monstridex, Classement, À propos, depuis le titre</dd>
+          <dt>Menu</dt><dd>en haut de la console : retour au titre, la partie reste enregistrée</dd>
+          <dt>Initiales</dt><dd>▲ ▼ change la lettre, ◀ ▶ passe à la suivante, ou tape-la</dd>
+        </dl>
+        <div class="center-row"><button class="lcd-btn alt" data-retour data-vers="#v-apropos">Retour</button></div>
       </div>
 
       <div class="view page-gb" id="v-credits">
@@ -607,8 +638,11 @@ h1.brand{margin:0; font-size:13px;}
         <ol class="classement" id="cl-routes"></ol>
         <h3 class="h2-lcd">Mode infini</h3>
         <ol class="classement" id="cl-infini"></ol>
-        <p class="dexdesc">Classement de ce navigateur. Le classement en ligne viendra avec la mise en ligne du jeu.</p>
-        <div class="center-row"><button class="lcd-btn alt" id="btn-classement-back" data-retour>Retour</button></div>
+        <p class="dexdesc" id="cl-note" role="status">Classement de ce navigateur.</p>
+        <div class="center-row">
+          <button class="lcd-btn alt" id="btn-cl-source" hidden>Voir : ce navigateur</button>
+          <button class="lcd-btn alt" id="btn-classement-back" data-retour>Retour</button>
+        </div>
       </div>
 
       <!-- INITIALES (borne d'arcade) -->
@@ -753,9 +787,16 @@ h1.brand{margin:0; font-size:13px;}
         <button tabindex="-1" data-touche="B" class="rond">B</button>
         <button tabindex="-1" data-touche="A" class="rond">A</button>
       </div>
-      <p class="pad-aide">Flèches : choisir · A (Entrée, Z) : valider · B (Échap, X) : retour</p>
     </div>
   </div>
+
+  <!-- Boutons de menu façon Start / Select (D40) : actifs depuis le titre et ses pages, grisés
+       pendant une partie. -->
+  <nav class="pilules" id="pilules" aria-label="Menu de la console">
+    <button type="button" id="btn-dex"><span aria-hidden="true"></span>Monstridex</button>
+    <button type="button" id="btn-classement"><span aria-hidden="true"></span>Classement</button>
+    <button type="button" id="btn-apropos"><span aria-hidden="true"></span>À propos</button>
+  </nav>
 
   <div class="sr-only" id="msg-sr" aria-live="polite"></div>
 
@@ -768,8 +809,6 @@ h1.brand{margin:0; font-size:13px;}
 </div>
 
 <img class="sentier pix" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAXsAAACqCAYAAABMK+81AAATU0lEQVR4nO3de3Bc1X0H8O/vnHt3V7JkyQ9sgg1OjLEd2ZaNBcQQk4UANWCSNk09tDSlkEkYkpS0GWBgkiZCTRo66ZB0krYzTBsmkyfEzQxheIWExgbK0wLLD9kCWbbA8duSLFva1d57zq9/WCbyelfyQ5a09vcz44d07t17zt1zfnvOuefeBYiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiM5gMtoZICIiIiIiIiIiIiIiolMi4DUfIqIzHgM9ERERERERERERERERERERERER0RmDywJpTDOjnQGiEjXwBp/8f4ttT0REJep4Av3xpBMRjQoGJ6IzCBs05cuvEzoquSCiYcU5exqIgf70OtnOFTtlRDTsjncOulSM9fIcb75ONf9jtfxERHQaMOifpTiNQzQyTvez2BnEaVAM9iPndC3NYyOn41GonrDuEI0BQ92gM9RcNBsyDSQ4/aMLIhpGxRrsiTRiNvqzg+T9n+/7WYzTOKXrVAI+l1Se+QaO/BjgCcFoZ4COIjgciAc2Ts1LL7T9yR6Hzj6D1a8TxfsySgh79mNLfkMcaKjfK46/sbFRnr0G1pdTxXpEZ5yRGgYX6rnn/5z/h+hE8II+0RhxPEs0GejpZLHeEI0BfEwuEdFZjoGeiIjOGgLUG2CFBT8A6fTqr2tnRj07IwpBZ4/5869NO3EfN0DSqfv15g0vvDLaeaIz0+z5S2uNt8tF9X82bXrhndHOz6niOnsqJeLhLofifq8KI2YrAAZ7Gk7v34wmXhZ7578ikI0AtuDEljePOQz2VAreH4GKqIWHUfWAMay/NOxqatJTozj+9zBIXpCqqBzXm+n+xqzZS++Ax+2trS/tHe38nSw2FhqLJJ1O223bEFRVddo4niDORRJVlBufjSoFKjAi6lFdU5OuCIKExnFOgiChHR0H/dSpUdzY2Bj3v1bJ9sRoxAyYzq4XY56fAsgya5NhMjnO9GZ6agU6z9hgHFC/H2goyR4+5+xpLJJ5i679sjq93ZjgHDEmBCCi3nrVlPcuYQCBMVmB6YWIh6ooVAF1zulzPuq9q6Xl5R4AfrQLQ2OeAEA6XW937Xr+i0Ei+MsgLF9UUTHBlpWNN11de5HL9Wo2092k6n79Tu30B7Fy5ZF6VTJBn49LoLHJYaoAH1L153jnJqjz1d5rJbxPGAhUoFBNqke1ej/Re61W7ydA/SSv7gpvzL0LFy4cP9rFoFKyLQB0onqdb8SYwBoxNoS1oQRBaIwxC40NrlgBAKgvuY5yqQf7kjvhdHyMDc6FBGWACAAovCi8qADa/xg3VQDiRSGAQBRGFEYCay4IbOLubDzhF6NbCiolnZ3bPxwkUvckyyoTEydNN2GiQqLISap8AqonXoCKyokmVVZ56ea27oUrVjSXXOwptWAvdXU3ldek0xX4Y95L7qTT0FS8ORzWjzwZYsBoWfX9ZRGHnxznD0d7EQAGXiGqUOEFXBqaAEBd3R0BgtQUa1OBSNKKBMZ7EVV/uDJ5wMURXBxXuVgvaWnpSo12xk9UyQX7cGLlI+PD6avq6m5KDRhKMeCfaRSqqgA8VN3R76/IUQ8Hev9jQBVQFUA3wfVdG9vcLWDdoCHVSza39WF17pGJkz9gK6vOEeeBgwf3Y9/uFmQyXYiiDMrLJ0lV1TQD5/8t09e3sa6urqQ6EyUW7OthrJloLMZZGwdY0SwjMHfGYDEaPLaKwToxssFYs96IWSsiGwDToWr08NSN7BZgswjeFtHNYnUTDDYZY56eOjVY07r2pf2jkPPBnirJujQG1dXttFD3AVU/wdoQVixUPSAGEAtjINaIBEECQZAQY0xCRKZE0cRE/x22JWEMVz6VJR/7zMNi5d1Xfv/TfwagQL258qZtb3rvDrV3tF43vvt8BwBlE/yPoei96br5n2toaDih1Rd1dXeEmUynNDevjJB3ZX3u3I8v1hDfFPXf2bxh1eq8XWVh3Se/FsdRsLHpmQdOpaR0jP7AWH9MQs2CF+91zn8LCsDi/pZPp79XD6Bh4EYN7/81kkvkZF7tsk9ZG/6VWr1v/Zqn2o7Kd82KhJqOHwnsuuYNz30HXCU0JtTWXjM7m+v7eRimLjxn6oxya5JWIfBe0X1gF3p6dkt19TSkkoev9asKug/t1SiX0SjXu19FfvHOphe+MsrFOC4nNAypq6sLY5z3NTF269o3Hv8xTmtDekCMkSVGjO3vvQtWNIvNVUU2CDM2mdRc7qCUl7sAWr1YXdzeMORrHkNiv+P5oExiANcirzwSJiZYMR+RUCbm74fDkwlLrDERjv3mp1L+JiiZXXvNMqP2/DjT9uPW1ta+QtvULLzhi0Fg7brGJ3+A4S9rf5A+9h0VXJVVVRUARiFoaPAn8b6fpBW27rLomsj7vevWPLE2P2ti7TTn48vUu4KrgMQk5sG7nsGOsGDBNTPVpv46YbDqzTefenG4cn6WK/qFLVEUjVP18+M4NqrWOA8oFPAO3ufg4pxGuT4JgggiApEQIhbWBhKJTBaRefX19aah4QHtP8yYbfdHHvJj0+n0kIF/9+4wUOAOF0crUOQ7UGtqahL9r3WKo4YG7eg5dHXkM88tuXrzEx9ZumF+es+esLc3057NZLdWdSZs1bRxl4fV1S/EPvt9sXpngdgAHL5BJ6ipqUmgwLRV5PpejHO9jQV3dO++eOjAH2Zlu1ueLpCsnfu2feZAx/bbB/6ypvb6pbUXf+IHc2tvmH0ShR4LJCHJv7HGPhRF08qKbaPq/9ZF8e3F0gfUg2HOneQAVTEGsCM7gp4162CgMN+H6t0o8JV8XXs7/rtz7/7FuZ6tm/L3bW5eGXV3rF+yf++uf0DxgCDe2BkA7nWKKwocA+l0OpgxY0YKgD210pwdHvzCLRMe/vxfPPzd2z51Mf4Y7wBA5s27+iFY+9PJU2bYyZMvMAILiIGqx949byOb6YIxAXp69uv+/ds0jr2KWK2omCTVE6YhkSiHteHlj/7y969cNHfprTjlmHd6mVmzLquct3DZtn3d437Uv6itqO3bk1FfLvv3UdTzr4XSZ8+/fkGQvHDP/gNl3x6OzG1+Y2EnYAAxi2Oj0ztcRVnc14e4ry8bTqkOjJop1oYzJZHYkukK30Ph5VDSeajyy8nyOfsWLL7+srw0bV53xdeb1z9/Hwo0wObm5qi9vamrQO9WAWh7e9OB9vamAwMTrEnOFWNvtsZNPqXCn16Dzh978Y875x4CkC2yifq+zH1R3HN30QOEM9/Y11XxTJE5zROdvx7whS0WxhgVkcOrLYdf0bxNm5ZxUdT3mMbud4XSt29/Nbtjxxv7i4yGdPv27Zndu9f1YJDeX5w91OLivs/lsvGThfLW2T3uCxMmL9yxcPHyTxbLZ4kbqm6cSN2R/R29E2OXuzFSf8GKFSuO/hJ2kUUi4UVlZVVIpCr6x+OxqMbiXSyAwIiFEQMDA2uD/p2NAgbeRfBxnHLOLYLqhel0ekzP3wfWBioq68Xre8ADQ0w/rHYt6/GrYtuE2ht5X9HovbafYD4KDbMUaECu789fheidyUTqHouwL6u9XxynFUlryh7yoYvjOHMDfM8WV51I1rV51whkBryOAIBIsAfAK6roPfbQg976PFQwyU+XzKGdv4wifTIMOzuHKO+Rcz3Swz65cO7Sz4vKR1trz/0sVq50eenavPbZXwHF32cAaGl5YdWR7Qulq8u97qFd/ef3qOPXXrz8dohcq1HXl9avf2mw8wSg3lz2sU0PGGs/3Lt/322xwAhEDy+8QX7ejzrOIPk7cv7z581l3sU33SSK2xTxv2xc++wbAxNXr17tAPwTjn3fhu09bGl5eSeAlcXSvfedqm4jxHUP1zELGM7vqT2h4y6+7M8eVK/61ppffzX/+JdeeuO5XpLfd849ubbxiZ8MkT/55q2fvttas7ztYNdLm3bm7trRmV0GrPi7OXPevVVVbxlfNak2laoQYwzUC7wIOva1IZfrhfMxjMjh2zzUQ6Ho6mxHmChHReW5gAJV1echF/Wgu2sPRMwdO3bp8jlzrryrpeXFl0/rWTpJQUvLywcBLD/84zPHE9yKbrNx4wubcezcd3/FqZfCgbXeLP5I84Mi+Fic2XNDU9PqroGpb72y4L0ZM1btnnbhjO8Fganoi7Kd2hePcya6Xn28xh3a0lhVUaFWx/0qqEjMXbB0+ZL1Lz11JIAoAG1a8/jPAPxskDINF21tfb0bwGANUS646JIPpYLxjwjcoy2bVj9cIA/9q4wagBO/kDfUvgIvdU5x/ay33gpacUzAPJ4PoCHTmzc8d0fRbU242MD8iZqqcgD5wf6Pva/6etSsbA6CMJmGyIfDUAMfoTKGCgRqigb7erPo0nU/V+9yTY1P3Jr/+vMWXfdZ9fKFzMEDy7dufW33wETv3DRj7NUC+8Mi5c4/p8Naf4ZK39D07M8A/HSI7czhi9tFFysM1tmQBbXXP6Yi2Q1Nz9yG4b+QPFjexHssFUGm0I5xkEpaH37UBtGbgx2gvr7eNKxaZcQmLk8lzYLsIdOY9VgSq52UTu+RHTv8XAWWQMJQETjvVMQIBFacU/HeQyHqvKqIOBFV9V7juEfEhIFYNYFJIAyTChFvTIcHdDygleoxZtffH5lTHa4KW/B1ZtZefk65ef1+wXW/Xb/2t88cndoA0RUTITgvCApfMJ48+ZCD929CjE5JVEYZ53tj555wQGvjzJkeAC7ZoVsEEoyLywsN8cbURZPAWSuhqRSRglMc06cvSVVPfq1BseztjWt/80OcQP5nz77ygzb1yv3qrv6/zRt/X6j3o+L77vVR331b21ujUynHEIrmWeLOf+wN8MDbTVd1AE8V3GTxJX96pz699upsovOrTs8LDEwoFeNX2mzfnOigM/CqsCZX/Og6xSsKTacACCdYa85LVFfmz3tr74HeH1VX49Eo2ltgFDh4uUbIEMevNwsWvnqP6iuVG9ahHgVGL3NqrrwjsOXzD3Xv+np7e1NX/is4H1/gFMXP7cmT2sWfuA+6ZvacWSs+t7LAqPJQV/bGI//P3/mt6Xb7gs1/mJ9IVPcVSj9yjMcee+bm2d5/fuW+bReJ8Sbn/CdFTaWHrdy1O7cqDMv/I5kM5xiNgt54n0/6hBgTKACE5caanpSJy9TZXNR/7soAZOB9UiS04aGeA8YYowm1cS7I5Fwyjk2v1WTSu0Qic2hYztRpMCI3BSSjsMqmzG1Acj+AvGAPbXx95Z3pdFpWv7o6PnbvBm1sRAzcdHP/yECA+gzQ8KWBW61B/T0n2RMecW1tr7UCuAxFetHWJpMi4W0GsgqofyRvKmTQKSARM8locLNTzQD4SYHDHxl9jJqmptUHACiQv5oVwJGbYo29xBi5Mc6G93mnKtaHIvJRY4wRgVNAnbgiwbxBrdYts4VndnXj2nHfmzXr4A9aW393TEBrb1+dbW8veq2iJKiaW/pvPf5GoXSDxFUwskzLxn8bQFd+ei67Ld3aOs2h2Mhw8CnIwesn5EqI1LW1tRkUGFW2tj5bvG6uXOnWHzsSPIaqzlTFxX1RbL2qVWC6GA8RUe+xCBKXvfXW6p04UteG/gAf8x3I4zEiF3jq6urC7rhqSjlcT/40zXE48mYMdsKlwO9KlQAwc+deOaUvyPmtG17bgwFlmj59SVlFdeWjxpg1zet+8y3klXfGjHQqkeg5TzU+2Nq6tlSfvS01l9441aqUJ3Tae6jYUeUjk/DeiVMT5+JuZ3p8aIw52Ny8esz2pEaJzJxZd76I6JYta7ajwDTN9IuWnJdwWt52fmorVhfqYBUPgHPmpD+YKC//ryiOH9+8/rf/mb/dnJr0bWLwGad61zsbXzhmVdL8+R+fGkXGtrT8bhdOU8espqZmYhxXVFkrgTEIrHM2NsZbGzjnvMvlqvcM+qFS2Ghdxxg2I9Kzb2xsjAD84SR317x/B9vmTKAA3ObNL+4slOhcJAqdJ146UKBRtrevzgJoK7RvCdHmN57eNeDnfaOWk9KjbW2N7w6Wvv2dVw+3xeK1pPhqIdsX2Dh5iXq3plB6IkxNh9hLA8mNK5S+YcP/7i70++HU3NzcAaBjmF+25GPMmF4qRMfaubMxY320KJUMvoQSmLKiM8uW5mVtoen7UHeq/JsoEAATQfjdVNg3c9L4aO3I546IiIbTUNO/Z+L6fyIiIiIiIiIiopHw/3tGS/L82Tn4AAAAAElFTkSuQmCC" width="379" height="170" alt="">
-<!-- Contact du jeu, hors de la console : visible sans gêner la partie. -->
-<footer class="pied"><a href="mailto:contact.route-1@mcyasik.fr">Contact : contact.route-1@mcyasik.fr</a></footer>
 <script>
 /* =================== SPRITES (27 + capsule) =================== */
 const PAL = {
@@ -1689,6 +1728,9 @@ const buffActive = k => buffs[k] > 0 || !!(inRoute() && run.routeBuffs[k]);
 const player = () => team[active];
 
 /* =================== ÉCRANS =================== */
+// Écrans du menu de la console, hors partie (D40).
+const VUES_MENU = ["#v-title", "#v-apropos", "#v-projet", "#v-donnees", "#v-commandes", "#v-credits",
+  "#v-dex", "#v-classement", "#v-load"];
 function show(viewId){
   document.querySelectorAll(".view").forEach(v=>v.classList.remove("on"));
   $(viewId).classList.add("on");
@@ -1696,6 +1738,10 @@ function show(viewId){
   $("#combat-ui").hidden = viewId !== "#v-battle";
   $("#pad").hidden = viewId === "#v-battle";
   refreshBottom();
+  // Pilules Monstridex, Classement, À propos (D40) : actives depuis le titre et ses pages, grisées
+  // pendant une partie (y compris les Succès ouverts depuis un campement).
+  const menu = VUES_MENU.includes(viewId) || (viewId === "#v-stats" && typeof statsReturn !== "undefined" && statsReturn === "#v-title");
+  document.querySelectorAll("#pilules button").forEach(b => b.disabled = !menu);
   if(viewId === "#v-title" && typeof majTitre === "function") majTitre();
   // Changement d'écran : le focus va au titre de l'écran (WCAG 2.4.3), sauf en combat où les
   // boutons d'action le prennent dès qu'ils apparaissent.
@@ -3142,6 +3188,7 @@ function endRoute(outcome){
   run.reserve = outcome === "win" ? Math.floor((run.log.xp || 0) / 2) : 0;
   run.part = Math.max(1, Math.ceil(run.reserve / 6));
   autoSave();
+  if(outcome === "win") signalRoute("gagnee");
   // D37 : une Route franchie peut entrer au classement local (initiales), avant le bilan.
   demanderNom("routes", {routes:(run.palier || 0) + 1, temps:run.duree},
     "Route franchie en "+fmtTime(run.duree)+". Inscris tes initiales au classement.", renderEnd);
@@ -3443,7 +3490,7 @@ function ajouterScore(liste, e){
 // suivante, une lettre tapée s'écrit directement, A ou Entrée valide.
 let saisieNom = null;
 function demanderNom(liste, entree, texte, ensuite){
-  if(run && run.practice || !entreAuClassement(liste, entree)){ ensuite(); return; }
+  if(run && run.practice || !(entreAuClassement(liste, entree) || entreEnLigne(liste, entree))){ ensuite(); return; }
   saisieNom = {liste, entree, ensuite};
   const dernier = (lire(CLE_NOM) || "AAA").padEnd(3, "A").slice(0, 3);
   document.querySelectorAll("#v-nom .lettre").forEach((b, i) => majLettre(b, dernier[i]));
@@ -3464,15 +3511,24 @@ function validerNom(){
   if(!saisieNom) return;
   const nom = [...document.querySelectorAll("#v-nom .lettre")].map(b => b.textContent).join("");
   ecrire(CLE_NOM, nom);
-  ajouterScore(saisieNom.liste, Object.assign({nom, date: Date.now()}, saisieNom.entree));
+  const entree = Object.assign({nom, date: Date.now()}, saisieNom.entree);
+  ajouterScore(saisieNom.liste, entree);
+  envoyerScore(saisieNom.liste, entree);
   const suite = saisieNom.ensuite;
   saisieNom = null;
   sfx.lvl();
   suite();
 }
 
+// D41 : le classement affiché est celui en ligne si on le demande et qu'il a pu être lu.
+let voirEnLigne = false;
 function renderClassement(){
-  const s = scores();
+  const enLigne = voirEnLigne && !!classementEnLigne;
+  const s = enLigne ? classementEnLigne : voirEnLigne ? {routes:[], infini:[]} : scores();
+  $("#btn-cl-source").hidden = !EN_LIGNE;
+  $("#btn-cl-source").textContent = "Voir : " + (voirEnLigne ? "ce navigateur" : "en ligne");
+  $("#cl-note").textContent = enLigne ? "Classement en ligne, tous joueurs."
+    : voirEnLigne ? "Classement en ligne indisponible pour l'instant." : "Classement de ce navigateur.";
   const ligne = (i, nom, quoi) => "<li><span class='rg'>"+(i + 1)+".</span> <b>"+nom+"</b> <span>"+quoi+"</span></li>";
   $("#cl-routes").innerHTML = s.routes.length
     ? s.routes.map((e, i) => ligne(i, e.nom, pluriel(e.routes, "Route")+" · "+fmtTime(e.temps))).join("")
@@ -3485,11 +3541,86 @@ function renderClassement(){
 // Titre : un « Reprendre » par mode qui a une partie, avec son résumé sous le libellé.
 function majTitre(){
   for(const m of MODES){
+    // D40 : « Continuer » reste en place, grisé sans partie ; son nom porte le résumé.
     const code = lireSauvegarde(m), b = $("#btn-reprendre-"+m);
-    b.hidden = !code;
-    b.querySelector("small").textContent = code ? resumeSauvegarde(code).replace(/^(Route[^·]*|Mode infini) · /, "") : "";
+    const resume = code ? resumeSauvegarde(code).replace(/^(Route[^·]*|Mode infini) · /, "") : "";
+    b.disabled = !code;
+    b.querySelector("small").textContent = code ? resume : "aucune partie";
+    b.setAttribute("aria-label", code ? "Continuer " + (m === "route" ? "la Route" : "la partie infinie") + " : " + resume
+      : "Continuer " + (m === "route" ? "la Route" : "la partie infinie") + " : aucune partie");
   }
   $("#title-save").textContent = "";
+}
+
+</script>
+<script>
+/* =================== EN LIGNE : MESURE ANONYME ET CLASSEMENT (D41) =================== */
+// Seulement quand le jeu est servi par Netlify (https, ou `netlify dev` sur le port 8888) : ouvert
+// en fichier ou sur un serveur local, il ne contacte rien. Côté serveur : netlify/route1.mjs.
+
+const EN_LIGNE = typeof location !== "undefined" && (location.protocol === "https:" || location.port === "8888");
+
+// Signal anonyme (visite, partie, Route finie, série infinie) : des types et des nombres, jamais
+// de texte libre ni d'identifiant. sendBeacon part même si la page se ferme.
+function signal(type, data = {}){
+  if(!EN_LIGNE) return;
+  try{ navigator.sendBeacon("/api/signal", JSON.stringify(Object.assign({type}, data))); }catch{}
+}
+// D'où vient le visiteur, en une catégorie (l'adresse précise n'est pas envoyée).
+function sourceVisite(){
+  const r = document.referrer;
+  if(!r) return "direct";
+  try{
+    const h = new URL(r).hostname;
+    if(h === location.hostname) return "interne";
+    if(/(^|\.)github\.(com|io)$/.test(h)) return "github";
+    if(/google\.|bing\.|duckduckgo\.|qwant\.|ecosia\.|yahoo\./.test(h)) return "recherche";
+  }catch{}
+  return "autre";
+}
+// Lignées de l'équipe, par rang dans LINES : c'est ce que le serveur accepte.
+const equipeSignal = () => team.map(m => LINES.indexOf(m.line)).filter(i => i >= 0).slice(0, 6);
+
+function signalPartie(mode, line){ signal("partie", {mode, depart: LINES.indexOf(line)}); }
+function signalRoute(issue){
+  if(run.practice) return;
+  signal("route", {issue, rangee: issue === "gagnee" ? 10 : rowOf(run.pos), palier: run.palier || 0,
+    gardien: routeMap.guardian.line, equipe: equipeSignal()});
+}
+function signalInfini(){ signal("infini", {serie: streak, equipe: equipeSignal()}); }
+
+/* ---------- Classement en ligne ---------- */
+let classementEnLigne = null;   // dernier état connu : {routes:[], infini:[]}
+
+async function chargerClassementEnLigne(){
+  if(!EN_LIGNE) return null;
+  try{
+    const r = await fetch("/api/classement", {cache: "no-store"});
+    if(r.ok) classementEnLigne = await r.json();
+  }catch{}
+  return classementEnLigne;
+}
+// Le score entre-t-il dans les 10 premiers en ligne (d'après le dernier état connu) ?
+function entreEnLigne(liste, e){
+  const s = classementEnLigne?.[liste];
+  if(!s) return false;
+  if(s.length < 10) return true;
+  return (liste === "routes" ? triRoutes : triInfini)(e, s[s.length - 1]) < 0;
+}
+// Envoi du score : le serveur refuse ce qui n'est pas vraisemblable, sans conséquence pour la partie.
+async function envoyerScore(liste, e){
+  if(!EN_LIGNE) return;
+  const corps = liste === "routes" ? {tableau: liste, nom: e.nom, routes: e.routes, temps: Math.round(e.temps)}
+    : {tableau: liste, nom: e.nom, serie: e.serie};
+  try{
+    const r = await fetch("/api/classement", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(corps)});
+    if(r.ok) classementEnLigne = await r.json();
+  }catch{}
+}
+
+if(EN_LIGNE){
+  signal("visite", {source: sourceVisite()});
+  chargerClassementEnLigne();
 }
 
 </script>
@@ -3512,7 +3643,9 @@ function calque(){
 function choix(){
   const c = calque();
   if(!c) return [];
-  return [...c.querySelectorAll("button, a[href], summary, textarea, input")]
+  // Hors combat et hors panneau, les pilules sous le pavé sont aussi des choix (D40).
+  const pilules = c.classList.contains("view") ? [...document.querySelectorAll("#pilules button")] : [];
+  return [...c.querySelectorAll("button, a[href], summary, textarea, input"), ...pilules]
     .filter(el => !el.disabled && el.getClientRects().length && !el.closest("[inert]"));
 }
 
@@ -3692,6 +3825,7 @@ function startGame(line, routeId = "lisiere"){
   camps = 0; bossPending = false; quest = null;
   enemy = null;
   newRun(routeId, null);
+  signalPartie("route", line);
   busy = false;
   showMap();
 }
@@ -3709,6 +3843,7 @@ function startInfini(line){
   camps = 0; bossPending = false; quest = null;
   enemy = null;
   run = {mode:"infini"};
+  signalPartie("infini", line);
   busy = true;
   show("#v-battle");
   $("#capsule").style.display = "none";
@@ -3727,6 +3862,7 @@ function gameOver(){
     run.resolved = true;
     run.phase = "end";
     run.log.outcome = "defeat";
+    signalRoute("perdue");
     $("#over-title").textContent = "Fin de la Route";
     $("#over-score").textContent = rowOf(run.pos)+"/10";
     $("#over-msg").textContent = "rangée atteinte";
@@ -3747,6 +3883,7 @@ function gameOver(){
   $("#over-msg").textContent = streak<=1 ? "victoire… courage !" :
     streak<5 ? "victoires — pas mal !" :
     streak<10 ? "victoires — beau parcours !" : "victoires — légendaire !";
+  signalInfini();
   if(streak > 0) demanderNom("infini", {serie:streak}, "Série de "+pluriel(streak, "victoire")+". Inscris tes initiales au classement.", () => show("#v-over"));
   else show("#v-over");
 }
@@ -3766,7 +3903,7 @@ function nouvellePartie(mode){
   sfx.click();
   if(lireSauvegarde(mode) && Date.now() - remplacerOk > 6000){
     remplacerOk = Date.now();
-    $("#title-save").textContent = (mode === "route" ? "Une Route" : "Une partie infinie")+" est en cours : « Reprendre » la retrouve. Valide encore pour la remplacer.";
+    $("#title-save").textContent = (mode === "route" ? "Une Route" : "Une partie infinie")+" est en cours : « Continuer » la retrouve. Valide encore pour la remplacer.";
     return;
   }
   remplacerOk = 0;
@@ -3784,17 +3921,21 @@ $("#btn-ap-back").onclick = ()=>{ sfx.click(); show("#v-title"); };
 $("#btn-ap-projet").onclick = ()=>{ sfx.click(); show("#v-projet"); };
 $("#btn-ap-donnees").onclick = ()=>{ sfx.click(); $("#effacer-msg").textContent = ""; show("#v-donnees"); };
 $("#btn-ap-credits").onclick = ()=>{ sfx.click(); show("#v-credits"); };
+$("#btn-ap-commandes").onclick = ()=>{ sfx.click(); show("#v-commandes"); };
 document.querySelectorAll("[data-vers]").forEach(b => b.onclick = ()=>{ sfx.click(); show(b.dataset.vers); });
 // Effacer ses données : parties, classement, initiales ; seconde validation demandée.
 let effacerOk = 0;
 $("#btn-effacer").onclick = ()=>{
   sfx.click();
-  if(Date.now() - effacerOk > 6000){ effacerOk = Date.now(); $("#effacer-msg").textContent = "Parties, classement et initiales seront effacés. Valide encore pour confirmer."; return; }
+  if(Date.now() - effacerOk > 6000){ effacerOk = Date.now(); $("#effacer-msg").textContent = "Parties, classement et initiales de ce navigateur seront effacés. Valide encore pour confirmer."; return; }
   effacerOk = 0;
   effacerDonnees();
   $("#effacer-msg").textContent = "Tes données sont effacées.";
 };
-$("#btn-classement").onclick = ()=>{ sfx.click(); renderClassement(); show("#v-classement"); };
+// Classement : en ligne quand le jeu est servi par Netlify (D41), sinon celui de ce navigateur.
+$("#btn-classement").onclick = ()=>{ sfx.click(); voirEnLigne = EN_LIGNE; renderClassement(); show("#v-classement");
+  chargerClassementEnLigne().then(() => { if($("#v-classement").classList.contains("on")) renderClassement(); }); };
+$("#btn-cl-source").onclick = ()=>{ sfx.click(); voirEnLigne = !voirEnLigne; renderClassement(); };
 $("#btn-classement-back").onclick = ()=>{ sfx.click(); show("#v-title"); };
 $("#btn-nom-ok").onclick = ()=>validerNom();
 document.querySelectorAll("#v-nom .lettre").forEach(b => b.onclick = ()=>{ sfx.click(); tournerLettre(b, 1); });

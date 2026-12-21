@@ -378,12 +378,12 @@ try{
     await s.js(`document.querySelector("#btn-menu").click()`);
     await pause(1500);
     await attendre(s, `document.querySelectorAll("#pick-cards .card").length === 3`);
-    const titre = await s.js(`document.querySelector(".view.on").id === "v-title" && !document.querySelector("#btn-reprendre-route").hidden
+    const titre = await s.js(`document.querySelector(".view.on").id === "v-title" && !document.querySelector("#btn-reprendre-route").disabled
       && document.querySelector("#btn-reprendre-route small").textContent.includes("rangée 0/10")`);
     await s.js(`document.querySelector("#btn-reprendre-route").click()`);
     const repris = await attendre(s, `document.querySelector(".view.on").id === "v-map"`, 3000)
       && await s.js(`JSON.stringify([run.seed, run.pos, team[0].line.type, team[0].lvl])`) === avantMenu;
-    verifier(sauvee && titre && repris, "Menu en plein combat : partie enregistrée, « Reprendre » la retrouve sur la carte");
+    verifier(sauvee && titre && repris, "Menu en plein combat : partie enregistrée, « Continuer » la retrouve sur la carte");
     // Nouvelle partie alors qu'une partie existe : il faut valider deux fois.
     const confirme = await s.js(`(() => { show("#v-title"); document.querySelector("#btn-start").click();
       const avert = document.querySelector(".view.on").id === "v-title" && /remplacer/.test(document.querySelector("#title-save").textContent);
@@ -404,7 +404,7 @@ try{
     await s.js(`enterCamp()`);
     const deux = await s.js(`(() => { show("#v-title");
       return lireSauvegarde("route") === ${JSON.stringify(routeAvant)} && !!lireSauvegarde("infini")
-        && !document.querySelector("#btn-reprendre-route").hidden && !document.querySelector("#btn-reprendre-infini").hidden; })()`);
+        && !document.querySelector("#btn-reprendre-route").disabled && !document.querySelector("#btn-reprendre-infini").disabled; })()`);
     await s.js(`document.querySelector("#btn-reprendre-route").click()`);
     const deRoute = await s.js(`run.mode === "route" && document.querySelector(".view.on").id === "v-map"`);
     await s.js(`show("#v-title"); document.querySelector("#btn-reprendre-infini").click()`);
@@ -427,7 +427,7 @@ try{
     // À propos (D39) : trois entrées, B ramène au menu, l'effacement demande une seconde validation.
     const vue = `document.querySelector(".view.on").id`;
     await s.js(`show("#v-title"); document.querySelector("#btn-apropos").click()`);
-    const menuAp = await s.js(`document.querySelectorAll("#v-apropos .menu-gb button").length === 3`);
+    const menuAp = await s.js(`document.querySelectorAll("#v-apropos .menu-gb button").length === 4`);
     await s.js(`document.querySelector("#btn-ap-projet").click()`);
     const projet = await s.js(vue) === "v-projet" && await s.js(`/IA|intelligence artificielle/i.test(document.querySelector("#v-projet").textContent)`);
     await s.cdp("Input.dispatchKeyEvent", {type:"keyDown", key:"Escape", code:"Escape", windowsVirtualKeyCode:27});
@@ -439,7 +439,7 @@ try{
     await s.js(`document.querySelector("#btn-effacer").click()`);
     const efface = await s.js(`scores().infini.length === 0 && !lireSauvegarde("route") && !lireSauvegarde("infini")`);
     verifier(menuAp && projet && retourB && garde && efface,
-      "À propos : menu à trois entrées, B ramène au menu, effacement des données après seconde validation");
+      "À propos : menu à quatre entrées, B ramène au menu, effacement des données après seconde validation");
 
     // Le code v1 de référence se charge dans l'Au-delà.
     const v1 = await chargerCode(s, CODE_V1);

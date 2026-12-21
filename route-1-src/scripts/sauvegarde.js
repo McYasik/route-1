@@ -108,7 +108,7 @@ function ajouterScore(liste, e){
 // suivante, une lettre tapée s'écrit directement, A ou Entrée valide.
 let saisieNom = null;
 function demanderNom(liste, entree, texte, ensuite){
-  if(run && run.practice || !entreAuClassement(liste, entree)){ ensuite(); return; }
+  if(run && run.practice || !(entreAuClassement(liste, entree) || entreEnLigne(liste, entree))){ ensuite(); return; }
   saisieNom = {liste, entree, ensuite};
   const dernier = (lire(CLE_NOM) || "AAA").padEnd(3, "A").slice(0, 3);
   document.querySelectorAll("#v-nom .lettre").forEach((b, i) => majLettre(b, dernier[i]));
@@ -129,15 +129,24 @@ function validerNom(){
   if(!saisieNom) return;
   const nom = [...document.querySelectorAll("#v-nom .lettre")].map(b => b.textContent).join("");
   ecrire(CLE_NOM, nom);
-  ajouterScore(saisieNom.liste, Object.assign({nom, date: Date.now()}, saisieNom.entree));
+  const entree = Object.assign({nom, date: Date.now()}, saisieNom.entree);
+  ajouterScore(saisieNom.liste, entree);
+  envoyerScore(saisieNom.liste, entree);
   const suite = saisieNom.ensuite;
   saisieNom = null;
   sfx.lvl();
   suite();
 }
 
+// D41 : le classement affiché est celui en ligne si on le demande et qu'il a pu être lu.
+let voirEnLigne = false;
 function renderClassement(){
-  const s = scores();
+  const enLigne = voirEnLigne && !!classementEnLigne;
+  const s = enLigne ? classementEnLigne : voirEnLigne ? {routes:[], infini:[]} : scores();
+  $("#btn-cl-source").hidden = !EN_LIGNE;
+  $("#btn-cl-source").textContent = "Voir : " + (voirEnLigne ? "ce navigateur" : "en ligne");
+  $("#cl-note").textContent = enLigne ? "Classement en ligne, tous joueurs."
+    : voirEnLigne ? "Classement en ligne indisponible pour l'instant." : "Classement de ce navigateur.";
   const ligne = (i, nom, quoi) => "<li><span class='rg'>"+(i + 1)+".</span> <b>"+nom+"</b> <span>"+quoi+"</span></li>";
   $("#cl-routes").innerHTML = s.routes.length
     ? s.routes.map((e, i) => ligne(i, e.nom, pluriel(e.routes, "Route")+" · "+fmtTime(e.temps))).join("")
@@ -150,9 +159,13 @@ function renderClassement(){
 // Titre : un « Reprendre » par mode qui a une partie, avec son résumé sous le libellé.
 function majTitre(){
   for(const m of MODES){
+    // D40 : « Continuer » reste en place, grisé sans partie ; son nom porte le résumé.
     const code = lireSauvegarde(m), b = $("#btn-reprendre-"+m);
-    b.hidden = !code;
-    b.querySelector("small").textContent = code ? resumeSauvegarde(code).replace(/^(Route[^·]*|Mode infini) · /, "") : "";
+    const resume = code ? resumeSauvegarde(code).replace(/^(Route[^·]*|Mode infini) · /, "") : "";
+    b.disabled = !code;
+    b.querySelector("small").textContent = code ? resume : "aucune partie";
+    b.setAttribute("aria-label", code ? "Continuer " + (m === "route" ? "la Route" : "la partie infinie") + " : " + resume
+      : "Continuer " + (m === "route" ? "la Route" : "la partie infinie") + " : aucune partie");
   }
   $("#title-save").textContent = "";
 }

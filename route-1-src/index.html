@@ -28,25 +28,26 @@
         <img class="logo pix" src="images/logo-complet.png" width="204" height="64" alt="">
         <div class="tagline">Attrape · Combats · Fais évoluer</div>
         <div class="parade" id="parade"></div>
-        <!-- Écran fixe (D30) : l'action principale en tête, les trois autres sur une ligne. -->
-        <div class="title-menu">
-          <button class="lcd-btn" id="btn-start">▶ Nouvelle Route</button>
-          <button class="lcd-btn" id="btn-infini">∞ Mode infini</button>
-        </div>
-        <!-- D38 : une partie par mode, chacune son « Reprendre ». -->
-        <div class="title-menu reprises">
-          <button class="lcd-btn reprise" id="btn-reprendre-route" hidden>▶ Reprendre la Route<small></small></button>
-          <button class="lcd-btn reprise" id="btn-reprendre-infini" hidden>∞ Reprendre l'infini<small></small></button>
-        </div>
-        <div class="title-menu">
-          <button class="lcd-btn alt" id="btn-load">Sauvegarde</button>
-          <button class="lcd-btn alt" id="btn-classement">Classement</button>
-          <button class="lcd-btn alt" id="btn-stats">Succès</button>
-          <button class="lcd-btn alt" id="btn-dex">Monstridex</button>
-          <button class="lcd-btn alt" id="btn-apropos">À propos</button>
+        <!-- Menu de console (D40) : tout est là d'emblée, à la même taille ; « Continuer » est
+             grisé tant que le mode n'a pas de partie. Une ligne par mode. -->
+        <div class="menu-titre">
+          <div class="ligne-mode" role="group" aria-labelledby="mode-route">
+            <span class="mode-nom" id="mode-route">Route</span>
+            <button class="lcd-btn" id="btn-start" aria-label="Nouvelle Route">Nouvelle</button>
+            <button class="lcd-btn reprise" id="btn-reprendre-route" disabled>Continuer<small>aucune partie</small></button>
+          </div>
+          <div class="ligne-mode" role="group" aria-labelledby="mode-infini">
+            <span class="mode-nom" id="mode-infini">Infini</span>
+            <button class="lcd-btn" id="btn-infini" aria-label="Nouvelle partie infinie">Nouvelle</button>
+            <button class="lcd-btn reprise" id="btn-reprendre-infini" disabled>Continuer<small>aucune partie</small></button>
+          </div>
+          <div class="ligne-mode">
+            <span class="mode-nom" aria-hidden="true"></span>
+            <button class="lcd-btn alt" id="btn-load">Sauvegarde</button>
+            <button class="lcd-btn alt" id="btn-stats">Succès</button>
+          </div>
         </div>
         <p class="title-save" id="title-save" role="status"></p>
-        <div class="blink">Une Route · un gardien ALPHA · aucun retour en arrière</div>
       </div>
 
       <!-- CHOIX DU STARTER -->
@@ -91,12 +92,13 @@
         </div>
       </div>
 
-      <!-- À PROPOS (D39) : un menu à trois entrées, chacune sa page dans l'écran. -->
+      <!-- À PROPOS (D39, D40) : un menu à quatre entrées, chacune sa page dans l'écran. -->
       <div class="view" id="v-apropos">
         <h2 class="h-lcd" tabindex="-1">À propos</h2>
         <div class="menu-gb">
           <button class="lcd-btn alt" id="btn-ap-projet">▸ Le projet</button>
           <button class="lcd-btn alt" id="btn-ap-donnees">▸ Accessibilité et données</button>
+          <button class="lcd-btn alt" id="btn-ap-commandes">▸ Commandes</button>
           <button class="lcd-btn alt" id="btn-ap-credits">▸ Crédits et contact</button>
         </div>
         <div class="center-row"><button class="lcd-btn alt" id="btn-ap-back" data-retour>Retour</button></div>
@@ -136,14 +138,33 @@
           carte ne sont pas décrits en texte. Un souci ? Écris à
           <a href="mailto:contact.route-1@mcyasik.fr">contact.route-1@mcyasik.fr</a>.</p>
         <h3 class="h2-lcd">Tes données</h3>
-        <p>Pas de cookie, pas de mesure d'audience, pas de serveur : le jeu tourne entièrement dans
-          ton navigateur. Il y garde tes parties en cours, ton classement et tes dernières
-          initiales. Rien ne quitte ton appareil, sauf si tu exportes toi-même un code.</p>
+        <p>Pas de cookie. Le jeu tourne dans ton navigateur et y garde tes parties en cours, ton
+          classement et tes dernières initiales.</p>
+        <p>En ligne seulement, il envoie une <b>mesure anonyme</b> : une visite et sa provenance
+          (directe, recherche, GitHub…), les parties lancées, et la fin de chaque Route ou série
+          (rangée atteinte, lignées de l'équipe). Ni adresse IP, ni identifiant : ces chiffres
+          servent à équilibrer le jeu et sont effacés après 25 mois.</p>
+        <p>Le <b>classement en ligne</b> est public : tes 3 initiales et ton score. Pour en retirer
+          un, écris-moi.</p>
         <div class="center-row">
           <button class="lcd-btn alt" id="btn-effacer">Effacer mes données</button>
           <button class="lcd-btn alt" data-retour data-vers="#v-apropos">Retour</button>
         </div>
         <p class="campmsg" id="effacer-msg" role="status"></p>
+      </div>
+
+      <div class="view page-gb" id="v-commandes">
+        <h2 class="h-lcd" tabindex="-1">Commandes</h2>
+        <dl class="credits">
+          <dt>Flèches</dt><dd>déplacer le curseur entre les choix</dd>
+          <dt>A</dt><dd>Entrée, Espace ou Z : valider</dd>
+          <dt>B</dt><dd>Échap, X ou Retour arrière : revenir, fermer</dd>
+          <dt>Pavé sous l'écran</dt><dd>les mêmes touches à la souris ou au doigt</dd>
+          <dt>Boutons du bas</dt><dd>Monstridex, Classement, À propos, depuis le titre</dd>
+          <dt>Menu</dt><dd>en haut de la console : retour au titre, la partie reste enregistrée</dd>
+          <dt>Initiales</dt><dd>▲ ▼ change la lettre, ◀ ▶ passe à la suivante, ou tape-la</dd>
+        </dl>
+        <div class="center-row"><button class="lcd-btn alt" data-retour data-vers="#v-apropos">Retour</button></div>
       </div>
 
       <div class="view page-gb" id="v-credits">
@@ -167,8 +188,11 @@
         <ol class="classement" id="cl-routes"></ol>
         <h3 class="h2-lcd">Mode infini</h3>
         <ol class="classement" id="cl-infini"></ol>
-        <p class="dexdesc">Classement de ce navigateur. Le classement en ligne viendra avec la mise en ligne du jeu.</p>
-        <div class="center-row"><button class="lcd-btn alt" id="btn-classement-back" data-retour>Retour</button></div>
+        <p class="dexdesc" id="cl-note" role="status">Classement de ce navigateur.</p>
+        <div class="center-row">
+          <button class="lcd-btn alt" id="btn-cl-source" hidden>Voir : ce navigateur</button>
+          <button class="lcd-btn alt" id="btn-classement-back" data-retour>Retour</button>
+        </div>
       </div>
 
       <!-- INITIALES (borne d'arcade) -->
@@ -313,9 +337,16 @@
         <button tabindex="-1" data-touche="B" class="rond">B</button>
         <button tabindex="-1" data-touche="A" class="rond">A</button>
       </div>
-      <p class="pad-aide">Flèches : choisir · A (Entrée, Z) : valider · B (Échap, X) : retour</p>
     </div>
   </div>
+
+  <!-- Boutons de menu façon Start / Select (D40) : actifs depuis le titre et ses pages, grisés
+       pendant une partie. -->
+  <nav class="pilules" id="pilules" aria-label="Menu de la console">
+    <button type="button" id="btn-dex"><span aria-hidden="true"></span>Monstridex</button>
+    <button type="button" id="btn-classement"><span aria-hidden="true"></span>Classement</button>
+    <button type="button" id="btn-apropos"><span aria-hidden="true"></span>À propos</button>
+  </nav>
 
   <div class="sr-only" id="msg-sr" aria-live="polite"></div>
 
@@ -328,8 +359,6 @@
 </div>
 
 <img class="sentier pix" src="images/sentier-nuit.png" width="379" height="170" alt="">
-<!-- Contact du jeu, hors de la console : visible sans gêner la partie. -->
-<footer class="pied"><a href="mailto:contact.route-1@mcyasik.fr">Contact : contact.route-1@mcyasik.fr</a></footer>
 <script src="scripts/data.js"></script>
 <script src="scripts/sprites.js"></script>
 <script src="scripts/audio.js"></script>
@@ -343,6 +372,7 @@
 <script src="scripts/map.js"></script>
 <script src="scripts/stats.js"></script>
 <script src="scripts/sauvegarde.js"></script>
+<script src="scripts/en-ligne.js"></script>
 <script src="scripts/pad.js"></script>
 <script src="scripts/main.js"></script>
 </body>
