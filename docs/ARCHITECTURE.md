@@ -327,7 +327,7 @@ Veillée, dans un état stable, sans animation ni récompense en cours. Le code 
 
 ```js
 { v:1,
-  starters: { Feu:{from:null}, Eau:{from:null}, Plante:{from:null},
+  starters: { Son:{from:null}, Eau:{from:null}, Plante:{from:null},
               Poison:{from:{route:"lisiere", stage:"vasaroi"}} },  // provenance du déblocage
   routes: { lisiere: {cleared:0, guardianPick:false, clearedWith:[], lastPath:null} },
   seen: {}, caught: {}, obtained: {},   // par id de stade

@@ -165,7 +165,8 @@ function loadCode(code){
       if(s.mh) m.maxhp = s.mh;
       if(s.at) m.atk = s.at;
       if(s.a) m.alpha = true;
-      if(s.st) m.status = {k:s.st};
+      // Codes d'avant la lignée Son : la Brûlure est devenue l'état Assourdi.
+      if(s.st) m.status = {k: s.st === "burn" ? "assourdi" : s.st};
       m.hp = Math.max(0, Math.min(m.maxhp, s.hp)); m.xp = s.xp||0;
       return m;
     };
@@ -176,6 +177,8 @@ function loadCode(code){
     camps = d.camps||0; bossPending = !!d.bossPending;
     quest = d.quest ? {npcIdx:d.quest.n, type:d.quest.type, t:d.quest.t, need:d.quest.need, got:d.quest.got, done:d.quest.done, text:d.quest.text, rewardObj:d.quest.rw} : null;
     if(d.stats) stats = Object.assign(freshStats(), d.stats);
+    // Codes d'avant la lignée Son : sa capture était comptée sous le type Feu.
+    if(stats.caughtLines.Feu){ delete stats.caughtLines.Feu; stats.caughtLines.Son = 1; }
     if(d.ach) unlocked = d.ach;
     // Un code v1, ou pris dans l'Au-delà, reprend dans l'Au-delà.
     run = carte ? d.run : {mode:"infini"};

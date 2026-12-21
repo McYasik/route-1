@@ -10,20 +10,24 @@ const CELL_W = 160, CELL_H = 128;
 // Remplacé par build.js : dans la version tout-en-un, les PNG sont embarqués en base64.
 const SHEET_INLINE = null;
 
-// Position des poses dans la bande. L'ordre de la planche K.O. dépend de la lignée :
-// la lignée Feu a été dessinée K.O. d'abord, les autres effet d'abord.
+// Position des poses dans la bande. Une lignée dont la planche K.O. serait dessinée dans un autre
+// ordre aurait ici sa propre entrée ; la série rétro les dessine toutes effet d'abord.
 const POSE_FIXE = {face:0, attaque:1, dos:2};
-const POSE_KO = {Feu:{ko:3, effet:4}, autre:{effet:3, ko:4}};
+const POSE_KO = {autre:{effet:3, ko:4}};
 
 const SHEETS = {};
 
 const UNIQUES = ["npc_hiker", "npc_mamie", "npc_kid", "capsule"];
+// Bandes de dos facultatives réellement fournies. Les déclarer évite de chercher des fichiers
+// absents, ce qui remplit la console d'erreurs en file://. Une créature absente de la liste
+// garde sa pose de dos fixe en attaque et sous effet. La série rétro les a toutes.
+const BANDES_DOS = LINES.flatMap(l => l.stages.map(st => st.id));
 
 // Charge toutes les bandes avant de construire les écrans. Une bande absente ou en échec
 // n'empêche pas le jeu de démarrer : son sujet garde son rendu de secours.
 function loadSheets(){
   const creatures = LINES.flatMap(l => l.stages.map(st => st.id));
-  const ids = [...creatures, ...creatures.map(id => id + "-dos"), ...UNIQUES];
+  const ids = [...creatures, ...BANDES_DOS.map(id => id + "-dos"), ...UNIQUES];
   return Promise.all(ids.map(id => new Promise(res => {
     // Version tout-en-un : seules les bandes embarquées existent, inutile de chercher les autres.
     if(SHEET_INLINE && !SHEET_INLINE[id]) return res();

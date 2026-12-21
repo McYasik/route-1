@@ -62,7 +62,7 @@ async function jouer(b){
   }
 
   // États : déclenchement par type d'attaque, cible déjà atteinte ou K.O.
-  for(const t of ["Feu","Poison","Glace","Électrik","Eau","Normal"]) for(let s = 0; s < 40; s++){
+  for(const t of ["Son","Poison","Glace","Électrik","Eau","Normal"]) for(let s = 0; s < 40; s++){
     remise(b, {team: [[0,0,5,null]], enemy: [1,0,5,s % 10 === 9 ? 0 : null,0]});
     b.tirage(3000 + s);
     await b.js(`maybeStatus(enemy, ${JSON.stringify(t)}, "#f-enemy", true)`);

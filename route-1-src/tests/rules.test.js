@@ -53,18 +53,18 @@ test("applyXp : niveaux, évolution au niveau 9 puis 15, attaques apprises", () 
 });
 
 test("dégâts : jamais sous 1, et l'efficacité vient de la table EFF", () => {
-  js(`globalThis.__f = makeMon(LINES.find(l => l.type === "Feu"), 0, 1);
+  js(`globalThis.__f = makeMon(LINES.find(l => l.type === "Son"), 0, 1);
       globalThis.__p = makeMon(LINES.find(l => l.type === "Plante"), 0, 5);`);
-  assert.equal(js(`damage(__f, {n:"x", t:"Feu", p:0}, __p, () => 0).dmg`), 1);
-  assert.equal(js(`damage(__f, {n:"x", t:"Feu", p:40}, __p, () => 0.5).eff`), js(`EFF.Feu.Plante`));
+  assert.equal(js(`damage(__f, {n:"x", t:"Son", p:0}, __p, () => 0).dmg`), 1);
+  assert.equal(js(`damage(__f, {n:"x", t:"Son", p:40}, __p, () => 0.5).eff`), js(`EFF.Son.Plante`));
 });
 
 test("rollStatus : rien sur une cible K.O. ou déjà atteinte, ni sans tirage pour un type neutre", () => {
   let tirages = 0;
   b.ctx.__compte = () => { tirages++; return 0; };
-  assert.equal(js(`rollStatus({hp:0, status:null}, "Feu", __compte)`), null);
-  assert.equal(js(`rollStatus({hp:5, status:{k:"burn"}}, "Feu", __compte)`), null);
+  assert.equal(js(`rollStatus({hp:0, status:null}, "Son", __compte)`), null);
+  assert.equal(js(`rollStatus({hp:5, status:{k:"assourdi"}}, "Son", __compte)`), null);
   assert.equal(js(`rollStatus({hp:5, status:null}, "Eau", __compte)`), null);
   assert.equal(tirages, 0);
-  assert.equal(js(`rollStatus({hp:5, status:null}, "Feu", __compte)`), "burn");
+  assert.equal(js(`rollStatus({hp:5, status:null}, "Son", __compte)`), "assourdi");
 });

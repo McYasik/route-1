@@ -189,9 +189,9 @@ n'offre pas :
 | Route | Lignées favorisées |
 |---|---|
 | Marais | Poison, Eau, Spectre |
-| Carrière | Roche, Électrik, Feu |
+| Carrière | Roche, Électrik, Son |
 | Col gelé | Glace, Eau, Dragon |
-| Volcan | Feu, Roche, Dragon |
+| Volcan | Son, Roche, Dragon |
 
 ### 5.4 La Veillée et le gardien
 
@@ -311,7 +311,7 @@ puissance**.
 
 | Débloqué | Condition exacte | Effet |
 |---|---|---|
-| **Départs** | Capture **officielle** d'un Alpha de la lignée, sur une Route ou dans l'Au-delà | La lignée devient un départ. On part de 3 (Feu, Eau, Plante) et on monte jusqu'à 9. Le départ garde sa **provenance** (« Débloqué après ta rencontre avec le Vasaroi Alpha de la Lisière. Il paraît qu'il te reconnaît. »). |
+| **Départs** | Capture **officielle** d'un Alpha de la lignée, sur une Route ou dans l'Au-delà | La lignée devient un départ. On part de 3 (Son, Eau, Plante) et on monte jusqu'à 9. Le départ garde sa **provenance** (« Débloqué après ta rencontre avec le Vasaroi Alpha de la Lisière. Il paraît qu'il te reconnaît. »). |
 | **Routes** | Première victoire officielle sur le gardien, par K.O. ou par capture | La Route suivante s'ouvre. |
 | **Choix du gardien** (D19) | Route franchie une fois | Au départ de cette Route : « Gardien : au hasard », ou un gardien choisi dans sa liste. On peut viser une lignée sans attendre le bon tirage ; la capture reste difficile. |
 | **Carnet** | Jouer | Créatures vues (apparues à l'écran) et capturées (avec une capsule ; une créature reçue par événement compte comme vue et obtenue, pas capturée) ; événements découverts ; gardiens vaincus et capturés ; départs avec lesquels chaque Route a été franchie ; dernier trajet réussi. **Pas de record de temps**, qui pousserait à sauter le contenu. |
@@ -370,7 +370,7 @@ Références : `data.js`, `rules.js` (règles pures, depuis le lot 0) et `battle
 | **Potion** | +60 % des PV max à la créature active. Prend le tour. |
 | **Rappel** | Réanime à 50 % des PV max. Prend le tour. |
 | **Changement de créature** | Volontaire : prend le tour. Après un K.O. : gratuit. |
-| **États** | 7 % de chance par attaque Feu, Poison, Glace ou Électrik, si la cible n'a pas déjà un état (pas de cumul). Brûlure : −6 % des PV max par tour. Poison : −8 % (arrondi au supérieur, au moins 1). Gel : ne peut pas agir, 40 % de chance de dégeler à chaque tour. Paralysie : 25 % de chance de ne pas agir. Les états persistent après le combat jusqu'au campement ; un K.O. les efface. |
+| **États** | 7 % de chance par attaque Son, Poison, Glace ou Électrik, si la cible n'a pas déjà un état (pas de cumul). Assourdi : −6 % des PV max par tour. Poison : −8 % (arrondi au supérieur, au moins 1). Gel : ne peut pas agir, 40 % de chance de dégeler à chaque tour. Paralysie : 25 % de chance de ne pas agir. Les états persistent après le combat jusqu'au campement ; un K.O. les efface. |
 | **Bonus temporaires** | +3 combats par objet, cumul plafonné à 6, décompte à chaque victoire. |
 | **Butin** | 60 % de chance après un K.O. : Potion 32 %, Rappel 15 %, Force 14 %, Garde 13 %, Charme 13 %, Encens 13 %. |
 | **Gains de victoire** | +1 capsule par K.O. ; +1 Potion après un K.O. qui rend la série paire. Une capture fait avancer la série mais ne donne jamais la Potion elle-même. |
