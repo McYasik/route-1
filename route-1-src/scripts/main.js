@@ -131,8 +131,8 @@ $("#btn-lastcamp").onclick = ()=>{
     sfx.heal(); resumeFromCode();
   }
 };
-$("#btn-beyond").onclick = ()=>{ sfx.click(); toBeyond(); };
-$("#btn-end-title").onclick = ()=>{ sfx.click(); show("#v-title"); };
+$("#btn-beyond").onclick = ()=>{ sfx.click(); spendReserve(); toBeyond(); };
+$("#btn-end-title").onclick = ()=>{ sfx.click(); spendReserve(); show("#v-title"); };
 // Un clic sur le message ou l'arène passe le texte en cours.
 $("#msg").onclick = $("#arena").onclick = ()=>{ skipText = true; };
 document.addEventListener("keydown", e=>{

@@ -129,13 +129,19 @@ async function route(s){
   // pas l'équilibrage, qui relève de la simulation (lot 3).
   await s.js(`team[0] = makeMon(team[0].line, 2, 30)`);
   const natures = [];
-  let codeCamp = null, posCamp = null;
+  let codeCamp = null, posCamp = null, entrainement = null;
   for(let i = 0; i < 6000; i++){
     const v = await vue();
     if(v === "v-over" || v === "v-route-end") break;
     if(v === "v-map"){ if(!(await s.js("busy"))) natures.push(await s.js(CHOIX_CARTE)); await pause(30); continue; }
     if(v === "v-event"){ await s.js(`document.querySelector("#event-box button").click()`); await pause(30); continue; }
     if(v === "v-camp"){
+      // D26 : entraînement au premier campement (pas à la Veillée) qui en propose un.
+      if(!entrainement && await s.js(`peutEntrainer() && potions > 0`)){
+        entrainement = await s.js(`(() => { const m = team[0], p = potions, a = [m.lvl, m.xp, m.si];
+          [...document.querySelectorAll("#camp-team button")].find(b => b.textContent.includes("Entraîner")).click();
+          return potions === p - 1 && (m.lvl > a[0] || m.xp > a[1] || m.si > a[2]) && document.querySelector("#camp-msg").textContent.includes("XP"); })()`);
+      }
       if(!codeCamp){
         await s.js(`document.querySelector("#btn-save").click()`);
         codeCamp = await s.js(`document.querySelector("#save-output").value`);
@@ -147,7 +153,7 @@ async function route(s){
     }
     if(!(await tourDeCombat(s))) await pause(30); else await pause(20);
   }
-  return {vue: await vue(), natures, codeCamp, posCamp, chemin: await s.js("run.path.length"), sortie: await s.js("run.log.outcome")};
+  return {vue: await vue(), natures, codeCamp, posCamp, entrainement, chemin: await s.js("run.path.length"), sortie: await s.js("run.log.outcome")};
 }
 
 async function chargerCode(s, code){
@@ -170,7 +176,14 @@ try{
       `Route menée à son terme : ${r.sortie === "defeat" ? "défaite" : "victoire"}, ${r.chemin - 1} étapes (${r.natures.join(", ")})`);
     verifier(r.sortie !== "defeat" || r.chemin >= 2, "la défaite arrive en chemin, pas au départ");
 
+    if(r.entrainement !== null) verifier(r.entrainement, "campement : 1 Potion entraîne une créature (XP, message)");
     if(r.vue === "v-route-end"){
+      // D26 : réserve d'XP, donnée par parts, le reste partagé en partant.
+      const res = await s.js(`(() => { const r0 = run.reserve, part = run.part, m = team[0], x = [m.lvl, m.xp];
+        document.querySelector("#end-team button").click();
+        return r0 > 0 && run.reserve === r0 - Math.min(part, r0) && (m.lvl > x[0] || m.xp > x[1])
+          && document.querySelector("#end-msg").textContent.includes("XP"); })()`);
+      verifier(res, "fin de Route : la réserve d'XP se donne par parts à une créature");
       // L'Au-delà : 3 combats avec l'équipe, sans les bonus durables.
       await s.js(`run.routeBuffs.force = true; document.querySelector("#btn-beyond").click()`);
       let tours = 0;
@@ -178,6 +191,7 @@ try{
         if(!(await tourDeCombat(s))) await pause(30); else await pause(20);
       }
       // Un bonus temporaire de Force (butin) peut rester actif : seul le durable doit s'éteindre.
+      verifier(await s.js("run.reserve") === 0, "en partant, le reste de la réserve est partagé");
       verifier(await s.js(`run.mode === "infini" && !run.routeBuffs.force && buffActive("force") === (buffs.force > 0)`), "Au-delà : mode infini, bonus durables éteints");
       verifier(await s.js("streak") >= 3 || await s.js(`document.querySelector(".view.on").id`) === "v-over", "Au-delà : 3 combats joués");
     }
@@ -250,6 +264,19 @@ try{
       document.querySelector("#map-over").dispatchEvent(new KeyboardEvent("keydown", {key:"Escape", bubbles:true}));
       return ouvert && document.querySelector("#map-over").hidden && document.activeElement === b; })()`);
     verifier(panneau, "panneau Équipe : s'ouvre au focus, Échap le ferme et rend le focus au bouton");
+
+    // D26 : entraînement au campement de la rangée 5 (la carte en a toujours un), pas à la Veillée.
+    const camp = await s.js(`(() => {
+      const c = routeMap.rows[5].find(n => n.kind === "camp");
+      run.pos = c.id; run.path.push(c.id); run.phase = "node"; potions = 2;
+      enterCamp("camp");
+      const m = team[0], a = [m.lvl, m.xp, m.si];
+      const b = [...document.querySelectorAll("#camp-team button")].find(x => x.textContent.includes("Entraîner"));
+      b.click();
+      const ok = potions === 1 && (m.lvl > a[0] || m.xp > a[1] || m.si > a[2]) && document.querySelector("#camp-msg").textContent.includes("+300 XP");
+      run.pos = "r9c0"; enterCamp("vigil");
+      return ok && ![...document.querySelectorAll("#camp-team button")].some(x => x.textContent.includes("Entraîner")); })()`);
+    verifier(camp, "campement : 1 Potion = +300 XP en rangée 5 ; aucun entraînement à la Veillée");
 
     // Le code v1 de référence se charge dans l'Au-delà.
     const v1 = await chargerCode(s, CODE_V1);

@@ -185,6 +185,8 @@ async function enemyFaints(){
   if(wasBoss) stats.alphaWins++;
   if(p.hp / p.maxhp <= 0.10) stats.survivor = 1;
   const gain = xpGain(enemy, buffActive("encens"));
+  // D26 : la moitié de l'XP gagnée sur la Route revient en réserve à la fin, pour toute l'équipe.
+  if(inRoute()) run.log.xp = (run.log.xp || 0) + gain;
   if(wasBoss){
     capsules = Math.min(6, capsules + 2);
     await say("INCROYABLE ! Le "+stage(enemy).name+" ALPHA est vaincu ! +"+gain+" XP · +3 capsules !", 1100);
@@ -410,7 +412,10 @@ async function nextEnemy(spec){
       refreshBars();
       await say("La forêt se tait. Le "+stage(enemy).name+" ALPHA t'a vu·e arriver depuis longtemps.", 1100);
     }else{
+      const moi = enemy;
       await anim("#f-enemy","appear",500);
+      // La partie a pu changer pendant l'apparition (défaite forcée, nouvelle Route) : on s'arrête.
+      if(enemy !== moi) return;
       refreshBars();
       await say(spec.ctx === "fierce"
         ? "Un "+stage(enemy).name+" féroce te barre la route ! (N."+enemy.lvl+")"

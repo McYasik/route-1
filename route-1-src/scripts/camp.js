@@ -190,6 +190,23 @@ function loadCode(code){
 
 /* =================== CAMPEMENT =================== */
 function campMsg(t){ $("#camp-msg").textContent = t; }
+
+// D26 : XP donnée hors combat (entraînement au campement, réserve de fin de Route). Les règles
+// passent par applyXp ; renvoie la phrase qui raconte ce qui s'est passé.
+function giveXp(m, gain){
+  const avant = stage(m).name;
+  const r = applyXp(m, gain);
+  for(const ev of r.evolved){ stats.evolutions++; if(ev.si === 2) stats.stage3 = 1; }
+  if(r.evolved.length) checkAch();
+  let t = avant+" : +"+gain+" XP";
+  if(r.levels) t += ", niveau "+m.lvl;
+  for(const ev of r.evolved) t += ", évolue en "+ev.to;
+  if(r.learned.length) t += ", apprend "+r.learned.join(" et ");
+  return t+".";
+}
+// Entraînement : au campement d'une Route seulement, pas à la Veillée ; 1 Potion = 60 XP × rangée.
+const peutEntrainer = () => inRoute() && nodeById(routeMap, run.pos)?.kind === "camp";
+const xpEntrainement = () => 60 * rowOf(run.pos);
 // kind : "camp" ou "vigil" sur une Route, absent dans l'Au-delà.
 function enterCamp(kind){
   busy = true;
@@ -208,7 +225,7 @@ function enterCamp(kind){
   if(kind){
     run.lastCamp = run.pos;
     if(kind === "camp") $("#camp-note").innerHTML = "Toute l'équipe est <b>soignée et réanimée</b> ! Tu reçois <b>+1 Rappel</b>." +
-      (rowOf(run.pos) === 5 ? "<br>Repose ton équipe, ou poursuis pour gagner de l'expérience." : "");
+      "<br>Entraînement : <b>1 Potion = +"+xpEntrainement()+" XP</b> pour la créature de ton choix.";
   }else{
     camps++;
     if(camps % 3 === 0) bossPending = true;
@@ -290,6 +307,18 @@ function campRow(m, where, idx){
       campMsg(stage(mv).name+" repart dans les Hautes Herbes… +1 capsule.");
       renderCamp(); };
     btns.appendChild(b2);
+  }
+  // D26 : entraînement, pour l'équipe comme pour la Boîte.
+  if(peutEntrainer()){
+    const bt = document.createElement("button");
+    bt.className = "mini-btn"; bt.textContent = "✚ Entraîner";
+    bt.setAttribute("aria-label", "Entraîner "+stage(m).name+" : 1 Potion, +"+xpEntrainement()+" XP");
+    bt.disabled = potions <= 0;
+    bt.onclick = ()=>{ sfx.lvl();
+      potions--;
+      campMsg(giveXp(m, xpEntrainement())+" Il reste "+pluriel(potions, "Potion")+".");
+      renderCamp(); refreshBottom(); };
+    btns.appendChild(bt);
   }
   row.appendChild(btns);
   return row;

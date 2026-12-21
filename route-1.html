@@ -387,6 +387,7 @@ h1.brand{margin:0; font-size:13px;}
 .map-team .minihp{grid-column:1 / -1;}
 .map-bag{list-style:none; display:flex; gap:10px; flex-wrap:wrap; margin:4px 0;}
 .map-bag li, .map-buffs{display:flex; align-items:center; gap:3px;}
+#end-team .map-team li{grid-template-columns:1fr auto auto; align-items:center;}
 
 </style>
 </head>
@@ -483,6 +484,7 @@ h1.brand{margin:0; font-size:13px;}
         <h2 class="h-lcd" id="end-title" tabindex="-1">Fin de Route</h2>
         <div class="campnote" id="end-text"></div>
         <div id="end-team"></div>
+        <p class="campmsg" id="end-msg" role="status"></p>
         <div class="center-row">
           <button class="lcd-btn" id="btn-beyond">▶ Continuer dans l'Au-delà</button>
           <button class="lcd-btn alt" id="btn-end-title">Menu titre</button>
@@ -1864,6 +1866,8 @@ async function enemyFaints(){
   if(wasBoss) stats.alphaWins++;
   if(p.hp / p.maxhp <= 0.10) stats.survivor = 1;
   const gain = xpGain(enemy, buffActive("encens"));
+  // D26 : la moitié de l'XP gagnée sur la Route revient en réserve à la fin, pour toute l'équipe.
+  if(inRoute()) run.log.xp = (run.log.xp || 0) + gain;
   if(wasBoss){
     capsules = Math.min(6, capsules + 2);
     await say("INCROYABLE ! Le "+stage(enemy).name+" ALPHA est vaincu ! +"+gain+" XP · +3 capsules !", 1100);
@@ -2089,7 +2093,10 @@ async function nextEnemy(spec){
       refreshBars();
       await say("La forêt se tait. Le "+stage(enemy).name+" ALPHA t'a vu·e arriver depuis longtemps.", 1100);
     }else{
+      const moi = enemy;
       await anim("#f-enemy","appear",500);
+      // La partie a pu changer pendant l'apparition (défaite forcée, nouvelle Route) : on s'arrête.
+      if(enemy !== moi) return;
       refreshBars();
       await say(spec.ctx === "fierce"
         ? "Un "+stage(enemy).name+" féroce te barre la route ! (N."+enemy.lvl+")"
@@ -2325,6 +2332,23 @@ function loadCode(code){
 
 /* =================== CAMPEMENT =================== */
 function campMsg(t){ $("#camp-msg").textContent = t; }
+
+// D26 : XP donnée hors combat (entraînement au campement, réserve de fin de Route). Les règles
+// passent par applyXp ; renvoie la phrase qui raconte ce qui s'est passé.
+function giveXp(m, gain){
+  const avant = stage(m).name;
+  const r = applyXp(m, gain);
+  for(const ev of r.evolved){ stats.evolutions++; if(ev.si === 2) stats.stage3 = 1; }
+  if(r.evolved.length) checkAch();
+  let t = avant+" : +"+gain+" XP";
+  if(r.levels) t += ", niveau "+m.lvl;
+  for(const ev of r.evolved) t += ", évolue en "+ev.to;
+  if(r.learned.length) t += ", apprend "+r.learned.join(" et ");
+  return t+".";
+}
+// Entraînement : au campement d'une Route seulement, pas à la Veillée ; 1 Potion = 60 XP × rangée.
+const peutEntrainer = () => inRoute() && nodeById(routeMap, run.pos)?.kind === "camp";
+const xpEntrainement = () => 60 * rowOf(run.pos);
 // kind : "camp" ou "vigil" sur une Route, absent dans l'Au-delà.
 function enterCamp(kind){
   busy = true;
@@ -2343,7 +2367,7 @@ function enterCamp(kind){
   if(kind){
     run.lastCamp = run.pos;
     if(kind === "camp") $("#camp-note").innerHTML = "Toute l'équipe est <b>soignée et réanimée</b> ! Tu reçois <b>+1 Rappel</b>." +
-      (rowOf(run.pos) === 5 ? "<br>Repose ton équipe, ou poursuis pour gagner de l'expérience." : "");
+      "<br>Entraînement : <b>1 Potion = +"+xpEntrainement()+" XP</b> pour la créature de ton choix.";
   }else{
     camps++;
     if(camps % 3 === 0) bossPending = true;
@@ -2425,6 +2449,18 @@ function campRow(m, where, idx){
       campMsg(stage(mv).name+" repart dans les Hautes Herbes… +1 capsule.");
       renderCamp(); };
     btns.appendChild(b2);
+  }
+  // D26 : entraînement, pour l'équipe comme pour la Boîte.
+  if(peutEntrainer()){
+    const bt = document.createElement("button");
+    bt.className = "mini-btn"; bt.textContent = "✚ Entraîner";
+    bt.setAttribute("aria-label", "Entraîner "+stage(m).name+" : 1 Potion, +"+xpEntrainement()+" XP");
+    bt.disabled = potions <= 0;
+    bt.onclick = ()=>{ sfx.lvl();
+      potions--;
+      campMsg(giveXp(m, xpEntrainement())+" Il reste "+pluriel(potions, "Potion")+".");
+      renderCamp(); refreshBottom(); };
+    btns.appendChild(bt);
   }
   row.appendChild(btns);
   return row;
@@ -2789,17 +2825,55 @@ function endRoute(outcome){
     "<br>"+pluriel(run.path.length - 1, "étape")+" en "+duree+" · "+pluriel(run.log.captures.length, "capture") +
     " · "+pluriel(run.log.fierce, "rencontre féroce remportée", "rencontres féroces remportées") +
     (run.practice ? "<br><b>Entraînement</b> : cette victoire ne débloque rien." : "");
+  // D26 : la réserve d'XP (moitié de l'XP gagnée sur la Route) se répartit à la main, par parts.
+  run.reserve = outcome === "win" ? Math.floor((run.log.xp || 0) / 2) : 0;
+  run.part = Math.max(1, Math.ceil(run.reserve / 6));
+  $("#end-msg").textContent = "";
+  renderReserve();
+  show("#v-route-end");
+}
+
+// Liste de l'équipe et de la Boîte, avec un bouton par créature tant qu'il reste de la réserve.
+function renderReserve(){
   const eq = $("#end-team");
   eq.innerHTML = "";
+  if(run.reserve > 0){
+    const p = document.createElement("p");
+    p.className = "map-bag";
+    p.innerHTML = "Réserve d'XP : <b>"+run.reserve+"</b>. Donne-la par parts ; le reste sera partagé à parts égales en partant.";
+    eq.appendChild(p);
+  }
   const ul = document.createElement("ul");
   ul.className = "map-team";
-  for(const m of team){
+  [...team, ...box].forEach(m => {
     const li = document.createElement("li");
-    li.innerHTML = '<span class="nm">'+stage(m).name+(m.alpha ? " α" : "")+" N."+m.lvl+'</span><span class="hp">'+m.line.type+'</span>';
+    li.innerHTML = '<span class="nm">'+stage(m).name+(m.alpha ? " α" : "")+" N."+m.lvl+'</span><span class="hp">'+m.line.type+(box.includes(m) ? " · Boîte" : "")+'</span>';
+    if(run.reserve > 0){
+      const don = Math.min(run.part, run.reserve);
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "mini-btn"; b.textContent = "+"+don+" XP";
+      b.setAttribute("aria-label", "Donner "+don+" XP à "+stage(m).name);
+      b.onclick = () => {
+        sfx.lvl();
+        run.reserve -= don;
+        $("#end-msg").textContent = giveXp(m, don);
+        renderReserve();
+        // Le bouton cliqué a disparu avec le rendu : le focus va au même rang s'il existe encore.
+        const bs = $("#end-team").querySelectorAll("button");
+        (bs[[...team, ...box].indexOf(m)] || $("#btn-beyond")).focus();
+      };
+      li.appendChild(b);
+    }
     ul.appendChild(li);
-  }
+  });
   eq.appendChild(ul);
-  show("#v-route-end");
+}
+// En quittant l'écran de fin, ce qui reste de la réserve est partagé à parts égales.
+function spendReserve(){
+  if(!run || !(run.reserve > 0)) return;
+  const tous = [...team, ...box], part = Math.floor(run.reserve / tous.length);
+  run.reserve = 0;
+  if(part > 0) for(const m of tous) giveXp(m, part);
 }
 
 // Passage à l'Au-delà (ARCHITECTURE.md 3.8) : équipe, Boîte, objets et bonus temporaires passent ;
@@ -3048,8 +3122,8 @@ $("#btn-lastcamp").onclick = ()=>{
     sfx.heal(); resumeFromCode();
   }
 };
-$("#btn-beyond").onclick = ()=>{ sfx.click(); toBeyond(); };
-$("#btn-end-title").onclick = ()=>{ sfx.click(); show("#v-title"); };
+$("#btn-beyond").onclick = ()=>{ sfx.click(); spendReserve(); toBeyond(); };
+$("#btn-end-title").onclick = ()=>{ sfx.click(); spendReserve(); show("#v-title"); };
 // Un clic sur le message ou l'arène passe le texte en cours.
 $("#msg").onclick = $("#arena").onclick = ()=>{ skipText = true; };
 document.addEventListener("keydown", e=>{

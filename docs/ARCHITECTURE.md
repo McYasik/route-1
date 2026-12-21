@@ -231,6 +231,16 @@ Les quatre tests à remplacer :
 Un bonus temporaire et un bonus durable identiques ne se cumulent pas : `buffActive` renvoie un
 booléen, il n'additionne rien.
 
+### 3.7 bis XP d'équipe (D26)
+
+- **Suivi** : chaque K.O. sur une Route ajoute son XP de base à `run.log.xp` (`battle.js`).
+- **Réserve** : à la victoire, `endRoute` pose `run.reserve` = moitié de `run.log.xp`, donnée par
+  parts (un sixième, arrondi au-dessus) depuis l'écran de fin, équipe et Boîte. En quittant
+  l'écran, `spendReserve` partage le reste à parts égales.
+- **Entraînement** : au campement d'une Route (`peutEntrainer`, jamais à la Veillée), 1 Potion
+  donne 60 × rangée XP à une créature au choix.
+- **Règles** : tout passe par `giveXp` (`camp.js`), qui appelle `applyXp` et compte les évolutions.
+
 ### 3.8 Passage à l'Au-delà
 
 La récompense du gardien est versée avant l'écran de fin. `toBeyond()` applique ensuite cette table :

@@ -81,3 +81,4 @@ h1.brand{margin:0; font-size:13px;}
 .map-team .minihp{grid-column:1 / -1;}
 .map-bag{list-style:none; display:flex; gap:10px; flex-wrap:wrap; margin:4px 0;}
 .map-bag li, .map-buffs{display:flex; align-items:center; gap:3px;}
+#end-team .map-team li{grid-template-columns:1fr auto auto; align-items:center;}

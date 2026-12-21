@@ -332,17 +332,55 @@ function endRoute(outcome){
     "<br>"+pluriel(run.path.length - 1, "étape")+" en "+duree+" · "+pluriel(run.log.captures.length, "capture") +
     " · "+pluriel(run.log.fierce, "rencontre féroce remportée", "rencontres féroces remportées") +
     (run.practice ? "<br><b>Entraînement</b> : cette victoire ne débloque rien." : "");
+  // D26 : la réserve d'XP (moitié de l'XP gagnée sur la Route) se répartit à la main, par parts.
+  run.reserve = outcome === "win" ? Math.floor((run.log.xp || 0) / 2) : 0;
+  run.part = Math.max(1, Math.ceil(run.reserve / 6));
+  $("#end-msg").textContent = "";
+  renderReserve();
+  show("#v-route-end");
+}
+
+// Liste de l'équipe et de la Boîte, avec un bouton par créature tant qu'il reste de la réserve.
+function renderReserve(){
   const eq = $("#end-team");
   eq.innerHTML = "";
+  if(run.reserve > 0){
+    const p = document.createElement("p");
+    p.className = "map-bag";
+    p.innerHTML = "Réserve d'XP : <b>"+run.reserve+"</b>. Donne-la par parts ; le reste sera partagé à parts égales en partant.";
+    eq.appendChild(p);
+  }
   const ul = document.createElement("ul");
   ul.className = "map-team";
-  for(const m of team){
+  [...team, ...box].forEach(m => {
     const li = document.createElement("li");
-    li.innerHTML = '<span class="nm">'+stage(m).name+(m.alpha ? " α" : "")+" N."+m.lvl+'</span><span class="hp">'+m.line.type+'</span>';
+    li.innerHTML = '<span class="nm">'+stage(m).name+(m.alpha ? " α" : "")+" N."+m.lvl+'</span><span class="hp">'+m.line.type+(box.includes(m) ? " · Boîte" : "")+'</span>';
+    if(run.reserve > 0){
+      const don = Math.min(run.part, run.reserve);
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "mini-btn"; b.textContent = "+"+don+" XP";
+      b.setAttribute("aria-label", "Donner "+don+" XP à "+stage(m).name);
+      b.onclick = () => {
+        sfx.lvl();
+        run.reserve -= don;
+        $("#end-msg").textContent = giveXp(m, don);
+        renderReserve();
+        // Le bouton cliqué a disparu avec le rendu : le focus va au même rang s'il existe encore.
+        const bs = $("#end-team").querySelectorAll("button");
+        (bs[[...team, ...box].indexOf(m)] || $("#btn-beyond")).focus();
+      };
+      li.appendChild(b);
+    }
     ul.appendChild(li);
-  }
+  });
   eq.appendChild(ul);
-  show("#v-route-end");
+}
+// En quittant l'écran de fin, ce qui reste de la réserve est partagé à parts égales.
+function spendReserve(){
+  if(!run || !(run.reserve > 0)) return;
+  const tous = [...team, ...box], part = Math.floor(run.reserve / tous.length);
+  run.reserve = 0;
+  if(part > 0) for(const m of tous) giveXp(m, part);
 }
 
 // Passage à l'Au-delà (ARCHITECTURE.md 3.8) : équipe, Boîte, objets et bonus temporaires passent ;
