@@ -122,7 +122,7 @@ const CHOIX_CARTE = `(() => {
 // Joue une Route complète. Note les étapes vues, produit un code au premier campement.
 async function route(s){
   const vue = () => s.js(`document.querySelector(".view.on")?.id`);
-  await s.js(`document.querySelector("#btn-start").click()`);
+  await s.js(`oublierPartie(); document.querySelector("#btn-start").click()`);
   await attendre(s, `document.querySelectorAll("#pick-cards .card").length === 3`);
   await s.js(`document.querySelectorAll("#pick-cards .card")[1].click()`);
   // Compagnon renforcé : ce test vérifie l'enchaînement jusqu'au bout (gardien, bilan, Au-delà),
@@ -133,6 +133,8 @@ async function route(s){
   for(let i = 0; i < 6000; i++){
     const v = await vue();
     if(v === "v-over" || v === "v-route-end") break;
+    // D37 : record → initiales, validées telles quelles.
+    if(v === "v-nom"){ await s.js(`document.querySelector("#btn-nom-ok").click()`); await pause(30); continue; }
     if(v === "v-map"){ if(!(await s.js("busy"))) natures.push(await s.js(CHOIX_CARTE)); await pause(30); continue; }
     if(v === "v-event"){ await s.js(`document.querySelector("#event-box button").click()`); await pause(30); continue; }
     if(v === "v-camp"){
@@ -216,7 +218,7 @@ try{
     verifier(await s.js("JSON.stringify([run.seed, run.pos, run.path, team.length])") === avant, "la Route en cours n'a pas changé");
 
     // Double clic sur une case : une seule étape jouée (sur une Route neuve).
-    await s.js(`document.querySelector("#btn-start").click(); document.querySelectorAll("#pick-cards .card")[0].click()`);
+    await s.js(`oublierPartie(); document.querySelector("#btn-start").click(); document.querySelectorAll("#pick-cards .card")[0].click()`);
     await attendre(s, `document.querySelector(".view.on").id === "v-map"`);
     const d = await s.js(`(() => { const b = document.querySelector("#map .s-atteignable"); const n = run.path.length;
       b.click(); b.click(); return run.phase === "node" && run.path.length === n; })()`);
@@ -234,14 +236,14 @@ try{
     }
 
     // Clavier seul : Entrée sur la première case atteignable ouvre l'étape.
-    await s.js(`document.querySelector("#btn-start").click(); document.querySelectorAll("#pick-cards .card")[0].click()`);
+    await s.js(`oublierPartie(); document.querySelector("#btn-start").click(); document.querySelectorAll("#pick-cards .card")[0].click()`);
     await attendre(s, `document.activeElement?.classList.contains("s-atteignable")`);
     await s.cdp("Input.dispatchKeyEvent", {type:"keyDown", key:"Enter", code:"Enter", windowsVirtualKeyCode:13, text:"\r"});
     await s.cdp("Input.dispatchKeyEvent", {type:"keyUp", key:"Enter", code:"Enter", windowsVirtualKeyCode:13});
     verifier(await attendre(s, `run.phase === "node"`, 3000), "au clavier : Entrée ouvre l'étape qui a le focus");
 
     // Carte cachée, écran fixe et panneaux (D28 à D30), sur une Route neuve.
-    await s.js(`document.querySelector("#btn-start").click(); document.querySelectorAll("#pick-cards .card")[0].click()`);
+    await s.js(`oublierPartie(); document.querySelector("#btn-start").click(); document.querySelectorAll("#pick-cards .card")[0].click()`);
     await attendre(s, `document.querySelector(".view.on").id === "v-map"`);
     const cache = await s.js(`(() => {
       const types = LINES.map(l => l.type), noms = Object.values(EVENTS).map(e => e.nom);
@@ -288,7 +290,7 @@ try{
     };
     const vueOn = () => s.js(`document.querySelector(".view.on").id`);
     const hauteur = () => s.js(`document.querySelector(".console").offsetHeight`);
-    await s.js(`show("#v-title")`);
+    await s.js(`oublierPartie(); show("#v-title")`);
     const hTitre = await hauteur();
     await appui("Enter");                       // le curseur se pose sur « Nouvelle aventure »
     await appui("z");                           // A : valider
@@ -300,6 +302,7 @@ try{
     const trioChange = await s.js(`trio.map(l => l.type).join()`) !== avantTrio;
     await appui("x");                           // B : retour au titre
     const retourTitre = await vueOn() === "v-title";
+    await s.js(`oublierPartie(); majTitre()`);
     await appui("Enter"); await appui("z");     // revient au choix
     await appui("ArrowRight"); await appui("z"); // un compagnon
     const carte = await attendre(s, `document.querySelector(".view.on").id === "v-map"`, 3000);
@@ -335,7 +338,7 @@ try{
       return ok && document.querySelector("#camp-bag").textContent.includes("Potions 4/5")
         && document.querySelector("#camp-title-btn").hidden; })()`);
     verifier(suite, "Route suivante : même équipe, niveaux +4 ; le sac (Potions) se lit au campement");
-    await s.js(`show("#v-title"); document.querySelector("#btn-infini").click(); document.querySelector("#pick-cards .card").click()`);
+    await s.js(`oublierPartie(); show("#v-title"); document.querySelector("#btn-infini").click(); document.querySelector("#pick-cards .card").click()`);
     const infini = await attendre(s, `run.mode === "infini" && enemy && !busy`, 8000);
     verifier(infini && await s.js(`document.querySelector(".view.on").id === "v-battle" && enemy.lvl >= player().lvl - 1`),
       "mode infini depuis le titre : combat direct, adversaire à la hauteur");
@@ -363,6 +366,49 @@ try{
       closeMapPanel();
       return veillee && okP && okR && okC; })()`);
     verifier(soins, "objets hors combat : Potion et Rappel à la Veillée, Potion depuis le panneau Équipe");
+
+    // D37 : sauvegarde automatique, Menu de partout, reprise, remplacement confirmé, classement.
+    await s.js(`oublierPartie(); show("#v-title"); document.querySelector("#btn-start").click(); document.querySelectorAll("#pick-cards .card")[2].click()`);
+    await attendre(s, `document.querySelector(".view.on").id === "v-map"`);
+    const avantMenu = await s.js(`JSON.stringify([run.seed, run.pos, team[0].line.type, team[0].lvl])`);
+    const sauvee = await s.js(`!!lireSauvegarde()`);
+    // Menu en plein combat : la console redémarre, la partie reprend sur la carte avant ce combat.
+    await s.js(`document.querySelector("#map .s-atteignable").click()`);
+    await pause(300);
+    await s.js(`document.querySelector("#btn-menu").click()`);
+    await pause(1500);
+    await attendre(s, `document.querySelectorAll("#pick-cards .card").length === 3`);
+    const titre = await s.js(`document.querySelector(".view.on").id === "v-title" && !document.querySelector("#btn-reprendre").hidden
+      && document.querySelector("#title-save").textContent.includes("rangée 0/10")`);
+    await s.js(`document.querySelector("#btn-reprendre").click()`);
+    const repris = await attendre(s, `document.querySelector(".view.on").id === "v-map"`, 3000)
+      && await s.js(`JSON.stringify([run.seed, run.pos, team[0].line.type, team[0].lvl])`) === avantMenu;
+    verifier(sauvee && titre && repris, "Menu en plein combat : partie enregistrée, « Reprendre » la retrouve sur la carte");
+    // Nouvelle partie alors qu'une partie existe : il faut valider deux fois.
+    const confirme = await s.js(`(() => { show("#v-title"); document.querySelector("#btn-start").click();
+      const avert = document.querySelector(".view.on").id === "v-title" && /remplacer/.test(document.querySelector("#title-save").textContent);
+      document.querySelector("#btn-start").click();
+      return avert && document.querySelector(".view.on").id === "v-pick"; })()`);
+    verifier(confirme, "nouvelle partie : la partie en cours n'est remplacée qu'à la seconde validation");
+    // Écran Sauvegarde : le code exporté est la partie en cours, et il se réimporte.
+    const exporte = await s.js(`(() => { show("#v-title"); document.querySelector("#btn-load").click();
+      const c = document.querySelector("#save-export").value;
+      return document.querySelector(".view.on").id === "v-load" && c === lireSauvegarde() && c.length > 20; })()`);
+    const code = await s.js(`document.querySelector("#save-export").value`);
+    const reimporte = await chargerCode(s, code);
+    verifier(exporte && reimporte.vue === "v-map", "Sauvegarde : le code exporté est la partie en cours et se réimporte");
+    // Classement : la Route gagnée plus haut y figure ; initiales tapées au clavier.
+    const classe = await s.js(`(() => { show("#v-title"); document.querySelector("#btn-classement").click();
+      return scores().routes.length > 0 && document.querySelectorAll("#cl-routes li b").length === scores().routes.length; })()`);
+    await s.js(`demanderNom("infini", {serie:99}, "test", () => show("#v-over"))`);
+    for(const k of ["y", "a", "s"]){
+      await s.cdp("Input.dispatchKeyEvent", {type:"keyDown", key:k, code:"Key" + k.toUpperCase(), windowsVirtualKeyCode:k.toUpperCase().charCodeAt(0), text:k});
+      await s.cdp("Input.dispatchKeyEvent", {type:"keyUp", key:k, code:"Key" + k.toUpperCase(), windowsVirtualKeyCode:k.toUpperCase().charCodeAt(0)});
+      await pause(60);
+    }
+    await s.js(`document.querySelector("#btn-nom-ok").click()`);
+    verifier(classe && await s.js(`scores().infini[0].nom === "YAS" && scores().infini[0].serie === 99`),
+      "classement : la Route gagnée y figure ; initiales tapées au clavier (YAS)");
 
     // Le code v1 de référence se charge dans l'Au-delà.
     const v1 = await chargerCode(s, CODE_V1);

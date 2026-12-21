@@ -295,3 +295,18 @@ XP ni capsule, la Boîte ne s'échange qu'au campement, et le code de sauvegarde
   max) sur une créature debout et blessée, Rappel (50 % des PV) sur une créature K.O.
 - Mêmes effets qu'en combat, sans tour adverse. La Veillée reste un soin partiel : c'est le sac
   qui fait la différence avant le gardien.
+
+## D37. Sauvegarde automatique, Menu partout, écran Sauvegarde, classement local (2026-12-21, Yasik)
+
+- **Sauvegarde automatique** (`scripts/sauvegarde.js`, stockage du navigateur) à chaque point
+  stable : carte, campement et Veillée (et chaque changement qui s'y fait), fin de Route, victoire
+  dans l'infini. Une partie perdue est oubliée ; le dernier campement reste pour s'entraîner.
+- **Menu**, en haut de la console, de partout, combat compris : la partie est enregistrée au
+  dernier point stable et la console redémarre sur le titre. Un combat quitté se rejoue depuis
+  la carte.
+- **Titre** : « Reprendre » avec le résumé de la partie ; une nouvelle partie ne remplace
+  l'ancienne qu'à la seconde validation. « Continuer (code) » devient l'écran **Sauvegarde** :
+  exporter (copier, télécharger un .txt) et importer (coller, ouvrir un fichier).
+- **Classement local** : Routes franchies (nombre de Routes enchaînées, puis temps) et mode infini
+  (série), 10 places chacun, initiales de 3 lettres façon borne d'arcade. Le classement en ligne
+  viendra avec la mise en ligne (Netlify).

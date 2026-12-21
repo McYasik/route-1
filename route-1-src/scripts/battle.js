@@ -267,6 +267,7 @@ async function afterVictory(vaincu = enemy){
     backToMap();
     return;
   }
+  autoSave();
   if(streak > 0 && streak % CAMP_EVERY === 0) enterCamp();
   else nextEnemy();
 }

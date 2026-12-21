@@ -83,6 +83,15 @@ if(typeof document.addEventListener === "function"){
       if(!$("#v-battle").classList.contains("on") || !busy){ e.preventDefault(); valider(); }
       return;
     }
+    // Initiales : sur une lettre, ▲ ▼ la font tourner, une lettre tapée s'écrit et passe à la
+    // suivante, Entrée valide (Z et X sont des lettres ici, pas A et B).
+    if(e.target.classList?.contains("lettre")){
+      const b = e.target, toutes = [...document.querySelectorAll("#v-nom .lettre")];
+      if(e.key === "ArrowUp" || e.key === "ArrowDown"){ e.preventDefault(); tournerLettre(b, e.key === "ArrowUp" ? 1 : -1); return; }
+      if(/^[a-z]$/i.test(e.key)){ e.preventDefault(); majLettre(b, e.key.toUpperCase()); $("#nom-live").textContent = b.textContent;
+        (toutes[toutes.indexOf(b) + 1] || $("#btn-nom-ok")).focus(); return; }
+      if(e.key === "Enter"){ e.preventDefault(); validerNom(); return; }
+    }
     const t = TOUCHES[e.key];
     if(!t) return;
     e.preventDefault();

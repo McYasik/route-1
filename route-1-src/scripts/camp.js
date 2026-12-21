@@ -390,6 +390,8 @@ function renderCamp(){
   }else{
     box.forEach((m,i)=>bb.appendChild(campRow(m,"box",i)));
   }
+  // Chaque changement au campement (équipe, objets, entraînement) est aussitôt enregistré.
+  autoSave();
 }
 async function leaveCamp(){
   if(inRoute()){ resolveNode(run.pos); backToMap(); return; }

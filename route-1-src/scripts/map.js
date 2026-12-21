@@ -196,6 +196,7 @@ function brancherSoins(msg = ""){
     const zone = document.createElement("span");
     zone.className = "soins";
     for(const b of boutonsSoin(m, (t, objet) => {
+      autoSave();
       $("#map-over-body").innerHTML = equipeHtml();
       brancherSoins(t);
       const z = $("#map-over-body").querySelectorAll(".map-team li .soins")[i];
@@ -230,6 +231,7 @@ function showMap(){
   cadrerIci();
   $("#map-inner").classList.toggle("anim", !window.matchMedia || !window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   $("#map .map-node.s-atteignable")?.focus({preventScroll:true});
+  autoSave();
 }
 function backToMap(){
   run.phase = "map";
@@ -351,19 +353,29 @@ function endRoute(outcome){
   run.resolved = true;
   run.phase = "end";
   run.log.outcome = outcome;
+  run.duree = Date.now() - run.startedAt;
+  busy = true;
+  // D26 : la réserve d'XP (moitié de l'XP gagnée sur la Route) se répartit à la main, par parts.
+  run.reserve = outcome === "win" ? Math.floor((run.log.xp || 0) / 2) : 0;
+  run.part = Math.max(1, Math.ceil(run.reserve / 6));
+  autoSave();
+  // D37 : une Route franchie peut entrer au classement local (initiales), avant le bilan.
+  demanderNom("routes", {routes:(run.palier || 0) + 1, temps:run.duree},
+    "Route franchie en "+fmtTime(run.duree)+". Inscris tes initiales au classement.", renderEnd);
+}
+
+// Bilan de fin de Route, réaffiché aussi à la reprise d'une partie enregistrée à ce moment-là.
+function renderEnd(){
   busy = true;
   const nom = guardianName();
   const capture = run.log.captures.includes(guardianStage().id);
-  const duree = fmtTime(Date.now() - run.startedAt);
+  const duree = fmtTime(run.duree || 0);
   $("#end-title").textContent = ROUTES[run.routeId].nom.replace(/^./, c => c.toUpperCase())+" est franchie !";
   $("#end-text").innerHTML =
     (capture ? "Le "+nom+" ALPHA rejoint ton équipe !" : "Le "+nom+" ALPHA est vaincu.") +
     "<br>"+pluriel(run.path.length - 1, "étape")+" en "+duree+" · "+pluriel(run.log.captures.length, "capture") +
     " · "+pluriel(run.log.fierce, "rencontre féroce remportée", "rencontres féroces remportées") +
     (run.practice ? "<br><b>Entraînement</b> : cette victoire ne débloque rien." : "");
-  // D26 : la réserve d'XP (moitié de l'XP gagnée sur la Route) se répartit à la main, par parts.
-  run.reserve = outcome === "win" ? Math.floor((run.log.xp || 0) / 2) : 0;
-  run.part = Math.max(1, Math.ceil(run.reserve / 6));
   $("#end-msg").textContent = "";
   renderReserve();
   show("#v-route-end");
@@ -393,6 +405,7 @@ function renderReserve(){
         sfx.lvl();
         run.reserve -= don;
         $("#end-msg").textContent = giveXp(m, don);
+        autoSave();
         renderReserve();
         // Le bouton cliqué a disparu avec le rendu : le focus va au même rang s'il existe encore.
         const bs = $("#end-team").querySelectorAll("button");
@@ -410,6 +423,7 @@ function spendReserve(){
   const tous = [...team, ...box], part = Math.floor(run.reserve / tous.length);
   run.reserve = 0;
   if(part > 0) for(const m of tous) giveXp(m, part);
+  autoSave();
 }
 
 // Route suivante (D35) : la même équipe, son sac et sa Boîte repartent sur une nouvelle carte,

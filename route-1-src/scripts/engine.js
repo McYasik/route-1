@@ -49,6 +49,7 @@ function show(viewId){
   $("#combat-ui").hidden = viewId !== "#v-battle";
   $("#pad").hidden = viewId === "#v-battle";
   refreshBottom();
+  if(viewId === "#v-title" && typeof majTitre === "function") majTitre();
   // Changement d'écran : le focus va au titre de l'écran (WCAG 2.4.3), sauf en combat où les
   // boutons d'action le prennent dès qu'ils apparaissent.
   if(viewId !== "#v-battle"){

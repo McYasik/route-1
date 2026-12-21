@@ -16,7 +16,8 @@
 <div class="console">
   <div class="console-top">
     <h1 class="brand"><img class="pix" src="images/logo-compact.png" width="172" height="36" alt="Route 1"></h1>
-    <div class="power"><span class="led"></span>POWER</div>
+    <!-- Menu : enregistre la partie au dernier point stable et revient au titre, de partout. -->
+    <button type="button" class="power" id="btn-menu"><span class="led" aria-hidden="true"></span>Menu</button>
   </div>
 
   <div class="bezel">
@@ -32,11 +33,14 @@
           <button class="lcd-btn" id="btn-start">▶ Nouvelle Route</button>
           <button class="lcd-btn" id="btn-infini">∞ Mode infini</button>
         </div>
+        <button class="lcd-btn" id="btn-reprendre" hidden>▶ Reprendre</button>
         <div class="title-menu">
-          <button class="lcd-btn alt" id="btn-load">Continuer</button>
+          <button class="lcd-btn alt" id="btn-load">Sauvegarde</button>
+          <button class="lcd-btn alt" id="btn-classement">Classement</button>
           <button class="lcd-btn alt" id="btn-stats">Succès</button>
           <button class="lcd-btn alt" id="btn-dex">Monstridex</button>
         </div>
+        <p class="title-save" id="title-save" role="status"></p>
         <div class="blink">Une Route · un gardien ALPHA · aucun retour en arrière</div>
       </div>
 
@@ -63,14 +67,55 @@
 
       <!-- CHARGER UNE PARTIE -->
       <div class="view" id="v-load">
-        <div class="h-lcd">⌨ Code de sauvegarde</div>
-        <div class="dexdesc">Colle ici le code obtenu au campement pour reprendre ton aventure.</div>
+        <h2 class="h-lcd" tabindex="-1">Sauvegarde</h2>
+        <p class="dexdesc">La partie s'enregistre toute seule dans ce navigateur. Garde-la ailleurs,
+          ou reprends une partie venue d'un autre appareil.</p>
+        <h3 class="h2-lcd">Exporter la partie en cours</h3>
+        <p class="dexdesc" id="save-none">Aucune partie en cours.</p>
+        <div id="save-export-zone">
+          <p class="dexdesc" id="save-resume"></p>
+          <label class="sr-only" for="save-export">Code de la partie en cours</label>
+          <textarea class="codearea" id="save-export" readonly></textarea>
+          <div class="center-row">
+            <button class="lcd-btn alt" id="btn-copy">Copier</button>
+            <button class="lcd-btn alt" id="btn-download">Télécharger</button>
+          </div>
+          <p class="campmsg" id="save-msg" role="status"></p>
+        </div>
+        <h3 class="h2-lcd">Importer une partie</h3>
+        <label class="sr-only" for="load-input">Code de sauvegarde à charger</label>
         <textarea class="codearea" id="load-input" placeholder="Colle ton code ici…"></textarea>
-        <div class="loaderr" id="load-err"></div>
+        <label class="dexdesc file-lb">Ou ouvre un fichier : <input type="file" id="save-file" accept=".txt,text/plain"></label>
+        <div class="loaderr" id="load-err" role="status"></div>
         <div class="center-row">
           <button class="lcd-btn" id="btn-do-load">Charger</button>
           <button class="lcd-btn alt" id="btn-load-back" data-retour>Retour</button>
         </div>
+      </div>
+
+      <!-- CLASSEMENT LOCAL -->
+      <div class="view" id="v-classement">
+        <h2 class="h-lcd" tabindex="-1">Classement</h2>
+        <h3 class="h2-lcd">Routes franchies</h3>
+        <ol class="classement" id="cl-routes"></ol>
+        <h3 class="h2-lcd">Mode infini</h3>
+        <ol class="classement" id="cl-infini"></ol>
+        <p class="dexdesc">Classement de ce navigateur. Le classement en ligne viendra avec la mise en ligne du jeu.</p>
+        <div class="center-row"><button class="lcd-btn alt" id="btn-classement-back" data-retour>Retour</button></div>
+      </div>
+
+      <!-- INITIALES (borne d'arcade) -->
+      <div class="view" id="v-nom">
+        <h2 class="h-lcd" tabindex="-1">Nouveau record !</h2>
+        <p class="dexdesc" id="nom-quoi"></p>
+        <div class="lettres" role="group" aria-label="Tes initiales, 3 lettres">
+          <button class="lettre" data-i="0">A</button>
+          <button class="lettre" data-i="1">A</button>
+          <button class="lettre" data-i="2">A</button>
+        </div>
+        <p class="dexdesc center">▲ ▼ change la lettre · ◀ ▶ passe à la suivante · ou tape-la</p>
+        <p class="sr-only" id="nom-live" aria-live="polite"></p>
+        <div class="center-row"><button class="lcd-btn" id="btn-nom-ok">Valider</button></div>
       </div>
 
       <!-- DEX -->
@@ -230,6 +275,7 @@
 <script src="scripts/camp.js"></script>
 <script src="scripts/map.js"></script>
 <script src="scripts/stats.js"></script>
+<script src="scripts/sauvegarde.js"></script>
 <script src="scripts/pad.js"></script>
 <script src="scripts/main.js"></script>
 </body>

@@ -126,3 +126,17 @@
 .camp-bag{font-size:10.5px; display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin:2px 0;}
 .camp-bag span{display:flex; align-items:center; gap:3px;}
 #v-route-end .center-row{flex-wrap:wrap;}
+
+/* ---------- Sauvegarde, classement, initiales (D37) ---------- */
+.title-save{font-size:9.5px; text-align:center; min-height:12px; color:var(--ink);}
+#v-title .lcd-btn[hidden]{display:none;}
+#v-load .h2-lcd, #v-classement .h2-lcd{margin-top:8px;}
+#save-export-zone[hidden], #save-none[hidden]{display:none;}
+.file-lb{display:block; margin-top:4px;}
+.classement{font-size:10.5px; line-height:1.6; padding-left:0; list-style:none;}
+.classement .rg{display:inline-block; width:22px; color:var(--ink2);}
+.lettres{display:flex; justify-content:center; gap:10px; margin:12px 0 6px;}
+.lettre{width:48px; height:56px; font-family:inherit; font-size:26px; font-weight:bold; color:var(--ink);
+  background:transparent; border:3px solid var(--ink); border-radius:2px; cursor:pointer;}
+.lettre:focus-visible{background:var(--ink); color:var(--lcd); outline:3px solid var(--ink); outline-offset:2px;}
+.center{text-align:center;}

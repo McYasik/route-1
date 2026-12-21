@@ -1,0 +1,134 @@
+/* =================== SAUVEGARDE AUTOMATIQUE ET CLASSEMENT LOCAL (D37) =================== */
+// La partie en cours s'enregistre d'elle-même dans le navigateur à chaque point stable (carte,
+// campement, fin de Route, victoire dans l'infini). Revenir au menu ne perd donc plus rien.
+// Le classement est local en attendant la mise en ligne (pseudo de 3 lettres).
+
+const CLE_PARTIE = "route1.partie", CLE_SCORES = "route1.scores", CLE_NOM = "route1.nom";
+
+// Stockage absent (banc d'essai Node, navigation privée stricte) : le jeu tourne sans sauvegarde.
+const stock = (() => { try{ return typeof localStorage !== "undefined" ? localStorage : null; }catch{ return null; } })();
+const lire = cle => { try{ return stock ? stock.getItem(cle) : null; }catch{ return null; } };
+const ecrire = (cle, v) => { try{ if(stock) stock.setItem(cle, v); }catch{ /* quota plein : on continue */ } };
+const effacer = cle => { try{ if(stock) stock.removeItem(cle); }catch{ /* rien à faire */ } };
+
+// Une partie mérite d'être gardée tant qu'elle n'est pas perdue.
+function partieEnCours(){
+  if(!team || !team.length || !run) return false;
+  if(run.mode === "route") return run.log?.outcome !== "defeat";
+  return team.some(m => m.hp > 0);
+}
+function autoSave(){
+  if(partieEnCours()) ecrire(CLE_PARTIE, saveCode());
+}
+const lireSauvegarde = () => lire(CLE_PARTIE);
+function oublierPartie(){ effacer(CLE_PARTIE); }
+
+// Résumé lisible d'un code, pour le titre : « Route · rangée 4/10 · Échoquille N.8 ».
+function resumeSauvegarde(code){
+  try{
+    const d = JSON.parse(decodeURIComponent(escape(atob(code))));
+    const t = d.team?.[d.active || 0] || d.team?.[0];
+    const qui = t ? LINES[t.l].stages[t.si].name+" N."+t.lvl : "";
+    const ou = d.run?.mode === "route"
+      ? (d.run.phase === "end" ? "Route franchie" : "Route"+(d.run.palier ? " "+(d.run.palier + 1) : "")+" · rangée "+rowOf(d.run.pos)+"/10")
+      : "Mode infini · série "+(d.streak || 0);
+    return ou+" · "+qui;
+  }catch{ return ""; }
+}
+
+// Reprise de la partie enregistrée, là où elle s'était arrêtée.
+// Renvoie le résultat de loadCode ({ok, err}) ; une partie importée devient la partie en cours.
+function reprendre(code = lireSauvegarde()){
+  if(!code) return {ok:false, err:CODE_ILLISIBLE};
+  const r = loadCode(code);
+  if(!r.ok) return r;
+  ecrire(CLE_PARTIE, code);
+  busy = false;
+  if(run.mode === "route"){
+    if(run.phase === "end"){ renderEnd(); return r; }
+    const n = nodeById(routeMap, run.pos);
+    if(run.phase === "node" && (n.kind === "camp" || n.kind === "vigil")){ resumeFromCode(); return r; }
+    // Une étape quittée en plein combat reprend sur la carte, avant ce combat.
+    run.phase = "map";
+    showMap();
+    return r;
+  }
+  resumeFromCode();
+  return r;
+}
+
+// Bouton Menu (et touche Échap longue absente) : la partie est enregistrée au dernier point stable,
+// puis la console redémarre sur le titre. Le redémarrage coupe net un combat en cours.
+function quitterVersMenu(){
+  if(!$("#v-battle").classList.contains("on")) autoSave();
+  location.reload();
+}
+
+/* ---------- Classement local ---------- */
+const scores = () => { try{ return Object.assign({routes:[], infini:[]}, JSON.parse(lire(CLE_SCORES) || "{}")); }catch{ return {routes:[], infini:[]}; } };
+const triRoutes = (a, b) => b.routes - a.routes || a.temps - b.temps;
+const triInfini = (a, b) => b.serie - a.serie;
+// Le score entre-t-il dans les 10 premiers de sa liste ?
+function entreAuClassement(liste, e){
+  const s = scores()[liste];
+  if(s.length < 10) return true;
+  const tri = liste === "routes" ? triRoutes : triInfini;
+  return tri(e, s[s.length - 1]) < 0;
+}
+function ajouterScore(liste, e){
+  const s = scores();
+  s[liste].push(e);
+  s[liste].sort(liste === "routes" ? triRoutes : triInfini);
+  s[liste] = s[liste].slice(0, 10);
+  ecrire(CLE_SCORES, JSON.stringify(s));
+}
+
+// Saisie des initiales, façon borne d'arcade : ▲ ▼ changent la lettre, ◀ ▶ passent à la
+// suivante, une lettre tapée s'écrit directement, A ou Entrée valide.
+let saisieNom = null;
+function demanderNom(liste, entree, texte, ensuite){
+  if(run && run.practice || !entreAuClassement(liste, entree)){ ensuite(); return; }
+  saisieNom = {liste, entree, ensuite};
+  const dernier = (lire(CLE_NOM) || "AAA").padEnd(3, "A").slice(0, 3);
+  document.querySelectorAll("#v-nom .lettre").forEach((b, i) => majLettre(b, dernier[i]));
+  $("#nom-quoi").textContent = texte;
+  show("#v-nom");
+  document.querySelector("#v-nom .lettre").focus();
+}
+function majLettre(b, l){
+  b.textContent = l;
+  b.setAttribute("aria-label", "Lettre "+(Number(b.dataset.i) + 1)+" : "+l);
+}
+function tournerLettre(b, pas){
+  const c = (b.textContent.charCodeAt(0) - 65 + pas + 26) % 26;
+  majLettre(b, String.fromCharCode(65 + c));
+  $("#nom-live").textContent = b.textContent;
+}
+function validerNom(){
+  if(!saisieNom) return;
+  const nom = [...document.querySelectorAll("#v-nom .lettre")].map(b => b.textContent).join("");
+  ecrire(CLE_NOM, nom);
+  ajouterScore(saisieNom.liste, Object.assign({nom, date: Date.now()}, saisieNom.entree));
+  const suite = saisieNom.ensuite;
+  saisieNom = null;
+  sfx.lvl();
+  suite();
+}
+
+function renderClassement(){
+  const s = scores();
+  const ligne = (i, nom, quoi) => "<li><span class='rg'>"+(i + 1)+".</span> <b>"+nom+"</b> <span>"+quoi+"</span></li>";
+  $("#cl-routes").innerHTML = s.routes.length
+    ? s.routes.map((e, i) => ligne(i, e.nom, pluriel(e.routes, "Route")+" · "+fmtTime(e.temps))).join("")
+    : "<li>Aucune Route franchie pour l'instant.</li>";
+  $("#cl-infini").innerHTML = s.infini.length
+    ? s.infini.map((e, i) => ligne(i, e.nom, pluriel(e.serie, "victoire"))).join("")
+    : "<li>Aucune série pour l'instant.</li>";
+}
+
+// Titre : « Reprendre » n'apparaît que s'il y a une partie, avec son résumé.
+function majTitre(){
+  const code = lireSauvegarde();
+  $("#btn-reprendre").hidden = !code;
+  $("#title-save").textContent = code ? "Partie en cours : "+resumeSauvegarde(code) : "";
+}
