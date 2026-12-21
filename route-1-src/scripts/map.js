@@ -9,9 +9,20 @@ const ROW_H = 62;      // hauteur d'une rangée, en pixels
 const PNJ_COURTS = ["Marcel", "Hortense", "Lou"];
 const ICONES = {start:"⌂", wild:"⚔", fierce:"☠", event:"?", npc:"☺", loot:"▣", camp:"⛺", vigil:"⛺", guardian:"Ω"};
 
+// D32 : sur les premières rangées, un sauvage d'un type qui bat le compagnon de départ est remplacé
+// par la première lignée qui ne le bat pas (ni celle du gardien). Décidé à l'entrée, la carte étant
+// cachée : la carte et sa graine ne changent pas.
+function ligneSauvage(n){
+  const R = ROUTES[run.routeId], dep = LINES[run.depart ?? LINES.indexOf(team[0].line)];
+  const bat = i => effMult(LINES[i].moves[0].t, dep.type) > 1;
+  if(n.row > R.rangsProteges || !bat(n.line)) return n.line;
+  return LINES.findIndex((l, i) => i !== routeMap.guardian.line && !bat(i));
+}
+
 // Nouvelle Route : état de partie et carte (ARCHITECTURE.md 3.4).
 function newRun(routeId, guardianChoice){
   run = {mode:"route", routeId, seed:(Date.now() ^ (Math.random()*2**32)) >>> 0, gen:ROUTE_GEN,
+    depart: LINES.indexOf(team[0].line),
     guardianChoice: guardianChoice ?? null, phase:"map", pos:"r0c0", path:["r0c0"], lastCamp:null,
     routeBuffs:{force:false, garde:false, charme:false, encens:false}, pending:null, hint:null,
     practice:false, resolved:false,
@@ -20,7 +31,8 @@ function newRun(routeId, guardianChoice){
 }
 
 const typeOf = n => LINES[n.line].type;
-const guardianName = () => LINES[routeMap.guardian.line].stages[2].name;
+const guardianStage = () => LINES[routeMap.guardian.line].stages[ROUTES[run.routeId].gardienStade];
+const guardianName = () => guardianStage().name;
 
 // Carte cachée (D29) : une case ne montre que sa nature. Le contenu (type, niveau, événement,
 // PNJ) se découvre en entrant. Seul le gardien est annoncé, dès le départ (D27).
@@ -120,13 +132,10 @@ function renderMap(){
       if(etat !== "atteignable") b.disabled = true;
       else{
         b.onclick = () => { sfx.click(); enterNode(n.id); };
-        b.onmouseenter = () => highlight(n.id);
+        // Le curseur (focus) éclaire les sentiers qu'il ouvre ; la souris ne déclenche rien de plus,
+        // comme sur une console.
         b.onfocus = () => { cadrerRang(n.row); highlight(n.id); };
-        // En quittant une case, on revient à celle qui a le focus, s'il y en a une.
-        b.onmouseleave = b.onblur = () => {
-          const f = document.activeElement;
-          highlight(f && f.classList.contains("s-atteignable") && f !== b ? f.dataset.id : null);
-        };
+        b.onblur = () => highlight(null);
       }
       el.appendChild(b);
     }
@@ -215,9 +224,9 @@ function enterNode(id){
   run.pos = id;
   const n = nodeById(routeMap, id);
   switch(n.kind){
-    case "wild":     return startBattle({line:n.line, lvl:n.lvl, si:stageForLvl(n.lvl), ctx:"wild"});
+    case "wild":     return startBattle({line:ligneSauvage(n), lvl:n.lvl, si:stageForLvl(n.lvl), ctx:"wild"});
     case "fierce":   return startBattle({line:n.line, lvl:n.lvl, si:Math.min(2, stageForLvl(n.lvl) + 1), ctx:"fierce"});
-    case "guardian": return startBattle({line:n.line, lvl:n.lvl, si:2, ctx:"guardian"});
+    case "guardian": return startBattle({line:n.line, lvl:n.lvl, si:ROUTES[run.routeId].gardienStade, ctx:"guardian"});
     case "camp":     return enterCamp("camp");
     case "vigil":    return enterCamp("vigil");
     default:         return showFind(n);
@@ -324,7 +333,7 @@ function endRoute(outcome){
   run.log.outcome = outcome;
   busy = true;
   const nom = guardianName();
-  const capture = run.log.captures.includes(LINES[routeMap.guardian.line].stages[2].id);
+  const capture = run.log.captures.includes(guardianStage().id);
   const duree = fmtTime(Date.now() - run.startedAt);
   $("#end-title").textContent = ROUTES[run.routeId].nom.replace(/^./, c => c.toUpperCase())+" est franchie !";
   $("#end-text").innerHTML =

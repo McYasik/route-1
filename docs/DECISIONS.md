@@ -247,3 +247,33 @@ XP ni capsule, la Boîte ne s'échange qu'au campement, et le code de sauvegarde
 
 - Classement en ligne après les lots de gameplay : pseudo de 3 lettres façon borne d'arcade,
   contrôles de vraisemblance côté serveur. Contact public du jeu : contact.route-1@mcyasik.fr.
+
+## D32. Équilibrage v1 de la Lisière (2026-12-21, à régler en jouant)
+
+- **Constat** (simulation et parties de Yasik) : un combat contre un type qui bat sa créature est
+  presque perdu à tout niveau, un combat neutre coûte la moitié des PV, et la Route ne soigne
+  qu'au campement. Aucune Route n'était gagnable.
+- **Réglage** (`routes-data.js`) : compagnon de départ N.6 ; sauvages à 2 + rangée ÷ 2 ; XP des
+  combats de la Route ×2 ; gardien N.8 au deuxième stade de sa lignée, toujours en Alpha ; sur les
+  rangées 1 et 2, pas de sauvage d'un type qui bat le compagnon de départ (remplacé à l'entrée,
+  la carte cachée ne change pas).
+- **Mesure** : le robot prudent de `tests/simu.js` gagne environ 40 % des Routes au départ Son ou
+  Plante, 25 % au départ Eau. Il change de créature selon le type mais n'utilise ni
+  l'entraînement ni les Rappels en combat : un joueur fait mieux.
+- **Écarté pour l'instant** : un soin partiel après chaque victoire (effet faible en simulation).
+
+## D33. Tout au clavier, comme sur une console (2026-12-21, Yasik)
+
+- Flèches : le curseur va au choix le plus proche dans la direction ; A (Entrée, Espace, Z)
+  valide ; B (Échap, X, Retour arrière) revient ou ferme. `scripts/pad.js`.
+- Le choix courant s'inverse (encre sur écran) : plus de halo bleu, plus d'effet au survol de la
+  souris ; les sentiers s'éclairent au curseur seulement.
+- La console garde une taille fixe : sous l'écran, le panneau de combat ou un pavé de console
+  (croix, A, B) qui double le clavier pour la souris.
+- La créature du joueur passe à ×1,5 (pixels de 3 px nets).
+
+## D34. Trio de départ changeable (2026-12-21, Yasik)
+
+- Le trio classique (Son, Eau, Plante) s'affiche d'abord ; « Autre trio » en tire trois parmi les
+  9 lignées. Les départs ne se débloquent donc plus par l'Héritage : l'idée reste en réserve si
+  une méta-progression revient un jour.

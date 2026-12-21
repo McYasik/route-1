@@ -19,14 +19,16 @@ const reglage = `niveaux ${[1, 4, 5, 8].map(r => "R" + r + " " + G.ROUTES.lisier
 const best = (a, d) => a.moves.map((_, i) => G.moveOf(a, i)).sort((x, y) => G.effMult(y.t, d.line.type) * y.p - G.effMult(x.t, d.line.type) * x.p);
 function route(starter, seed){
   const map = G.genRoute("lisiere", seed, G.ROUTE_GEN);
-  const S = {team:[G.makeMon(G.LINES[starter], 0, 5)], caps:4, pot:3, rap:1, wins:0};
+  const S = {team:[G.makeMon(G.LINES[starter], 0, Number(process.env.DEPART || 5))], caps:4, pot:3, rap:1, wins:0};
   const alive = () => S.team.filter(m => m.hp > 0);
   const forme = () => S.team.reduce((a, m) => a + Math.max(0, m.hp), 0) / S.team.reduce((a, m) => a + m.maxhp, 0);
   function combat(e, guardian){
     for(let t = 0; t < 200; t++){
-      let p = alive()[0]; if(!p) return false;
+      // Le robot met en tête la créature qui frappe le plus fort ce type, comme un joueur attentif.
+      const score = m => G.effMult(best(m, e)[0].t, e.line.type) * best(m, e)[0].p;
+      let p = alive().sort((x, y) => score(y) - score(x))[0]; if(!p) return false;
       if(p.hp / p.maxhp < .35 && S.pot > 0){ S.pot--; p.hp = Math.min(p.maxhp, p.hp + Math.round(p.maxhp * .6)); }
-      else if(!guardian && S.team.length < 3 && S.caps > 0 && e.hp / e.maxhp < .5 && e.lvl >= S.team[0].lvl - 1){
+      else if(!guardian && S.team.length < 3 && S.caps > 0 && e.hp / e.maxhp < .5){
         S.caps--; if(Math.random() < G.captureChance(e, false)){ e.hp = Math.max(1, Math.round(e.maxhp * .5)); S.team.push(e); S.wins++; return true; }
       }else{
         e.hp -= G.damage(p, best(p, e)[0], e).dmg;
@@ -52,14 +54,21 @@ function route(starter, seed){
     else if(pos.kind === "vigil"){ for(const m of S.team) m.hp = m.hp > 0 ? Math.min(m.maxhp, m.hp + Math.round(m.maxhp * .5)) : Math.round(m.maxhp * .25); }
     else if(pos.kind === "wild" || pos.kind === "fierce"){
       const si = pos.kind === "wild" ? G.stageForLvl(pos.lvl) : Math.min(2, G.stageForLvl(pos.lvl) + 1);
+      // PROTEGE=n : sur les n premières rangées, aucun sauvage d'un type qui bat le départ.
+      if(pos.row <= Number(process.env.PROTEGE || 0) && G.effMult(G.LINES[pos.line].moves[0].t, G.LINES[starter].type) > 1)
+        pos = {...pos, line: G.LINES.findIndex((l, i) => i !== map.guardian.line && G.effMult(l.moves[0].t, G.LINES[starter].type) <= 1)};
       if(!combat(G.makeMon(G.LINES[pos.line], si, pos.lvl), false)) return {win:0, row:pos.row, lvl:Math.max(...S.team.map(m => m.lvl))};
       if(pos.kind === "fierce") S.pot = Math.min(5, S.pot + 1);
+      // SOIN=x : après une victoire sur la Route, l'équipe debout récupère x de ses PV max.
+      for(const m of alive()) m.hp = Math.min(m.maxhp, m.hp + Math.round(m.maxhp * Number(process.env.SOIN || 0)));
     }else if(pos.kind !== "guardian"){ if(Math.random() < .5) S.pot = Math.min(5, S.pot + 1); else S.rap = Math.min(3, S.rap + 1); }
     // Rappel hors combat : réanime le premier K.O.
     const ko = S.team.find(m => m.hp <= 0); if(ko && S.rap > 0){ S.rap--; ko.hp = Math.round(ko.maxhp * .5); }
   }
   const lvl = Math.max(...S.team.map(m => m.lvl));
-  const a = G.makeMon(G.LINES[map.guardian.line], 2, map.guardian.lvl); a.maxhp = Math.round(a.maxhp * Number(process.env.GHP || 1.6)); a.hp = a.maxhp; a.atk = Math.round(a.atk * Number(process.env.GATK || 1.25)); a.boss = true;
+  // GSI : stade du gardien (2 = troisième stade, comme dans le jeu ; 1 = deuxième stade).
+  const a = G.makeMon(G.LINES[map.guardian.line], Number(process.env.GSI ?? 2), map.guardian.lvl); a.maxhp = Math.round(a.maxhp * Number(process.env.GHP || 1.6)); a.hp = a.maxhp; a.atk = Math.round(a.atk * Number(process.env.GATK || 1.25)); a.boss = true;
+  if(process.env.TRACE) console.log("équipe au gardien", S.team.map(m => m.line.type + " N." + m.lvl + " " + m.hp + "/" + m.maxhp).join(", "), "pot", S.pot);
   return {win: combat(a, true) ? 1 : 0, row:10, lvl};
 }
 const N = Number(process.env.N || 600);

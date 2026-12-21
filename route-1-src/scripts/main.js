@@ -9,10 +9,21 @@ function buildTitle(){
     par.appendChild(s);
   });
 }
+// Trio de départ (D34) : le trio classique d'abord, puis « Autre trio » en tire trois parmi les
+// 9 lignées, sans reprendre le trio affiché.
+let trio = LINES.filter(l=>l.starter);
+function autreTrio(){
+  const reste = LINES.filter(l => !trio.includes(l)), pris = [];
+  while(pris.length < 3) pris.push(reste.splice(Math.floor(Math.random()*reste.length), 1)[0]);
+  trio = pris.sort((a, b) => LINES.indexOf(a) - LINES.indexOf(b));
+  buildPick();
+  $("#pick-live").textContent = "Nouveau trio : "+trio.map(l => l.stages[0].name+" ("+l.type+")").join(", ")+".";
+  $("#pick-cards .card").focus();
+}
 function buildPick(){
   const box = $("#pick-cards");
   box.innerHTML = "";
-  LINES.filter(l=>l.starter).forEach(l=>{
+  trio.forEach(l=>{
     const d = l.stages[0];
     // Un vrai bouton : il se choisit au clavier, et sa description s'affiche aussi au focus.
     const c = document.createElement("button");
@@ -24,7 +35,7 @@ function buildPick(){
     const slot = document.createElement("span"); slot.className = "slot";
     slot.appendChild(makeSpriteCanvas(d.id, 72));
     c.insertBefore(slot, c.firstChild);
-    c.onmouseenter = c.onfocus = ()=>{ $("#pick-desc").textContent = d.desc; };
+    c.onfocus = ()=>{ $("#pick-desc").textContent = d.desc; };
     c.onclick = ()=>{ sfx.lvl(); startGame(l); };
     box.appendChild(c);
   });
@@ -69,7 +80,7 @@ function startGame(line, routeId = "lisiere"){
   stats.playMs = totalPlayMs();
   playStart = Date.now();
   campSnapshot = null;
-  team = [makeMon(line, 0, 5)];
+  team = [makeMon(line, 0, ROUTES[routeId].niveauDepart)];
   box = [];
   active = 0; streak = 0; capsules = 4; potions = 3; rappels = 1; busy = true;
   buffs = {force:0, garde:0, charme:0, encens:0};
@@ -119,6 +130,8 @@ loadSheets().then(()=>{
   buildTitle(); buildPick(); buildDex();
 });
 $("#btn-start").onclick = ()=>{ sfx.click(); show("#v-pick"); };
+$("#btn-reroll").onclick = ()=>{ sfx.click(); autreTrio(); };
+$("#btn-pick-back").onclick = ()=>{ sfx.click(); show("#v-title"); };
 $("#btn-dex").onclick = ()=>{ sfx.click(); show("#v-dex"); };
 $("#btn-dex-back").onclick = ()=>{ sfx.click(); show("#v-title"); };
 $("#btn-retry").onclick = ()=>{ sfx.click(); show("#v-title"); };

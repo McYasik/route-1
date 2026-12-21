@@ -15,7 +15,9 @@
 .arena .deco{position:absolute; font-size:10px; color:var(--ink2); opacity:.6; letter-spacing:1px;}
 .fighter{position:absolute; transition:opacity .3s;}
 #f-enemy{top:18px; right:34px;}
-#f-player{bottom:14px; left:38px;}
+#f-player{bottom:2px; left:6px;}
+/* Créature du joueur ×1,5 : la grille rétro est dessinée ×2, ce qui donne des pixels de 3 px nets. */
+#f-player canvas.sprite{width:240px !important; height:192px !important;}
 .fighter .holder{animation:bob 1.4s ease-in-out infinite alternate;}
 #f-enemy .holder{animation-delay:.5s;}
 @keyframes bob{from{transform:translateY(0)}to{transform:translateY(-5px)}}
@@ -79,14 +81,15 @@
 .zztxt{position:absolute; z-index:35; font-weight:bold; font-size:13px; pointer-events:none; animation:rise .8s ease-out forwards; letter-spacing:1px;}
 @keyframes rise{from{opacity:1; transform:translateY(0)} to{opacity:0; transform:translateY(-26px)}}
 
-/* panneau console */
-.panel{margin-top:14px;}
+/* panneau console : hauteur fixe, en combat comme ailleurs (D30) */
+.panel{margin-top:14px; height:236px;}
+.panel [hidden]{display:none !important;}
 .msgbox{
   background:var(--lcd); color:var(--ink); border-radius:6px; min-height:54px;
   padding:9px 12px; font-size:12.5px; line-height:1.45; font-weight:bold;
   box-shadow:inset 0 2px 6px rgba(0,0,0,.25); border:3px solid var(--ink);
 }
-.actions{display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px; min-height:88px;}
+.actions{display:grid; grid-template-columns:1fr 1fr; grid-template-rows:repeat(3, 1fr); gap:8px; margin-top:10px; height:162px;}
 .act{
   font-family:inherit; font-size:12px; font-weight:bold; letter-spacing:1px; text-transform:uppercase;
   border:none; border-radius:8px; padding:11px 8px; cursor:pointer;
@@ -94,6 +97,8 @@
   box-shadow:0 4px 0 #151a30; transition:transform .06s;
 }
 .act:active{transform:translateY(3px); box-shadow:0 1px 0 #151a30;}
+/* Curseur de menu : contour clair épais sur la coque sombre, sans halo. */
+.act:focus-visible{outline:3px solid #fffbe8; outline-offset:2px;}
 .act:disabled{opacity:.6; cursor:default;}  /* la raison (« Il faut encore l'affaiblir. ») reste lisible */
 .act.main{background:linear-gradient(180deg,#ff8a72,var(--accent)); color:#3a1410; box-shadow:0 4px 0 #8a2a20;}
 .act.main:active{box-shadow:0 1px 0 #8a2a20;}
@@ -105,3 +110,16 @@
 
 #v-over.on{display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; text-align:center;}
 .bigscore{font-size:30px; font-weight:bold; letter-spacing:4px;}
+
+/* ---------- Pavé de console (hors combat) ---------- */
+.pad{height:100%; display:grid; grid-template-columns:auto 1fr auto; grid-template-rows:1fr auto;
+  align-items:center; padding:6px 18px 0;}
+.pad button{font-family:inherit; font-weight:bold; color:#c9cde8; background:#232a4a; border:none;
+  box-shadow:0 4px 0 #151a30; cursor:pointer;}
+.pad button:active{transform:translateY(3px); box-shadow:0 1px 0 #151a30;}
+.croix{display:grid; grid-template-columns:repeat(3, 40px); grid-template-rows:repeat(3, 40px);}
+.croix .h{grid-area:1/2;} .croix .g{grid-area:2/1;} .croix .d{grid-area:2/3;} .croix .b{grid-area:3/2;}
+.croix button{border-radius:4px; font-size:13px;}
+.ab{grid-column:3; display:flex; gap:16px; transform:rotate(-20deg);}
+.ab .rond{width:52px; height:52px; border-radius:50%; font-size:15px; background:#8a2a40; color:#fbe3e8; box-shadow:0 4px 0 #4a1422;}
+.pad-aide{grid-column:1 / -1; text-align:center; font-size:9px; letter-spacing:1px; color:#9aa2d4; padding:8px 0 4px;}

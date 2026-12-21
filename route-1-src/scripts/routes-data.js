@@ -33,12 +33,17 @@ const ROUTES = {
     // Lignées favorisées par zone (80 % des combats), par nom de type de LINES.
     groupes: {herbes:["Plante", "Électrik", "Eau"], foret:["Plante", "Poison", "Spectre"]},
     gardiens: ["Plante", "Électrik", "Poison", "Spectre"],
+    // Équilibrage v1 (D32, 2026-12-21), mesuré par tests/simu.js puis à régler en jouant. Un combat
+    // contre un type qui bat sa créature est presque perdu à tout niveau, et la Route ne soigne
+    // qu'au campement : d'où un départ plus haut, des sauvages plus bas, l'XP doublée, et des
+    // premières rangées sans contre-type du compagnon de départ.
     // Niveau de base d'un combat sauvage selon la rangée (+0 ou +1 au tirage, +3 pour une féroce).
-    // Provisoire (D24) : le GDD visait 3 + rangée et 14 au gardien. Mesuré au lot 2, l'équipe ne
-    // dépasse guère le niveau 6-8 au sommet, et ces niveaux rendaient la Route presque injouable.
-    // Le lot 3 règle ces chiffres par la simulation.
-    niveau: row => 3 + Math.floor(row / 2),
-    niveauGardien: 10,
+    niveau: row => 2 + Math.floor(row / 2),
+    niveauGardien: 8,
+    gardienStade: 1,      // deuxième stade de sa lignée, en Alpha (PV ×1,6, attaque ×1,25)
+    niveauDepart: 6,      // niveau du compagnon de départ
+    xpRoute: 2,           // multiplicateur d'XP des combats de la Route
+    rangsProteges: 2,     // rangées sans sauvage d'un type qui bat le compagnon de départ
     // Poids relatifs de tirage des natures (CONTENU.md §1), selon la rangée.
     poids(row){
       if(row <= 4) return {wild:55, fierce: row <= 2 ? 0 : 8, event:20, npc:10, loot:7, camp:0};

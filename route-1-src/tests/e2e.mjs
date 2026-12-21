@@ -278,6 +278,49 @@ try{
       return ok && ![...document.querySelectorAll("#camp-team button")].some(x => x.textContent.includes("Entraîner")); })()`);
     verifier(camp, "campement : 1 Potion = +300 XP en rangée 5 ; aucun entraînement à la Veillée");
 
+    // D33 : une partie au clavier seul, touches de console, et une console de taille fixe (D30).
+    const T = {ArrowUp:38, ArrowDown:40, ArrowLeft:37, ArrowRight:39, Enter:13, Escape:27, z:90, x:88};
+    const appui = async k => {
+      const p = {key:k, code:k.length === 1 ? "Key" + k.toUpperCase() : k, windowsVirtualKeyCode:T[k]};
+      await s.cdp("Input.dispatchKeyEvent", {type:"keyDown", ...p, ...(k === "Enter" ? {text:"\r"} : k.length === 1 ? {text:k} : {})});
+      await s.cdp("Input.dispatchKeyEvent", {type:"keyUp", ...p});
+      await pause(60);
+    };
+    const vueOn = () => s.js(`document.querySelector(".view.on").id`);
+    const hauteur = () => s.js(`document.querySelector(".console").offsetHeight`);
+    await s.js(`show("#v-title")`);
+    const hTitre = await hauteur();
+    await appui("Enter");                       // le curseur se pose sur « Nouvelle aventure »
+    await appui("z");                           // A : valider
+    const pick = await vueOn() === "v-pick";
+    const avantTrio = await s.js(`trio.map(l => l.type).join()`);
+    await appui("ArrowDown"); await appui("ArrowDown");
+    const surReroll = await s.js(`document.activeElement.id`);
+    if(surReroll === "btn-reroll") await appui("z");
+    const trioChange = await s.js(`trio.map(l => l.type).join()`) !== avantTrio;
+    await appui("x");                           // B : retour au titre
+    const retourTitre = await vueOn() === "v-title";
+    await appui("Enter"); await appui("z");     // revient au choix
+    await appui("ArrowRight"); await appui("z"); // un compagnon
+    const carte = await attendre(s, `document.querySelector(".view.on").id === "v-map"`, 3000);
+    const hCarte = await hauteur();
+    await appui("Escape");                      // B sur la carte : rien ne se passe
+    await appui("z");                           // A : l'étape qui a le curseur
+    const etape = await attendre(s, `run.phase === "node"`, 3000);
+    let hCombat = hCarte;
+    if(await s.js(`run.path.length && nodeById(routeMap, run.pos).kind`) === "wild"){
+      await attendre(s, `!busy && document.querySelector("#actions button")`, 8000);
+      hCombat = await hauteur();
+      await appui("z");                         // Attaque
+      const sousMenu = await s.js(`[...document.querySelectorAll("#actions button")].some(b => /Retour/.test(b.textContent))`);
+      await appui("x");                         // B : retour au menu
+      verifier(sousMenu && await s.js(`[...document.querySelectorAll("#actions button")].some(b => /Attaque/.test(b.textContent))`),
+        "combat au clavier : A ouvre les attaques, B revient au menu");
+    }
+    verifier(pick && trioChange && retourTitre, "clavier : A valide, « Autre trio » change le trio, B revient au titre");
+    verifier(carte && etape, "clavier : choix du compagnon aux flèches, étape ouverte avec A");
+    verifier(hTitre === hCarte && hCarte === hCombat, `console de taille fixe : titre ${hTitre}, carte ${hCarte}, combat ${hCombat} px`);
+
     // Le code v1 de référence se charge dans l'Au-delà.
     const v1 = await chargerCode(s, CODE_V1);
     verifier(v1.vue === "v-camp" && await s.js("run.mode") === "infini" && await s.js("team.length") > 0, "le code v1 de référence se charge dans l'Au-delà");

@@ -41,7 +41,12 @@
       <div class="view" id="v-pick">
         <h2 class="h-lcd">Choisis ton compagnon</h2>
         <div class="cards" id="pick-cards"></div>
-        <div class="dexdesc" id="pick-desc" style="text-align:center; margin-top:10px;">Chaque compagnon évolue 2 fois (N.9 puis N.15).</div>
+        <div class="dexdesc" id="pick-desc" style="text-align:center; margin-top:8px;">Chaque compagnon évolue 2 fois (N.9 puis N.15).</div>
+        <div class="center-row">
+          <button class="lcd-btn alt" id="btn-reroll">↻ Autre trio</button>
+          <button class="lcd-btn alt" id="btn-pick-back" data-retour>Retour</button>
+        </div>
+        <p class="sr-only" id="pick-live" aria-live="polite"></p>
       </div>
 
       <!-- STATS & SUCCÈS -->
@@ -50,7 +55,7 @@
         <div id="stats-rows"></div>
         <div class="h2-lcd">Succès — <span id="ach-count">0 / 12</span></div>
         <div class="achgrid" id="ach-grid"></div>
-        <div class="center-row"><button class="lcd-btn alt" id="btn-stats-back">Retour</button></div>
+        <div class="center-row"><button class="lcd-btn alt" id="btn-stats-back" data-retour>Retour</button></div>
       </div>
 
       <!-- CHARGER UNE PARTIE -->
@@ -61,7 +66,7 @@
         <div class="loaderr" id="load-err"></div>
         <div class="center-row">
           <button class="lcd-btn" id="btn-do-load">Charger</button>
-          <button class="lcd-btn alt" id="btn-load-back">Retour</button>
+          <button class="lcd-btn alt" id="btn-load-back" data-retour>Retour</button>
         </div>
       </div>
 
@@ -69,7 +74,7 @@
       <div class="view" id="v-dex">
         <div class="h-lcd">Monstridex — 9 lignées</div>
         <div id="dex-lines"></div>
-        <div class="center-row"><button class="lcd-btn alt" id="btn-dex-back">Retour</button></div>
+        <div class="center-row"><button class="lcd-btn alt" id="btn-dex-back" data-retour>Retour</button></div>
       </div>
 
       <!-- CARTE DE LA ROUTE -->
@@ -90,7 +95,7 @@
         <div class="map-over" id="map-over" role="dialog" aria-modal="true" aria-labelledby="map-over-title" hidden>
           <h3 class="h-lcd" id="map-over-title" tabindex="-1"></h3>
           <div id="map-over-body"></div>
-          <button type="button" class="mini-btn" id="map-over-close">Fermer</button>
+          <button type="button" class="mini-btn" id="map-over-close" data-retour>Fermer</button>
         </div>
       </div>
 
@@ -169,9 +174,27 @@
   </div>
 
   <!-- PANNEAU DE CONTRÔLE -->
-  <div class="panel" id="panel" style="display:none;">
-    <div class="msgbox" id="msg" aria-hidden="true">…</div>
-    <div class="actions" id="actions"></div>
+  <!-- Panneau sous l'écran, toujours présent (la console ne change jamais de taille) : texte et
+       menu en combat, pavé de console ailleurs. Le pavé double le clavier pour la souris ; il est
+       caché aux lecteurs d'écran, qui ont déjà les vrais boutons de l'écran. -->
+  <div class="panel" id="panel">
+    <div class="combat-ui" id="combat-ui">
+      <div class="msgbox" id="msg" aria-hidden="true">…</div>
+      <div class="actions" id="actions"></div>
+    </div>
+    <div class="pad" id="pad" aria-hidden="true">
+      <div class="croix">
+        <button tabindex="-1" data-touche="haut" class="h">▲</button>
+        <button tabindex="-1" data-touche="gauche" class="g">◀</button>
+        <button tabindex="-1" data-touche="droite" class="d">▶</button>
+        <button tabindex="-1" data-touche="bas" class="b">▼</button>
+      </div>
+      <div class="ab">
+        <button tabindex="-1" data-touche="B" class="rond">B</button>
+        <button tabindex="-1" data-touche="A" class="rond">A</button>
+      </div>
+      <p class="pad-aide">Flèches : choisir · A (Entrée, Z) : valider · B (Échap, X) : retour</p>
+    </div>
   </div>
 
   <div class="sr-only" id="msg-sr" aria-live="polite"></div>
@@ -199,6 +222,7 @@
 <script src="scripts/camp.js"></script>
 <script src="scripts/map.js"></script>
 <script src="scripts/stats.js"></script>
+<script src="scripts/pad.js"></script>
 <script src="scripts/main.js"></script>
 </body>
 </html>

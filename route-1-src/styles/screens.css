@@ -30,10 +30,9 @@
 /* ---------- CHOIX / DEX ---------- */
 .cards{display:grid; grid-template-columns:repeat(3,1fr); gap:8px;}
 .card{
-  border:2px solid var(--ink); border-radius:6px; padding:8px 6px; text-align:center;
-  cursor:pointer; background:rgba(255,255,255,.25); position:relative; transition:transform .1s;
+  border:2px solid var(--ink); border-radius:2px; padding:8px 6px; text-align:center;
+  cursor:pointer; background:rgba(255,255,255,.25); position:relative;
 }
-.card:hover{transform:translateY(-2px); background:rgba(255,255,255,.5);}
 .card .slot{display:flex; justify-content:center; animation:bob 1.5s ease-in-out infinite alternate;}
 .card:nth-child(2n) .slot{animation-delay:.4s}
 .card:nth-child(3n) .slot{animation-delay:.8s}

@@ -184,7 +184,8 @@ async function enemyFaints(){
   stats.wins++;
   if(wasBoss) stats.alphaWins++;
   if(p.hp / p.maxhp <= 0.10) stats.survivor = 1;
-  const gain = xpGain(enemy, buffActive("encens"));
+  // D32 : l'XP des combats de la Route est multipliée (xpRoute), l'Au-delà garde la sienne.
+  const gain = Math.round(xpGain(enemy, buffActive("encens")) * (inRoute() ? ROUTES[run.routeId].xpRoute : 1));
   // D26 : la moitié de l'XP gagnée sur la Route revient en réserve à la fin, pour toute l'équipe.
   if(inRoute()) run.log.xp = (run.log.xp || 0) + gain;
   if(wasBoss){
@@ -247,6 +248,8 @@ async function enemyFaints(){
 // Unique sortie d'un combat gagné, par K.O. ou par capture. Sur une Route, la suite dépend du
 // contexte du combat (enemy.ctx), pas de la nature de la case (ARCHITECTURE.md 3.5).
 async function afterVictory(){
+  // La partie a pu changer pendant le récit du K.O. (défaite forcée, nouvelle Route) : on s'arrête.
+  if(!enemy) return;
   if(inRoute()){
     const ctx = enemy.ctx;
     if(ctx === "fierce") run.log.fierce++;
@@ -388,8 +391,8 @@ function spawnPlayer(){
   refreshBars();
 }
 // Un Alpha : stade 3, PV ×1,6, attaque ×1,25.
-function makeAlpha(line, lvl){
-  const m = makeMon(line, 2, lvl);
+function makeAlpha(line, lvl, si = 2){
+  const m = makeMon(line, si, lvl);
   m.maxhp = Math.round(m.maxhp*1.6); m.hp = m.maxhp;
   m.atk = Math.round(m.atk*1.25);
   m.boss = true;
@@ -400,7 +403,7 @@ function makeAlpha(line, lvl){
 async function nextEnemy(spec){
   if(spec){
     const line = LINES[spec.line];
-    enemy = spec.ctx === "guardian" ? makeAlpha(line, spec.lvl) : makeMon(line, spec.si, spec.lvl);
+    enemy = spec.ctx === "guardian" ? makeAlpha(line, spec.lvl, spec.si) : makeMon(line, spec.si, spec.lvl);
     enemy.ctx = spec.ctx;
     stats.seen[stage(enemy).id] = 1;
     drawFighter(enemy, true);

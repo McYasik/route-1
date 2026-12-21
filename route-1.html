@@ -102,10 +102,9 @@ canvas.sprite{image-rendering:pixelated; image-rendering:crisp-edges; display:bl
 /* ---------- CHOIX / DEX ---------- */
 .cards{display:grid; grid-template-columns:repeat(3,1fr); gap:8px;}
 .card{
-  border:2px solid var(--ink); border-radius:6px; padding:8px 6px; text-align:center;
-  cursor:pointer; background:rgba(255,255,255,.25); position:relative; transition:transform .1s;
+  border:2px solid var(--ink); border-radius:2px; padding:8px 6px; text-align:center;
+  cursor:pointer; background:rgba(255,255,255,.25); position:relative;
 }
-.card:hover{transform:translateY(-2px); background:rgba(255,255,255,.5);}
 .card .slot{display:flex; justify-content:center; animation:bob 1.5s ease-in-out infinite alternate;}
 .card:nth-child(2n) .slot{animation-delay:.4s}
 .card:nth-child(3n) .slot{animation-delay:.8s}
@@ -216,7 +215,9 @@ canvas.sprite{image-rendering:pixelated; image-rendering:crisp-edges; display:bl
 .arena .deco{position:absolute; font-size:10px; color:var(--ink2); opacity:.6; letter-spacing:1px;}
 .fighter{position:absolute; transition:opacity .3s;}
 #f-enemy{top:18px; right:34px;}
-#f-player{bottom:14px; left:38px;}
+#f-player{bottom:2px; left:6px;}
+/* Créature du joueur ×1,5 : la grille rétro est dessinée ×2, ce qui donne des pixels de 3 px nets. */
+#f-player canvas.sprite{width:240px !important; height:192px !important;}
 .fighter .holder{animation:bob 1.4s ease-in-out infinite alternate;}
 #f-enemy .holder{animation-delay:.5s;}
 @keyframes bob{from{transform:translateY(0)}to{transform:translateY(-5px)}}
@@ -280,14 +281,15 @@ canvas.sprite{image-rendering:pixelated; image-rendering:crisp-edges; display:bl
 .zztxt{position:absolute; z-index:35; font-weight:bold; font-size:13px; pointer-events:none; animation:rise .8s ease-out forwards; letter-spacing:1px;}
 @keyframes rise{from{opacity:1; transform:translateY(0)} to{opacity:0; transform:translateY(-26px)}}
 
-/* panneau console */
-.panel{margin-top:14px;}
+/* panneau console : hauteur fixe, en combat comme ailleurs (D30) */
+.panel{margin-top:14px; height:236px;}
+.panel [hidden]{display:none !important;}
 .msgbox{
   background:var(--lcd); color:var(--ink); border-radius:6px; min-height:54px;
   padding:9px 12px; font-size:12.5px; line-height:1.45; font-weight:bold;
   box-shadow:inset 0 2px 6px rgba(0,0,0,.25); border:3px solid var(--ink);
 }
-.actions{display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px; min-height:88px;}
+.actions{display:grid; grid-template-columns:1fr 1fr; grid-template-rows:repeat(3, 1fr); gap:8px; margin-top:10px; height:162px;}
 .act{
   font-family:inherit; font-size:12px; font-weight:bold; letter-spacing:1px; text-transform:uppercase;
   border:none; border-radius:8px; padding:11px 8px; cursor:pointer;
@@ -295,6 +297,8 @@ canvas.sprite{image-rendering:pixelated; image-rendering:crisp-edges; display:bl
   box-shadow:0 4px 0 #151a30; transition:transform .06s;
 }
 .act:active{transform:translateY(3px); box-shadow:0 1px 0 #151a30;}
+/* Curseur de menu : contour clair épais sur la coque sombre, sans halo. */
+.act:focus-visible{outline:3px solid #fffbe8; outline-offset:2px;}
 .act:disabled{opacity:.6; cursor:default;}  /* la raison (« Il faut encore l'affaiblir. ») reste lisible */
 .act.main{background:linear-gradient(180deg,#ff8a72,var(--accent)); color:#3a1410; box-shadow:0 4px 0 #8a2a20;}
 .act.main:active{box-shadow:0 1px 0 #8a2a20;}
@@ -307,6 +311,19 @@ canvas.sprite{image-rendering:pixelated; image-rendering:crisp-edges; display:bl
 #v-over.on{display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; text-align:center;}
 .bigscore{font-size:30px; font-weight:bold; letter-spacing:4px;}
 
+/* ---------- Pavé de console (hors combat) ---------- */
+.pad{height:100%; display:grid; grid-template-columns:auto 1fr auto; grid-template-rows:1fr auto;
+  align-items:center; padding:6px 18px 0;}
+.pad button{font-family:inherit; font-weight:bold; color:#c9cde8; background:#232a4a; border:none;
+  box-shadow:0 4px 0 #151a30; cursor:pointer;}
+.pad button:active{transform:translateY(3px); box-shadow:0 1px 0 #151a30;}
+.croix{display:grid; grid-template-columns:repeat(3, 40px); grid-template-rows:repeat(3, 40px);}
+.croix .h{grid-area:1/2;} .croix .g{grid-area:2/1;} .croix .d{grid-area:2/3;} .croix .b{grid-area:3/2;}
+.croix button{border-radius:4px; font-size:13px;}
+.ab{grid-column:3; display:flex; gap:16px; transform:rotate(-20deg);}
+.ab .rond{width:52px; height:52px; border-radius:50%; font-size:15px; background:#8a2a40; color:#fbe3e8; box-shadow:0 4px 0 #4a1422;}
+.pad-aide{grid-column:1 / -1; text-align:center; font-size:9px; letter-spacing:1px; color:#9aa2d4; padding:8px 0 4px;}
+
 </style>
 <style>
 /* ---------- CARTE DE LA ROUTE ---------- */
@@ -314,9 +331,12 @@ canvas.sprite{image-rendering:pixelated; image-rendering:crisp-edges; display:bl
 .sr-only{position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden;
   clip:rect(0 0 0 0); white-space:nowrap; border:0;}
 button.card{font-family:inherit; color:inherit; width:100%;}
-/* Double anneau : le bleu ressort sur le crème, l'anneau clair sur la forêt sombre (3:1 partout). */
+/* Curseur façon console (D33) : le choix courant s'inverse, encre sur écran, avec un contour
+   d'encre ; pas de halo coloré. L'inversion et le contour dépassent 3:1 sur le crème et la forêt. */
 .card:focus-visible, .map-node:focus-visible, .lcd-btn:focus-visible, .mini-btn:focus-visible,
-.act:focus-visible, .map-box summary:focus-visible{outline:3px solid #1a4fd0; outline-offset:2px; box-shadow:0 0 0 5px #fffbe8;}
+.map-box summary:focus-visible, .map-arrow:focus-visible{outline:3px solid var(--ink); outline-offset:2px; box-shadow:0 0 0 5px var(--lcd);}
+.card:focus-visible, .lcd-btn.alt:focus-visible, .mini-btn:focus-visible, .map-node.s-atteignable:focus-visible{background:var(--ink); color:var(--lcd);}
+.card:focus-visible .tpill{color:var(--ink);}
 /* Titre qui reçoit le focus au changement d'écran : marqué par un fond, sans cadre. */
 .h-lcd:focus{outline:none;}
 .h-lcd:focus-visible{background:rgba(26,79,208,.12);}
@@ -343,17 +363,16 @@ h1.brand{margin:0; font-size:13px;}
 .map-arrow.up{top:66px;}
 .map-arrow.down{bottom:12px;}
 .map-arrow:disabled{opacity:.3; cursor:default;}
-.map-arrow:focus-visible{outline:3px solid #1a4fd0; outline-offset:2px;}
 
 .map-paths{position:absolute; inset:0; width:100%; height:100%;}
 .map-paths line{stroke:var(--ink2); stroke-width:2; stroke-dasharray:4 4; opacity:.7;}
 .map-paths line.done{stroke:var(--ink); stroke-width:4; stroke-dasharray:none; opacity:1;}
-.map-paths line.lit{stroke:#1a4fd0; stroke-width:3; stroke-dasharray:none; opacity:1;}
+.map-paths line.lit{stroke:var(--ink); stroke-width:3; stroke-dasharray:none; opacity:1;}
 
 .map-node{position:absolute; transform:translate(-50%, -50%); max-width:92px; min-height:44px;
   display:flex; align-items:center; justify-content:center; gap:3px;
   font-family:inherit; font-size:9px; line-height:1.15; color:var(--ink); text-align:center;
-  background:var(--lcd); border:1.5px dashed var(--ink2); border-radius:6px; padding:3px 2px;
+  background:var(--lcd); border:1.5px dashed var(--ink2); border-radius:0; padding:3px 2px;
   cursor:default; overflow:hidden;}
 .map-node .ic{font-size:13px; font-weight:bold;}
 .map-node .mk{font-size:10px;}
@@ -364,10 +383,9 @@ h1.brand{margin:0; font-size:13px;}
 /* La marque ● et la double bordure portent l'état ; la pulsation ne joue que 3 fois (WCAG 2.2.2). */
 .map-node.s-ici{border:3px double var(--ink); background:#fff3c4; animation:ici 1.4s ease-in-out 3;}
 .map-node.s-atteignable{border:3px solid var(--ink); cursor:pointer; background:#fffbe8; font-weight:bold;}
-.map-node.s-atteignable:hover{background:#fff3c4;}
 .map-node.k-fierce{color:#8a2a20;}
 .map-node.k-guardian{border-color:#8a2a20; color:#8a2a20; font-weight:bold;}
-.map-node.lit{background:#e3ecff;}
+.map-node.lit{border-style:solid; border-color:var(--ink);}
 .map-node.dim{opacity:.3;}
 @keyframes ici{50%{box-shadow:0 0 0 4px rgba(44,51,36,.25)}}
 
@@ -425,7 +443,12 @@ h1.brand{margin:0; font-size:13px;}
       <div class="view" id="v-pick">
         <h2 class="h-lcd">Choisis ton compagnon</h2>
         <div class="cards" id="pick-cards"></div>
-        <div class="dexdesc" id="pick-desc" style="text-align:center; margin-top:10px;">Chaque compagnon évolue 2 fois (N.9 puis N.15).</div>
+        <div class="dexdesc" id="pick-desc" style="text-align:center; margin-top:8px;">Chaque compagnon évolue 2 fois (N.9 puis N.15).</div>
+        <div class="center-row">
+          <button class="lcd-btn alt" id="btn-reroll">↻ Autre trio</button>
+          <button class="lcd-btn alt" id="btn-pick-back" data-retour>Retour</button>
+        </div>
+        <p class="sr-only" id="pick-live" aria-live="polite"></p>
       </div>
 
       <!-- STATS & SUCCÈS -->
@@ -434,7 +457,7 @@ h1.brand{margin:0; font-size:13px;}
         <div id="stats-rows"></div>
         <div class="h2-lcd">Succès — <span id="ach-count">0 / 12</span></div>
         <div class="achgrid" id="ach-grid"></div>
-        <div class="center-row"><button class="lcd-btn alt" id="btn-stats-back">Retour</button></div>
+        <div class="center-row"><button class="lcd-btn alt" id="btn-stats-back" data-retour>Retour</button></div>
       </div>
 
       <!-- CHARGER UNE PARTIE -->
@@ -445,7 +468,7 @@ h1.brand{margin:0; font-size:13px;}
         <div class="loaderr" id="load-err"></div>
         <div class="center-row">
           <button class="lcd-btn" id="btn-do-load">Charger</button>
-          <button class="lcd-btn alt" id="btn-load-back">Retour</button>
+          <button class="lcd-btn alt" id="btn-load-back" data-retour>Retour</button>
         </div>
       </div>
 
@@ -453,7 +476,7 @@ h1.brand{margin:0; font-size:13px;}
       <div class="view" id="v-dex">
         <div class="h-lcd">Monstridex — 9 lignées</div>
         <div id="dex-lines"></div>
-        <div class="center-row"><button class="lcd-btn alt" id="btn-dex-back">Retour</button></div>
+        <div class="center-row"><button class="lcd-btn alt" id="btn-dex-back" data-retour>Retour</button></div>
       </div>
 
       <!-- CARTE DE LA ROUTE -->
@@ -474,7 +497,7 @@ h1.brand{margin:0; font-size:13px;}
         <div class="map-over" id="map-over" role="dialog" aria-modal="true" aria-labelledby="map-over-title" hidden>
           <h3 class="h-lcd" id="map-over-title" tabindex="-1"></h3>
           <div id="map-over-body"></div>
-          <button type="button" class="mini-btn" id="map-over-close">Fermer</button>
+          <button type="button" class="mini-btn" id="map-over-close" data-retour>Fermer</button>
         </div>
       </div>
 
@@ -553,9 +576,27 @@ h1.brand{margin:0; font-size:13px;}
   </div>
 
   <!-- PANNEAU DE CONTRÔLE -->
-  <div class="panel" id="panel" style="display:none;">
-    <div class="msgbox" id="msg" aria-hidden="true">…</div>
-    <div class="actions" id="actions"></div>
+  <!-- Panneau sous l'écran, toujours présent (la console ne change jamais de taille) : texte et
+       menu en combat, pavé de console ailleurs. Le pavé double le clavier pour la souris ; il est
+       caché aux lecteurs d'écran, qui ont déjà les vrais boutons de l'écran. -->
+  <div class="panel" id="panel">
+    <div class="combat-ui" id="combat-ui">
+      <div class="msgbox" id="msg" aria-hidden="true">…</div>
+      <div class="actions" id="actions"></div>
+    </div>
+    <div class="pad" id="pad" aria-hidden="true">
+      <div class="croix">
+        <button tabindex="-1" data-touche="haut" class="h">▲</button>
+        <button tabindex="-1" data-touche="gauche" class="g">◀</button>
+        <button tabindex="-1" data-touche="droite" class="d">▶</button>
+        <button tabindex="-1" data-touche="bas" class="b">▼</button>
+      </div>
+      <div class="ab">
+        <button tabindex="-1" data-touche="B" class="rond">B</button>
+        <button tabindex="-1" data-touche="A" class="rond">A</button>
+      </div>
+      <p class="pad-aide">Flèches : choisir · A (Entrée, Z) : valider · B (Échap, X) : retour</p>
+    </div>
   </div>
 
   <div class="sr-only" id="msg-sr" aria-live="polite"></div>
@@ -1022,12 +1063,17 @@ const ROUTES = {
     // Lignées favorisées par zone (80 % des combats), par nom de type de LINES.
     groupes: {herbes:["Plante", "Électrik", "Eau"], foret:["Plante", "Poison", "Spectre"]},
     gardiens: ["Plante", "Électrik", "Poison", "Spectre"],
+    // Équilibrage v1 (D32, 2026-12-21), mesuré par tests/simu.js puis à régler en jouant. Un combat
+    // contre un type qui bat sa créature est presque perdu à tout niveau, et la Route ne soigne
+    // qu'au campement : d'où un départ plus haut, des sauvages plus bas, l'XP doublée, et des
+    // premières rangées sans contre-type du compagnon de départ.
     // Niveau de base d'un combat sauvage selon la rangée (+0 ou +1 au tirage, +3 pour une féroce).
-    // Provisoire (D24) : le GDD visait 3 + rangée et 14 au gardien. Mesuré au lot 2, l'équipe ne
-    // dépasse guère le niveau 6-8 au sommet, et ces niveaux rendaient la Route presque injouable.
-    // Le lot 3 règle ces chiffres par la simulation.
-    niveau: row => 3 + Math.floor(row / 2),
-    niveauGardien: 10,
+    niveau: row => 2 + Math.floor(row / 2),
+    niveauGardien: 8,
+    gardienStade: 1,      // deuxième stade de sa lignée, en Alpha (PV ×1,6, attaque ×1,25)
+    niveauDepart: 6,      // niveau du compagnon de départ
+    xpRoute: 2,           // multiplicateur d'XP des combats de la Route
+    rangsProteges: 2,     // rangées sans sauvage d'un type qui bat le compagnon de départ
     // Poids relatifs de tirage des natures (CONTENU.md §1), selon la rangée.
     poids(row){
       if(row <= 4) return {wild:55, fierce: row <= 2 ? 0 : 8, event:20, npc:10, loot:7, camp:0};
@@ -1478,7 +1524,9 @@ const player = () => team[active];
 function show(viewId){
   document.querySelectorAll(".view").forEach(v=>v.classList.remove("on"));
   $(viewId).classList.add("on");
-  $("#panel").style.display = (viewId==="#v-battle") ? "block" : "none";
+  // Même panneau partout : le menu de combat ou le pavé, jamais de changement de taille (D30).
+  $("#combat-ui").hidden = viewId !== "#v-battle";
+  $("#pad").hidden = viewId === "#v-battle";
   refreshBottom();
   // Changement d'écran : le focus va au titre de l'écran (WCAG 2.4.3), sauf en combat où les
   // boutons d'action le prennent dès qu'ils apparaissent.
@@ -1872,7 +1920,8 @@ async function enemyFaints(){
   stats.wins++;
   if(wasBoss) stats.alphaWins++;
   if(p.hp / p.maxhp <= 0.10) stats.survivor = 1;
-  const gain = xpGain(enemy, buffActive("encens"));
+  // D32 : l'XP des combats de la Route est multipliée (xpRoute), l'Au-delà garde la sienne.
+  const gain = Math.round(xpGain(enemy, buffActive("encens")) * (inRoute() ? ROUTES[run.routeId].xpRoute : 1));
   // D26 : la moitié de l'XP gagnée sur la Route revient en réserve à la fin, pour toute l'équipe.
   if(inRoute()) run.log.xp = (run.log.xp || 0) + gain;
   if(wasBoss){
@@ -1935,6 +1984,8 @@ async function enemyFaints(){
 // Unique sortie d'un combat gagné, par K.O. ou par capture. Sur une Route, la suite dépend du
 // contexte du combat (enemy.ctx), pas de la nature de la case (ARCHITECTURE.md 3.5).
 async function afterVictory(){
+  // La partie a pu changer pendant le récit du K.O. (défaite forcée, nouvelle Route) : on s'arrête.
+  if(!enemy) return;
   if(inRoute()){
     const ctx = enemy.ctx;
     if(ctx === "fierce") run.log.fierce++;
@@ -2076,8 +2127,8 @@ function spawnPlayer(){
   refreshBars();
 }
 // Un Alpha : stade 3, PV ×1,6, attaque ×1,25.
-function makeAlpha(line, lvl){
-  const m = makeMon(line, 2, lvl);
+function makeAlpha(line, lvl, si = 2){
+  const m = makeMon(line, si, lvl);
   m.maxhp = Math.round(m.maxhp*1.6); m.hp = m.maxhp;
   m.atk = Math.round(m.atk*1.25);
   m.boss = true;
@@ -2088,7 +2139,7 @@ function makeAlpha(line, lvl){
 async function nextEnemy(spec){
   if(spec){
     const line = LINES[spec.line];
-    enemy = spec.ctx === "guardian" ? makeAlpha(line, spec.lvl) : makeMon(line, spec.si, spec.lvl);
+    enemy = spec.ctx === "guardian" ? makeAlpha(line, spec.lvl, spec.si) : makeMon(line, spec.si, spec.lvl);
     enemy.ctx = spec.ctx;
     stats.seen[stage(enemy).id] = 1;
     drawFighter(enemy, true);
@@ -2509,9 +2560,20 @@ const ROW_H = 62;      // hauteur d'une rangée, en pixels
 const PNJ_COURTS = ["Marcel", "Hortense", "Lou"];
 const ICONES = {start:"⌂", wild:"⚔", fierce:"☠", event:"?", npc:"☺", loot:"▣", camp:"⛺", vigil:"⛺", guardian:"Ω"};
 
+// D32 : sur les premières rangées, un sauvage d'un type qui bat le compagnon de départ est remplacé
+// par la première lignée qui ne le bat pas (ni celle du gardien). Décidé à l'entrée, la carte étant
+// cachée : la carte et sa graine ne changent pas.
+function ligneSauvage(n){
+  const R = ROUTES[run.routeId], dep = LINES[run.depart ?? LINES.indexOf(team[0].line)];
+  const bat = i => effMult(LINES[i].moves[0].t, dep.type) > 1;
+  if(n.row > R.rangsProteges || !bat(n.line)) return n.line;
+  return LINES.findIndex((l, i) => i !== routeMap.guardian.line && !bat(i));
+}
+
 // Nouvelle Route : état de partie et carte (ARCHITECTURE.md 3.4).
 function newRun(routeId, guardianChoice){
   run = {mode:"route", routeId, seed:(Date.now() ^ (Math.random()*2**32)) >>> 0, gen:ROUTE_GEN,
+    depart: LINES.indexOf(team[0].line),
     guardianChoice: guardianChoice ?? null, phase:"map", pos:"r0c0", path:["r0c0"], lastCamp:null,
     routeBuffs:{force:false, garde:false, charme:false, encens:false}, pending:null, hint:null,
     practice:false, resolved:false,
@@ -2520,7 +2582,8 @@ function newRun(routeId, guardianChoice){
 }
 
 const typeOf = n => LINES[n.line].type;
-const guardianName = () => LINES[routeMap.guardian.line].stages[2].name;
+const guardianStage = () => LINES[routeMap.guardian.line].stages[ROUTES[run.routeId].gardienStade];
+const guardianName = () => guardianStage().name;
 
 // Carte cachée (D29) : une case ne montre que sa nature. Le contenu (type, niveau, événement,
 // PNJ) se découvre en entrant. Seul le gardien est annoncé, dès le départ (D27).
@@ -2620,13 +2683,10 @@ function renderMap(){
       if(etat !== "atteignable") b.disabled = true;
       else{
         b.onclick = () => { sfx.click(); enterNode(n.id); };
-        b.onmouseenter = () => highlight(n.id);
+        // Le curseur (focus) éclaire les sentiers qu'il ouvre ; la souris ne déclenche rien de plus,
+        // comme sur une console.
         b.onfocus = () => { cadrerRang(n.row); highlight(n.id); };
-        // En quittant une case, on revient à celle qui a le focus, s'il y en a une.
-        b.onmouseleave = b.onblur = () => {
-          const f = document.activeElement;
-          highlight(f && f.classList.contains("s-atteignable") && f !== b ? f.dataset.id : null);
-        };
+        b.onblur = () => highlight(null);
       }
       el.appendChild(b);
     }
@@ -2715,9 +2775,9 @@ function enterNode(id){
   run.pos = id;
   const n = nodeById(routeMap, id);
   switch(n.kind){
-    case "wild":     return startBattle({line:n.line, lvl:n.lvl, si:stageForLvl(n.lvl), ctx:"wild"});
+    case "wild":     return startBattle({line:ligneSauvage(n), lvl:n.lvl, si:stageForLvl(n.lvl), ctx:"wild"});
     case "fierce":   return startBattle({line:n.line, lvl:n.lvl, si:Math.min(2, stageForLvl(n.lvl) + 1), ctx:"fierce"});
-    case "guardian": return startBattle({line:n.line, lvl:n.lvl, si:2, ctx:"guardian"});
+    case "guardian": return startBattle({line:n.line, lvl:n.lvl, si:ROUTES[run.routeId].gardienStade, ctx:"guardian"});
     case "camp":     return enterCamp("camp");
     case "vigil":    return enterCamp("vigil");
     default:         return showFind(n);
@@ -2824,7 +2884,7 @@ function endRoute(outcome){
   run.log.outcome = outcome;
   busy = true;
   const nom = guardianName();
-  const capture = run.log.captures.includes(LINES[routeMap.guardian.line].stages[2].id);
+  const capture = run.log.captures.includes(guardianStage().id);
   const duree = fmtTime(Date.now() - run.startedAt);
   $("#end-title").textContent = ROUTES[run.routeId].nom.replace(/^./, c => c.toUpperCase())+" est franchie !";
   $("#end-text").innerHTML =
@@ -2996,6 +3056,97 @@ function renderStats(){
 
 </script>
 <script>
+/* =================== CLAVIER ET PAVÉ FAÇON CONSOLE (D33) =================== */
+// Tout se joue comme sur une console portable : les flèches déplacent le curseur entre les choix
+// de l'écran, A (Entrée, Espace, Z) valide, B (Échap, X, Retour arrière) revient en arrière.
+// Hors combat, le pavé sous l'écran donne les mêmes touches à la souris.
+
+const TOUCHES = {ArrowUp:"haut", ArrowDown:"bas", ArrowLeft:"gauche", ArrowRight:"droite",
+  z:"A", Z:"A", x:"B", X:"B", Escape:"B", Backspace:"B"};
+
+// Calque actif : le panneau de carte s'il est ouvert, le menu de combat en combat, sinon l'écran.
+function calque(){
+  if(!$("#map-over").hidden) return $("#map-over");
+  if($("#v-battle").classList.contains("on")) return $("#actions");
+  return document.querySelector(".view.on");
+}
+// Choix possibles du calque : commandes actives et visibles, hors zone inerte.
+function choix(){
+  const c = calque();
+  if(!c) return [];
+  return [...c.querySelectorAll("button, a[href], summary, textarea, input")]
+    .filter(el => !el.disabled && el.getClientRects().length && !el.closest("[inert]"));
+}
+
+// Curseur : le choix le plus proche dans la direction demandée, l'écart sur l'axe principal
+// comptant moins que le décalage de côté (une colonne se descend sans sauter de colonne).
+function deplacer(dir){
+  const els = choix();
+  if(!els.length) return;
+  const cur = els.includes(document.activeElement) ? document.activeElement : null;
+  if(!cur){ els[0].focus(); return; }
+  const centre = el => { const r = el.getBoundingClientRect(); return {x:r.left + r.width/2, y:r.top + r.height/2}; };
+  const c0 = centre(cur), vertical = dir === "haut" || dir === "bas";
+  let meilleur = null, dMin = Infinity;
+  for(const el of els){
+    if(el === cur) continue;
+    const c = centre(el), dx = c.x - c0.x, dy = c.y - c0.y;
+    const sens = {haut: dy < -4, bas: dy > 4, gauche: dx < -4, droite: dx > 4}[dir];
+    if(!sens) continue;
+    const d = vertical ? Math.abs(dy) + 2*Math.abs(dx) : Math.abs(dx) + 2*Math.abs(dy);
+    if(d < dMin){ dMin = d; meilleur = el; }
+  }
+  if(meilleur){ meilleur.focus(); meilleur.scrollIntoView({block:"nearest"}); }
+}
+
+// B : fermer le panneau ouvert, sinon le bouton de retour du calque (data-retour ou « Retour »).
+function retour(){
+  if(!$("#map-over").hidden){ closeMapPanel(); return; }
+  const c = calque();
+  const b = c && [...c.querySelectorAll("button")].find(x => x.hasAttribute("data-retour") || /Retour/.test(x.textContent));
+  if(b && !b.disabled && b.getClientRects().length) b.click();
+}
+
+// A : valide le choix qui a le curseur ; sans curseur, le pose sur le premier choix.
+function valider(){
+  const els = choix();
+  if(els.includes(document.activeElement)) document.activeElement.click();
+  else els[0]?.focus();
+}
+
+function touche(t){
+  if(t === "A") valider();
+  else if(t === "B") retour();
+  else deplacer(t);
+}
+
+if(typeof document.addEventListener === "function"){
+  document.addEventListener("keydown", e => {
+    if(e.ctrlKey || e.metaKey || e.altKey) return;
+    const saisie = e.target.matches?.("textarea, input");
+    // Dans un champ de saisie, seules Échap sort ; le reste écrit.
+    if(saisie){ if(e.key === "Escape"){ e.preventDefault(); retour(); } return; }
+    // Entrée ou Espace sans curseur sur un choix : le curseur se pose (sur un bouton, le
+    // navigateur valide de lui-même ; en combat, Entrée fait aussi défiler le texte).
+    if((e.key === "Enter" || e.key === " ") && !choix().includes(document.activeElement)){
+      if(!$("#v-battle").classList.contains("on") || !busy){ e.preventDefault(); valider(); }
+      return;
+    }
+    const t = TOUCHES[e.key];
+    if(!t) return;
+    e.preventDefault();
+    touche(t);
+  });
+  // Pavé sous l'écran : mêmes actions que le clavier. Il ne prend pas le focus (mousedown), pour
+  // que le curseur reste sur le choix de l'écran.
+  document.querySelectorAll("#pad [data-touche]").forEach(b => {
+    b.addEventListener("mousedown", e => e.preventDefault());
+    b.addEventListener("click", () => touche(b.dataset.touche));
+  });
+}
+
+</script>
+<script>
 /* =================== CONSTRUCTION DES ÉCRANS =================== */
 function buildTitle(){
   const par = $("#parade");
@@ -3007,10 +3158,21 @@ function buildTitle(){
     par.appendChild(s);
   });
 }
+// Trio de départ (D34) : le trio classique d'abord, puis « Autre trio » en tire trois parmi les
+// 9 lignées, sans reprendre le trio affiché.
+let trio = LINES.filter(l=>l.starter);
+function autreTrio(){
+  const reste = LINES.filter(l => !trio.includes(l)), pris = [];
+  while(pris.length < 3) pris.push(reste.splice(Math.floor(Math.random()*reste.length), 1)[0]);
+  trio = pris.sort((a, b) => LINES.indexOf(a) - LINES.indexOf(b));
+  buildPick();
+  $("#pick-live").textContent = "Nouveau trio : "+trio.map(l => l.stages[0].name+" ("+l.type+")").join(", ")+".";
+  $("#pick-cards .card").focus();
+}
 function buildPick(){
   const box = $("#pick-cards");
   box.innerHTML = "";
-  LINES.filter(l=>l.starter).forEach(l=>{
+  trio.forEach(l=>{
     const d = l.stages[0];
     // Un vrai bouton : il se choisit au clavier, et sa description s'affiche aussi au focus.
     const c = document.createElement("button");
@@ -3022,7 +3184,7 @@ function buildPick(){
     const slot = document.createElement("span"); slot.className = "slot";
     slot.appendChild(makeSpriteCanvas(d.id, 72));
     c.insertBefore(slot, c.firstChild);
-    c.onmouseenter = c.onfocus = ()=>{ $("#pick-desc").textContent = d.desc; };
+    c.onfocus = ()=>{ $("#pick-desc").textContent = d.desc; };
     c.onclick = ()=>{ sfx.lvl(); startGame(l); };
     box.appendChild(c);
   });
@@ -3067,7 +3229,7 @@ function startGame(line, routeId = "lisiere"){
   stats.playMs = totalPlayMs();
   playStart = Date.now();
   campSnapshot = null;
-  team = [makeMon(line, 0, 5)];
+  team = [makeMon(line, 0, ROUTES[routeId].niveauDepart)];
   box = [];
   active = 0; streak = 0; capsules = 4; potions = 3; rappels = 1; busy = true;
   buffs = {force:0, garde:0, charme:0, encens:0};
@@ -3117,6 +3279,8 @@ loadSheets().then(()=>{
   buildTitle(); buildPick(); buildDex();
 });
 $("#btn-start").onclick = ()=>{ sfx.click(); show("#v-pick"); };
+$("#btn-reroll").onclick = ()=>{ sfx.click(); autreTrio(); };
+$("#btn-pick-back").onclick = ()=>{ sfx.click(); show("#v-title"); };
 $("#btn-dex").onclick = ()=>{ sfx.click(); show("#v-dex"); };
 $("#btn-dex-back").onclick = ()=>{ sfx.click(); show("#v-title"); };
 $("#btn-retry").onclick = ()=>{ sfx.click(); show("#v-title"); };

@@ -3,9 +3,12 @@
 .sr-only{position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden;
   clip:rect(0 0 0 0); white-space:nowrap; border:0;}
 button.card{font-family:inherit; color:inherit; width:100%;}
-/* Double anneau : le bleu ressort sur le crème, l'anneau clair sur la forêt sombre (3:1 partout). */
+/* Curseur façon console (D33) : le choix courant s'inverse, encre sur écran, avec un contour
+   d'encre ; pas de halo coloré. L'inversion et le contour dépassent 3:1 sur le crème et la forêt. */
 .card:focus-visible, .map-node:focus-visible, .lcd-btn:focus-visible, .mini-btn:focus-visible,
-.act:focus-visible, .map-box summary:focus-visible{outline:3px solid #1a4fd0; outline-offset:2px; box-shadow:0 0 0 5px #fffbe8;}
+.map-box summary:focus-visible, .map-arrow:focus-visible{outline:3px solid var(--ink); outline-offset:2px; box-shadow:0 0 0 5px var(--lcd);}
+.card:focus-visible, .lcd-btn.alt:focus-visible, .mini-btn:focus-visible, .map-node.s-atteignable:focus-visible{background:var(--ink); color:var(--lcd);}
+.card:focus-visible .tpill{color:var(--ink);}
 /* Titre qui reçoit le focus au changement d'écran : marqué par un fond, sans cadre. */
 .h-lcd:focus{outline:none;}
 .h-lcd:focus-visible{background:rgba(26,79,208,.12);}
@@ -32,17 +35,16 @@ h1.brand{margin:0; font-size:13px;}
 .map-arrow.up{top:66px;}
 .map-arrow.down{bottom:12px;}
 .map-arrow:disabled{opacity:.3; cursor:default;}
-.map-arrow:focus-visible{outline:3px solid #1a4fd0; outline-offset:2px;}
 
 .map-paths{position:absolute; inset:0; width:100%; height:100%;}
 .map-paths line{stroke:var(--ink2); stroke-width:2; stroke-dasharray:4 4; opacity:.7;}
 .map-paths line.done{stroke:var(--ink); stroke-width:4; stroke-dasharray:none; opacity:1;}
-.map-paths line.lit{stroke:#1a4fd0; stroke-width:3; stroke-dasharray:none; opacity:1;}
+.map-paths line.lit{stroke:var(--ink); stroke-width:3; stroke-dasharray:none; opacity:1;}
 
 .map-node{position:absolute; transform:translate(-50%, -50%); max-width:92px; min-height:44px;
   display:flex; align-items:center; justify-content:center; gap:3px;
   font-family:inherit; font-size:9px; line-height:1.15; color:var(--ink); text-align:center;
-  background:var(--lcd); border:1.5px dashed var(--ink2); border-radius:6px; padding:3px 2px;
+  background:var(--lcd); border:1.5px dashed var(--ink2); border-radius:0; padding:3px 2px;
   cursor:default; overflow:hidden;}
 .map-node .ic{font-size:13px; font-weight:bold;}
 .map-node .mk{font-size:10px;}
@@ -53,10 +55,9 @@ h1.brand{margin:0; font-size:13px;}
 /* La marque ● et la double bordure portent l'état ; la pulsation ne joue que 3 fois (WCAG 2.2.2). */
 .map-node.s-ici{border:3px double var(--ink); background:#fff3c4; animation:ici 1.4s ease-in-out 3;}
 .map-node.s-atteignable{border:3px solid var(--ink); cursor:pointer; background:#fffbe8; font-weight:bold;}
-.map-node.s-atteignable:hover{background:#fff3c4;}
 .map-node.k-fierce{color:#8a2a20;}
 .map-node.k-guardian{border-color:#8a2a20; color:#8a2a20; font-weight:bold;}
-.map-node.lit{background:#e3ecff;}
+.map-node.lit{border-style:solid; border-color:var(--ink);}
 .map-node.dim{opacity:.3;}
 @keyframes ici{50%{box-shadow:0 0 0 4px rgba(44,51,36,.25)}}
 

@@ -45,7 +45,9 @@ const player = () => team[active];
 function show(viewId){
   document.querySelectorAll(".view").forEach(v=>v.classList.remove("on"));
   $(viewId).classList.add("on");
-  $("#panel").style.display = (viewId==="#v-battle") ? "block" : "none";
+  // Même panneau partout : le menu de combat ou le pavé, jamais de changement de taille (D30).
+  $("#combat-ui").hidden = viewId !== "#v-battle";
+  $("#pad").hidden = viewId === "#v-battle";
   refreshBottom();
   // Changement d'écran : le focus va au titre de l'écran (WCAG 2.4.3), sauf en combat où les
   // boutons d'action le prennent dès qu'ils apparaissent.
