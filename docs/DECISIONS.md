@@ -197,3 +197,53 @@ XP ni capsule, la Boîte ne s'échange qu'au campement, et le code de sauvegarde
 - **À trancher avant le lot 3** : quel levier on accepte (XP propre à la Route, niveau de départ,
   seuils d'évolution, gardien plus faible, groupes de lignées des herbes). Le robot est simple :
   un joueur qui change de créature selon le type fera mieux, mais pas 15 fois mieux.
+
+## D25. Des Routes par plage de niveau, enchaînées avec la même équipe (2026-12-21, Yasik)
+
+- **Décision** : chaque Route a sa plage de niveaux. La Lisière va du N.3 au N.8 environ, avec un
+  gardien vers le N.10 (D24). La Route suivante reprend là où la précédente s'arrête, et on la
+  joue avec l'équipe de la précédente.
+- **Raison** : une seule Route ne peut pas porter toute la progression (D24). L'équilibrage se
+  règle en jouant, puis par la simulation.
+
+## D26. L'XP de toute l'équipe : réserve de fin de Route et entraînement au campement (2026-12-21, Yasik)
+
+- **Réserve d'XP** : à la fin d'une Route gagnée, une réserve d'XP égale à la moitié de l'XP gagnée
+  sur la Route se répartit à la main entre les créatures de l'équipe et de la Boîte.
+- **Entraînement** : au campement, 1 Potion donne 60 XP × la rangée à une créature au choix,
+  équipe ou Boîte. Pas à la Veillée.
+- **Écarté** : l'XP de soutien à 100 %. Elle récompense de rester passif.
+
+## D27. Le gardien reste annoncé dès le départ (2026-12-21, Yasik)
+
+- C'est le seul objectif connu de la Route : on capture en chemin ce qui le bat.
+
+## D28. La carte cachée : une case ne montre que sa nature (2026-12-21, Yasik, remplace GDD §5.2)
+
+- **Décision** : une case montre seulement son icône de nature (combat, féroce, événement, PNJ,
+  coffre, campement, Veillée, gardien). Type, niveau, nom d'événement et PNJ se découvrent sur
+  place. Comme dans les jeux de route de ce genre.
+- **Accessibilité** : le libellé accessible dit la même chose et rien de plus (« case de combat,
+  atteignable »). L'accessibilité ne doit pas lever la surprise.
+- **Conséquences** :
+  - le compagnon conseillé disparaît de la carte ; le combat le dit (« super efficace ») ;
+  - deux successeurs d'une même case n'ont jamais la même nature, sinon le choix ne voudrait rien
+    dire (invariant du générateur, version 2).
+
+## D29. Moins d'aides à l'écran (2026-12-21, Yasik)
+
+- **Décision** : pas de légende, pas de résumé des chemins, pas de phrase de consigne, pas de
+  panneau permanent sur la carte. Un bouton « ? » ouvre la légende ; un bouton « Équipe » montre
+  l'équipe et le sac. Le survol éclaire les sentiers encore possibles, sans texte.
+- **Raison** : si l'affordance est bonne, le joueur comprend sans mode d'emploi.
+
+## D30. Un écran fixe, comme une console (2026-12-21, Yasik)
+
+- **Décision** : tous les écrans, carte comprise, ont la taille de l'écran de combat. La carte
+  montre 4 rangées à la fois, centrées sur la position ; des flèches ▲ ▼ changent de page.
+- **Raison** : on est sur une pseudo Game Boy ; un écran qui s'allonge casse l'illusion.
+
+## D31. Pseudo de 3 lettres pour un futur classement (2026-12-21, Yasik)
+
+- Classement en ligne après les lots de gameplay : pseudo de 3 lettres façon borne d'arcade,
+  contrôles de vraisemblance côté serveur. Contact public du jeu : contact.route-1@mcyasik.fr.

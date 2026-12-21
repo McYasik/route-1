@@ -134,6 +134,10 @@ Titre → Choix du départ (et du gardien, si débloqué) → [ Route : carte �
 
 ### 5.2 Les étapes
 
+> **Mis à jour le 2026-12-21** : la carte est cachée (D28). Une case ne montre que sa nature ; la
+> colonne « Ce qu'affiche la carte » ci-dessous décrit désormais ce que l'étape révèle à l'arrivée.
+> Aides à l'écran réduites (D29), écran fixe (D30), XP d'équipe (D26), Routes par niveau (D25).
+
 Chaque étape montre sur la carte ce qu'il faut pour décider. Le détail se découvre sur place.
 
 | Étape | Ce qu'affiche la carte | Ce qui s'y passe | Contrepartie |
