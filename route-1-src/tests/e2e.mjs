@@ -147,7 +147,7 @@ async function route(s){
       }
       if(!codeCamp){
         await s.js(`document.querySelector("#btn-save").click()`);
-        codeCamp = await s.js(`document.querySelector("#save-output").value`);
+        codeCamp = await s.js(`saveCode()`);
         posCamp = await s.js("run.pos");
       }
       await s.js(`document.querySelector("#btn-resume").click()`);
@@ -161,7 +161,8 @@ async function route(s){
 
 async function chargerCode(s, code){
   await s.js(`show("#v-title"); document.querySelector("#btn-load").click()`);
-  await s.js(`document.querySelector("#load-input").value = ${JSON.stringify(code)}; document.querySelector("#btn-do-load").click()`);
+  await s.js(`document.querySelector("#load-input").value = ${JSON.stringify(code)}; document.querySelector("#btn-do-load").click();
+    if(!document.querySelector("#confirm").hidden) document.querySelector("#confirm-oui").click()`);
   return {vue: await s.js(`document.querySelector(".view.on").id`), erreur: await s.js(`document.querySelector("#load-err").textContent`)};
 }
 
@@ -375,18 +376,22 @@ try{
     await attendre(s, `document.querySelector(".view.on").id === "v-map"`);
     const avantMenu = await s.js(`JSON.stringify([run.seed, run.pos, team[0].line.type, team[0].lvl])`);
     const sauvee = await s.js(`!!lireSauvegarde()`);
-    // Menu en plein combat : la console redémarre, la partie reprend sur la carte avant ce combat.
-    await s.js(`document.querySelector("#map .s-atteignable").click()`);
+    // Menu en pleine étape (D44, Q3) : la console redémarre, et « Continuer » ramène dans la même
+    // étape, même adversaire ou même butin ; on ne revient plus avant elle.
+    await s.js(`(() => { const cases = [...document.querySelectorAll("#map .s-atteignable")];
+      (cases.find(b => nodeById(routeMap, b.dataset.id).kind === "wild") || cases[0]).click(); })()`);
     await pause(300);
+    const etapeAvant = await s.js(`JSON.stringify([run.pos, run.encours])`);
     await s.js(`document.querySelector("#btn-menu").click()`);
     await pause(1500);
     await attendre(s, `document.querySelectorAll("#pick-cards .card").length === 3`);
-    const titre = await s.js(`document.querySelector(".view.on").id === "v-title" && !document.querySelector("#btn-reprendre-route").disabled
-      && document.querySelector("#btn-reprendre-route small").textContent.includes("rangée 0/10")`);
+    const titre = await s.js(`document.querySelector(".view.on").id === "v-title" && !document.querySelector("#btn-reprendre-route").disabled`);
     await s.js(`document.querySelector("#btn-reprendre-route").click()`);
-    const repris = await attendre(s, `document.querySelector(".view.on").id === "v-map"`, 3000)
-      && await s.js(`JSON.stringify([run.seed, run.pos, team[0].line.type, team[0].lvl])`) === avantMenu;
-    verifier(sauvee && titre && repris, "Menu en plein combat : partie enregistrée, « Continuer » la retrouve sur la carte");
+    await pause(300);
+    const repris = await s.js(`JSON.stringify([run.pos, run.encours])`) === etapeAvant && await s.js(`run.phase === "node"
+      && ["v-battle", "v-event", "v-camp"].includes(document.querySelector(".view.on").id)`);
+    verifier(sauvee && titre && repris, "Menu en pleine étape : « Continuer » ramène dans la même étape, même adversaire ou butin");
+    await attendre(s, `!busy`, 8000);
     // Nouvelle partie alors qu'une partie existe : confirmation, « Non » d'abord (D42).
     const confirme = await s.js(`(() => { show("#v-title"); const st = document.querySelector("#btn-start"); st.focus(); st.click();
       const c = document.querySelector("#confirm");
@@ -397,16 +402,38 @@ try{
       st.click(); document.querySelector("#confirm-oui").click();
       return avert && renonce && document.querySelector(".view.on").id === "v-pick"; })()`);
     verifier(confirme, "nouvelle partie : la partie en cours n'est remplacée qu'après confirmation, Non a le curseur");
-    // Écran Sauvegarde : le code exporté est la partie en cours, et il se réimporte.
+    // Écran Sauvegarde (D44) : un code complet, qui se réimporte après confirmation et rend tout.
+    await s.js(`(() => { show("#v-title"); startGame(LINES[2]); stats.wins = 77; unlocked.premier = 1; autoSave(); })()`);
     const exporte = await s.js(`(() => { show("#v-title"); document.querySelector("#btn-load").click();
-      const c = document.querySelector("#save-export-route").value;
-      return document.querySelector(".view.on").id === "v-load" && c === lireSauvegarde("route") && c.length > 20; })()`);
-    const code = await s.js(`document.querySelector("#save-export-route").value`);
+      const d = lireCode(document.querySelector("#save-export").value);
+      return document.querySelector(".view.on").id === "v-load" && d.v === 3 && d.parties.route === lireSauvegarde("route") && d.profil.stats.wins === 77; })()`);
+    const code = await s.js(`document.querySelector("#save-export").value`);
+    await s.js(`(() => { effacerDonnees(); show("#v-title"); })()`);
+    const vide = await s.js(`stats.wins === 0 && !lireSauvegarde("route")`);
     const reimporte = await chargerCode(s, code);
-    verifier(exporte && reimporte.vue === "v-map", "Sauvegarde : le code exporté est la partie en cours et se réimporte");
+    verifier(exporte && vide && reimporte.vue === "v-title" && await s.js(`stats.wins === 77 && !!unlocked.premier && !document.querySelector("#btn-reprendre-route").disabled`),
+      "Sauvegarde : un code complet, importé après confirmation, rend parties, statistiques et succès");
+    // Le profil survit à une reprise de partie : reprendre ne remet plus les statistiques à zéro (bug 6).
+    verifier(await s.js(`(() => { stats.wins = 80; sauverProfil(); reprendre(lireSauvegarde("route")); return stats.wins === 80; })()`),
+      "profil : reprendre une partie garde les statistiques du joueur");
+    // Classement (Q4) : une Route reprise en cours depuis un code ne classe pas.
+    const importeOk = await s.js(`(() => { show("#v-title"); startGame(LINES[0]); run.path.push(routeMap.rows[1][0].id); autoSave();
+      const c = marquerImportee(saveCode()); return lireCode(c).run.importe === true && !lireCode(marquerImportee((startGame(LINES[0]), saveCode()))).run.importe; })()`);
+    verifier(importeOk, "classement : une Route entamée importée est marquée, une Route neuve ne l'est pas");
+    // Mode infini (D44) : l'adversaire apparu est gardé ; reprendre ramène le même.
+    await s.js(`(() => { show("#v-title"); startInfini(LINES[0]); })()`);
+    await attendre(s, `run.encours?.spec && enemy && !busy`, 8000);
+    const specAvant = await s.js(`JSON.stringify(run.encours.spec)`);
+    await s.js(`reprendre(lireSauvegarde("infini"))`);
+    await attendre(s, `enemy && !busy`, 8000);
+    verifier(await s.js(`JSON.stringify(run.encours.spec) === ${JSON.stringify(specAvant)} && LINES.indexOf(enemy.line) === JSON.parse(${JSON.stringify(specAvant)}).line`),
+      "mode infini : reprendre ramène le même adversaire, pas un nouveau tirage");
     // D38 : une partie infinie ne touche pas à la Route ; chacune a son « Reprendre ».
     const routeAvant = await s.js(`lireSauvegarde("route")`);
-    await s.js(`show("#v-title"); document.querySelector("#btn-infini").click(); document.querySelector("#pick-cards .card").click()`);
+    // Une partie infinie existe déjà (test précédent) : « Nouvelle » demande confirmation.
+    await s.js(`(() => { show("#v-title"); document.querySelector("#btn-infini").click();
+      if(!document.querySelector("#confirm").hidden) document.querySelector("#confirm-oui").click();
+      document.querySelector("#pick-cards .card").click(); })()`);
     await attendre(s, `run.mode === "infini" && enemy && !busy`, 8000);
     await s.js(`enterCamp()`);
     const deux = await s.js(`(() => { show("#v-title");
@@ -467,7 +494,7 @@ try{
       return box.includes(m) && document.activeElement.getAttribute("aria-label") === "Faire entrer " + stage(m).name + " dans l'équipe"; })()`);
     verifier(suit, "campement : après « Boîte », le curseur reste sur la même créature");
     // Champ de code en lecture seule : les flèches en sortent (plus de piège).
-    await s.js(`(() => { show("#v-title"); document.querySelector("#btn-load").click(); document.querySelector("#save-export-infini").focus(); })()`);
+    await s.js(`(() => { show("#v-title"); document.querySelector("#btn-load").click(); document.querySelector("#save-export").focus(); })()`);
     await touche("ArrowDown", "ArrowDown", 40);
     const sorti = await s.js(`document.activeElement.tagName === "BUTTON"`);
     await s.js(`document.querySelector("#load-input").focus()`);

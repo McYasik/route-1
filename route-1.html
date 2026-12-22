@@ -208,7 +208,6 @@ canvas.sprite{image-rendering:pixelated; image-rendering:crisp-edges; display:bl
 /* ---------- Sauvegarde, classement, initiales (D37) ---------- */
 .title-save{font-size:9.5px; text-align:center; min-height:12px; color:var(--ink);}
 #v-load .h2-lcd, #v-classement .h2-lcd{margin-top:8px;}
-#save-export-zone[hidden], #save-none[hidden]{display:none;}
 .file-lb{display:block; margin-top:4px;}
 .classement{font-size:10.5px; line-height:1.6; padding-left:0; list-style:none;}
 .classement .rg{display:inline-block; width:22px; color:var(--ink2);}
@@ -578,14 +577,14 @@ h1.brand{margin:0; font-size:13px;}
       <!-- CHARGER UNE PARTIE -->
       <div class="view" id="v-load">
         <h2 class="h-lcd" tabindex="-1">Sauvegarde</h2>
-        <p class="dexdesc">La partie s'enregistre toute seule dans ce navigateur. Garde-la ailleurs,
-          ou reprends une partie venue d'un autre appareil.</p>
+        <p class="dexdesc">Tout s'enregistre dans ce navigateur. Un seul code emporte tout : parties,
+          statistiques, succès, Monstridex et classement.</p>
         <h3 class="h2-lcd">Exporter</h3>
-        <p class="dexdesc" id="save-none">Aucune partie en cours.</p>
-        <!-- Une zone par mode qui a une partie : Route, puis infini. -->
-        <div id="save-export-zone"></div>
+        <!-- D44 : un code unique, la sauvegarde complète. -->
+        <textarea class="codearea" id="save-export" readonly aria-label="Code de sauvegarde complète"></textarea>
+        <div class="center-row"><button class="lcd-btn alt" id="btn-copier">Copier</button><button class="lcd-btn alt" id="btn-telecharger">Télécharger</button></div>
         <p class="campmsg" id="save-msg" role="status"></p>
-        <h3 class="h2-lcd">Importer une partie</h3>
+        <h3 class="h2-lcd">Importer</h3>
         <label class="sr-only" for="load-input">Code de sauvegarde à charger</label>
         <textarea class="codearea" id="load-input" placeholder="Colle ton code ici…"></textarea>
         <label class="dexdesc file-lb">Ou ouvre un fichier : <input type="file" id="save-file" accept=".txt,text/plain"></label>
@@ -2469,6 +2468,7 @@ async function afterVictory(vaincu = enemy){
     backToMap();
     return;
   }
+  run.encours = null;
   autoSave();
   if(streak > 0 && streak % CAMP_EVERY === 0) enterCamp();
   else nextEnemy();
@@ -2612,17 +2612,19 @@ async function nextEnemy(spec){
   verrouillerA();
   if(spec){
     const line = LINES[spec.line];
-    enemy = spec.ctx === "guardian" ? makeAlpha(line, spec.lvl, spec.si) : makeMon(line, spec.si, spec.lvl);
+    const alpha = spec.ctx === "guardian" || spec.ctx === "alpha";
+    enemy = alpha ? makeAlpha(line, spec.lvl, spec.si) : makeMon(line, spec.si, spec.lvl);
     enemy.ctx = spec.ctx;
     stats.seen[stage(enemy).id] = 1;
     drawFighter(enemy, true);
     setHolderStyle("#f-enemy .holder", line.ghost);
     $("#f-enemy").style.opacity = 1;
-    if(spec.ctx === "guardian"){
+    if(alpha){
       sfx.boss();
       $("#f-enemy").classList.add("bosshalo");
       refreshBars();
-      await say("La forêt se tait. Le "+stage(enemy).name+" ALPHA t'a vu·e arriver depuis longtemps.", 1100);
+      await say(spec.ctx === "guardian" ? "La forêt se tait. Le "+stage(enemy).name+" ALPHA t'a vu·e arriver depuis longtemps."
+        : "⚠ GRONDEMENT… Un "+stage(enemy).name+" ALPHA surgit !! (N."+enemy.lvl+")", 1100);
     }else{
       const moi = enemy;
       await anim("#f-enemy","appear",500);
@@ -2637,38 +2639,26 @@ async function nextEnemy(spec){
     mainMenu();
     return;
   }
-  const pool = LINES.filter(l => l !== player().line);
+  // Mode infini : l'adversaire est tiré ici, puis passe par la même voie qu'une étape de Route.
+  // Il est gardé dans la partie (D44) : le bouton Menu ne permet plus d'en tirer un autre.
+  // Les deux premiers combats évitent un type qui bat la créature active (D42, Q15).
+  const bat = l => effMult(l.moves[0].t, player().line.type) > 1;
+  let pool = LINES.filter(l => l !== player().line);
+  if(streak < 2 && pool.some(l => !bat(l))) pool = pool.filter(l => !bat(l));
   const line = pool[Math.floor(Math.random()*pool.length)];
+  let tire;
   if(bossPending){
     bossPending = false;
-    const lvl = player().lvl + 3;
-    enemy = makeAlpha(line, lvl);
-    stats.seen[stage(enemy).id] = 1;
-    drawFighter(enemy, true); // l'Alpha est un stade 3 : déjà le plus grand, le halo le distingue
-    setHolderStyle("#f-enemy .holder", line.ghost);
-    $("#f-enemy").style.opacity = 1;
-    sfx.boss();
-    $("#f-enemy").classList.add("bosshalo");
-    refreshBars();
-    await say("⚠ GRONDEMENT… Un "+stage(enemy).name+" ALPHA surgit !! (N."+lvl+")", 1100);
-    busy = false;
-    mainMenu();
-    return;
+    tire = {line:LINES.indexOf(line), lvl:player().lvl + 3, si:2, ctx:"alpha"};
+  }else{
+    // La série fait monter les niveaux jusqu'à 2 au-dessus de la créature active, et jamais plus
+    // d'un niveau sous elle (une équipe venue d'une Route n'écrase plus les débuts).
+    const lvl = Math.max(2, player().lvl - 1, Math.min(player().lvl + 2, 2 + Math.floor(streak*0.8) + Math.floor(Math.random()*2)));
+    tire = {line:LINES.indexOf(line), lvl, si:stageForLvl(lvl), ctx:"wild"};
   }
-  // Mode infini : la série fait monter les niveaux jusqu'à 2 au-dessus de la créature active, et
-  // jamais plus d'un niveau sous elle (une équipe venue d'une Route n'écrase plus les débuts).
-  const lvl = Math.max(2, player().lvl - 1, Math.min(player().lvl + 2, 2 + Math.floor(streak*0.8) + Math.floor(Math.random()*2)));
-  const si = stageForLvl(lvl);
-  enemy = makeMon(line, si, lvl);
-  stats.seen[stage(enemy).id] = 1;
-  drawFighter(enemy, true);
-  setHolderStyle("#f-enemy .holder", line.ghost);
-  $("#f-enemy").style.opacity = 1;
-  await anim("#f-enemy","appear",500);
-  refreshBars();
-  await say("Un "+stage(enemy).name+" sauvage apparaît ! (N."+lvl+")", 600);
-  busy = false;
-  mainMenu();
+  run.encours = {spec:tire};
+  autoSave();
+  return nextEnemy(tire);
 }
 
 </script>
@@ -2811,7 +2801,9 @@ const CODE_ILLISIBLE = "Ce code ne ressemble pas à un code de Route 1.";
 const CODE_VERSION = "Ce code vient d'une version différente du jeu.";
 // Valide un code en entier avant de toucher à la partie : un code refusé ne change rien.
 // Renvoie {ok:true} ou {ok:false, err:"message à afficher"}.
-function loadCode(code){
+// opts.profil : le code apporte aussi le profil (import d'un ancien code). Une reprise dans ce
+// navigateur, ou le retour au dernier campement, garde le profil actuel (D44).
+function loadCode(code, opts = {}){
   let d;
   try{ d = JSON.parse(decodeURIComponent(escape(atob(String(code).trim())))); }
   catch(e){ return {ok:false, err:CODE_ILLISIBLE}; }
@@ -2852,13 +2844,13 @@ function loadCode(code){
     buffs = Object.assign({force:0,garde:0,charme:0,encens:0}, d.buffs||{});
     camps = d.camps||0; bossPending = !!d.bossPending;
     quest = d.quest ? {npcIdx:d.quest.n, type:d.quest.type, t:d.quest.t, need:d.quest.need, got:d.quest.got, done:d.quest.done, text:d.quest.text, rewardObj:d.quest.rw} : null;
-    if(d.stats) stats = Object.assign(freshStats(), d.stats);
-    // Codes d'avant la lignée Son : sa capture était comptée sous le type Feu.
-    if(stats.caughtLines.Feu){ delete stats.caughtLines.Feu; stats.caughtLines.Son = 1; }
-    if(d.ach) unlocked = d.ach;
+    if(opts.profil && d.stats) appliquerProfil({stats:d.stats, ach:d.ach});
     // Un code v1, ou pris dans l'Au-delà, reprend dans l'Au-delà.
-    run = carte ? d.run : {mode:"infini"};
+    // L'infini garde son adversaire en cours et sa marque d'import (D44).
+    run = carte ? d.run : Object.assign({mode:"infini"}, d.run?.mode === "infini" ? {encours:d.run.encours || null, importe:!!d.run.importe} : {});
     routeMap = carte;
+    // Le temps déjà joué reste au profil ; le compteur repart d'ici.
+    if(!opts.profil) stats.playMs = totalPlayMs();
     playStart = Date.now();
     return {ok:true};
   }catch(e){ return {ok:false, err:CODE_ILLISIBLE}; }
@@ -2889,6 +2881,8 @@ const xpEntrainement = () => 150 + 100 * (run.palier || 0);
 // kind : "camp" ou "vigil" sur une Route, absent dans l'Au-delà.
 function enterCamp(kind){
   busy = true;
+  // En infini, être au campement veut dire qu'aucun combat n'est engagé : la reprise y revient (D44).
+  if(run && run.mode === "infini") run.encours = null;
   $("#camp-title").textContent = kind === "vigil" ? "⛺ Veillée" : "⛺ Campement";
   if(kind === "vigil"){
     // La Veillée conclut la Route sans l'effacer : 50 % des PV, réanimation à 25 %, états retirés.
@@ -3120,7 +3114,8 @@ function newRun(routeId, guardianChoice, palier = 0){
     guardianChoice: guardianChoice ?? null, palier, phase:"map", pos:"r0c0", path:["r0c0"], lastCamp:null,
     routeBuffs:{force:false, garde:false, charme:false, encens:false}, pending:null, hint:null,
     practice:false, resolved:false,
-    log:{captures:[], events:[], fierce:0, evolutions:[], lou:null, outcome:null}, startedAt:Date.now()};
+    log:{captures:[], events:[], fierce:0, evolutions:[], lou:null, outcome:null}, startedAt:Date.now(),
+    tempsJeu:0, depuis:Date.now(), encours:null};
   routeMap = genRoute(routeId, run.seed, run.gen, {guardian: run.guardianChoice ?? undefined, palier});
 }
 
@@ -3341,11 +3336,18 @@ function enterNode(id){
   if(!inRoute() || run.phase !== "map" || !reachable(run, routeMap).includes(id)) return;
   run.phase = "node";
   run.pos = id;
-  const n = nodeById(routeMap, id);
+  // Une étape entamée l'est pour de bon (D44, Q3) : la partie s'enregistre dès l'entrée, et le
+  // bouton Menu ramène ensuite au même combat ou au même butin, jamais avant l'étape.
+  run.encours = {id};
+  reprendreEtape(nodeById(routeMap, id));
+}
+// Joue l'étape entamée : à l'entrée, ou à la reprise d'une partie quittée en plein milieu.
+function reprendreEtape(n){
+  const spec = s => { run.encours.spec = run.encours.spec || s; autoSave(); return run.encours.spec; };
   switch(n.kind){
-    case "wild":     return startBattle({line:ligneSauvage(n), lvl:n.lvl, si:stageForLvl(n.lvl), ctx:"wild"});
-    case "fierce":   return startBattle({line:n.line, lvl:n.lvl, si:Math.min(2, stageForLvl(n.lvl) + 1), ctx:"fierce"});
-    case "guardian": return startBattle({line:n.line, lvl:n.lvl, si:stadeGardien(), ctx:"guardian"});
+    case "wild":     return startBattle(spec({line:ligneSauvage(n), lvl:n.lvl, si:stageForLvl(n.lvl), ctx:"wild"}));
+    case "fierce":   return startBattle(spec({line:n.line, lvl:n.lvl, si:Math.min(2, stageForLvl(n.lvl) + 1), ctx:"fierce"}));
+    case "guardian": return startBattle(spec({line:n.line, lvl:n.lvl, si:stadeGardien(), ctx:"guardian"}));
     case "camp":     return enterCamp("camp");
     case "vigil":    return enterCamp("vigil");
     default:         return showFind(n);
@@ -3369,6 +3371,7 @@ function startBattle(spec){
 function resolveNode(id){
   if(!inRoute() || run.path.includes(id)) return false;
   run.path.push(id);
+  run.encours = null;
   return true;
 }
 
@@ -3395,8 +3398,14 @@ function showFind(n){
   busy = true;
   const titres = {event:EVENTS[n.event]?.nom+" · "+EVENTS[n.event]?.indice, npc:NPCS[n.npc]?.name, loot:"Trouvaille"};
   $("#event-title").textContent = titres[n.kind] || "Étape";
-  const objets = [drawLoot()];
-  if(Math.random() < 0.25) objets.push(drawLoot());
+  // Butin tiré une fois, à la première entrée : quitter et revenir ne le change pas (D44).
+  if(!run.encours?.objets){
+    const tirage = [drawLoot()];
+    if(Math.random() < 0.25) tirage.push(drawLoot());
+    run.encours = Object.assign(run.encours || {id:n.id}, {objets:tirage});
+    autoSave();
+  }
+  const objets = run.encours.objets;
   const texte = n.kind === "loot" ? "Un sac oublié au pied d'un arbre…"
     : "Cette scène arrive bientôt. En attendant, tu trouves quelque chose au bord du sentier.";
   const zone = $("#event-box");
@@ -3450,7 +3459,8 @@ function endRoute(outcome){
   run.resolved = true;
   run.phase = "end";
   run.log.outcome = outcome;
-  run.duree = Date.now() - run.startedAt;
+  // Durée réelle de jeu (D44) ; une partie d'avant D44 n'a que sa date de départ.
+  run.duree = run.depuis ? (run.tempsJeu || 0) + (Date.now() - run.depuis) : Date.now() - run.startedAt;
   busy = true;
   // D26 : la réserve d'XP (moitié de l'XP gagnée sur la Route) se répartit à la main, par parts.
   run.reserve = outcome === "win" ? Math.floor((run.log.xp || 0) / 2) : 0;
@@ -3458,6 +3468,8 @@ function endRoute(outcome){
   autoSave();
   if(outcome === "win") signalRoute("gagnee");
   // D37 : une Route franchie peut entrer au classement local (initiales), avant le bilan.
+  // Une Route reprise en cours depuis un code ne classe pas (D44, Q4).
+  if(run.importe){ renderEnd(); return; }
   demanderNom("routes", {routes:(run.palier || 0) + 1, temps:run.duree},
     "Route franchie en "+fmtTime(run.duree)+". Inscris tes initiales au classement.", renderEnd);
 }
@@ -3666,7 +3678,7 @@ function renderStats(){
 // Le classement est local en attendant la mise en ligne (pseudo de 3 lettres).
 
 // Une sauvegarde par mode (D38) : le mode infini ne remplace jamais la Route, et inversement.
-const CLE_SCORES = "route1.scores", CLE_NOM = "route1.nom";
+const CLE_SCORES = "route1.scores", CLE_NOM = "route1.nom", CLE_PROFIL = "route1.profil";
 const MODES = ["route", "infini"];
 const clePartie = mode => "route1.partie." + mode;
 
@@ -3683,7 +3695,86 @@ function partieEnCours(){
   return team.some(m => m.hp > 0);
 }
 function autoSave(){
+  // Temps de jeu réel de la partie (D44) : il s'accumule entre deux enregistrements, et ne
+  // compte ni le temps passé onglet fermé ni la date inscrite dans un code.
+  if(run && run.depuis){ run.tempsJeu = (run.tempsJeu || 0) + (Date.now() - run.depuis); run.depuis = Date.now(); }
   if(partieEnCours()) ecrire(clePartie(run.mode), saveCode());
+  sauverProfil();
+}
+
+/* ---------- Profil du joueur (D44) ---------- */
+// Statistiques, succès et Monstridex appartiennent au joueur, pas à une partie : ils vivent à part
+// dans le navigateur. Avant, ils n'existaient que dans les codes de partie, et une reprise ou un
+// import les remplaçait (bug 6).
+function sauverProfil(){
+  if(typeof stats === "undefined") return;
+  ecrire(CLE_PROFIL, JSON.stringify({stats: Object.assign({}, stats, {playMs: totalPlayMs()}), ach: unlocked}));
+}
+function appliquerProfil(p){
+  if(!p) return;
+  stats = Object.assign(freshStats(), p.stats || {});
+  if(stats.caughtLines?.Feu){ delete stats.caughtLines.Feu; stats.caughtLines.Son = 1; }
+  unlocked = p.ach || {};
+  playStart = Date.now();
+}
+// Au démarrage. Première fois depuis D44 : le profil est repris de la partie enregistrée la plus
+// jouée, qui le portait jusqu'ici.
+function chargerProfil(){
+  let p = null;
+  try{ p = JSON.parse(lire(CLE_PROFIL) || "null"); }catch{ p = null; }
+  if(!p){
+    const tirer = c => { try{ const d = JSON.parse(decodeURIComponent(escape(atob(c)))); return d.stats ? {stats:d.stats, ach:d.ach} : null; }catch{ return null; } };
+    p = MODES.map(m => lire(clePartie(m))).filter(Boolean).map(tirer).filter(Boolean)
+      .sort((a, b) => (b.stats.playMs || 0) - (a.stats.playMs || 0))[0] || null;
+  }
+  appliquerProfil(p);
+}
+// Une page qui se ferme (onglet, bouton Menu) garde ce que le joueur vient de débloquer.
+if(typeof addEventListener === "function") addEventListener("pagehide", sauverProfil);
+
+/* ---------- Sauvegarde complète (D44, Q14) ---------- */
+// « Une save, ça save » : un seul code emporte tout, les deux parties, le profil, le classement
+// de ce navigateur et les initiales. L'importer remplace tout, après confirmation.
+function codeComplet(){
+  sauverProfil();
+  const d = {v:3, parties:{route: lire(clePartie("route")), infini: lire(clePartie("infini"))},
+    profil: JSON.parse(lire(CLE_PROFIL) || "null"), scores: JSON.parse(lire(CLE_SCORES) || "null"), nom: lire(CLE_NOM)};
+  return btoa(unescape(encodeURIComponent(JSON.stringify(d))));
+}
+const lireCode = code => { try{ return JSON.parse(decodeURIComponent(escape(atob(String(code).trim())))); }catch{ return null; } };
+// Une partie qui arrive par un code en cours de route ne classe plus (D44, Q4) : on peut avoir
+// écrit son score soi-même. Une partie commencée de zéro après l'import classe normalement.
+function marquerImportee(code){
+  const d = lireCode(code);
+  if(!d) return code;
+  const entamee = d.run?.mode === "route" ? (d.run.path || []).length > 1 : (d.streak || 0) > 0;
+  if(!entamee) return code;
+  d.run = Object.assign(d.run || {mode:"infini"}, {importe:true});
+  return btoa(unescape(encodeURIComponent(JSON.stringify(d))));
+}
+// Vérifie tout avant d'écrire quoi que ce soit : un code refusé ne change rien.
+// Renvoie {ok, err, complet} ; complet = sauvegarde v3 (tout), sinon un ancien code de partie.
+function importer(code){
+  const d = lireCode(code);
+  if(!d || typeof d !== "object") return {ok:false, err:CODE_ILLISIBLE};
+  if(d.v === 3){
+    const parties = d.parties || {};
+    for(const m of MODES) if(parties[m]){ const r = loadCode(parties[m]); if(!r.ok) return r; }
+    oublierPartie();
+    for(const m of MODES) if(parties[m]) ecrire(clePartie(m), marquerImportee(parties[m]));
+    if(d.profil) ecrire(CLE_PROFIL, JSON.stringify(d.profil)); else effacer(CLE_PROFIL);
+    if(d.scores) ecrire(CLE_SCORES, JSON.stringify(d.scores)); else effacer(CLE_SCORES);
+    if(d.nom) ecrire(CLE_NOM, d.nom);
+    chargerProfil();
+    return {ok:true, complet:true};
+  }
+  // Ancien code d'une seule partie (v1, v2) : il remplace la partie de son mode et apporte le
+  // profil qu'il portait.
+  const r = loadCode(code, {profil:true});
+  if(!r.ok) return r;
+  ecrire(clePartie(run.mode), marquerImportee(code));
+  sauverProfil();
+  return {ok:true, complet:false, mode: run.mode};
 }
 // Sans mode : la première partie trouvée (Route d'abord).
 const lireSauvegarde = mode => mode ? lire(clePartie(mode)) : (lire(clePartie("route")) || lire(clePartie("infini")));
@@ -3697,6 +3788,7 @@ function oublierPartie(mode){ for(const m of mode ? [mode] : MODES) effacer(cleP
     ecrire(clePartie(d.run?.mode === "route" ? "route" : "infini"), ancien); }catch{ /* illisible : abandonné */ }
   effacer("route1.partie");
 })();
+chargerProfil();
 
 // Résumé lisible d'un code, pour le titre : « Route · rangée 4/10 · Échoquille N.8 ».
 function resumeSauvegarde(code){
@@ -3719,15 +3811,19 @@ function reprendre(code = lireSauvegarde()){
   if(!r.ok) return r;
   ecrire(clePartie(run.mode), code);
   busy = false;
+  run.depuis = Date.now();
   if(run.mode === "route"){
     if(run.phase === "end"){ renderEnd(); return r; }
     const n = nodeById(routeMap, run.pos);
     if(run.phase === "node" && (n.kind === "camp" || n.kind === "vigil")){ resumeFromCode(); return r; }
-    // Une étape quittée en plein combat reprend sur la carte, avant ce combat.
+    // Une étape entamée l'est pour de bon (D44, Q3) : on y revient, même adversaire, même butin.
+    if(run.phase === "node" && run.encours?.id === run.pos){ reprendreEtape(n); return r; }
     run.phase = "map";
     showMap();
     return r;
   }
+  // Mode infini : un adversaire déjà apparu revient, au lieu d'en tirer un autre.
+  if(run.encours?.spec){ startBattle(run.encours.spec); return r; }
   resumeFromCode();
   return r;
 }
@@ -3745,6 +3841,8 @@ function effacerDonnees(){
   oublierPartie();
   effacer(CLE_SCORES);
   effacer(CLE_NOM);
+  effacer(CLE_PROFIL);
+  appliquerProfil({});
 }
 
 /* ---------- Classement local ---------- */
@@ -4223,7 +4321,8 @@ function gameOver(){
   $("#over-score").textContent = streak;
   $("#over-msg").textContent = streak === 1 ? "victoire d'affilée" : "victoires d'affilée";
   signalInfini();
-  if(streak > 0) demanderNom("infini", {serie:streak}, "Série de "+pluriel(streak, "victoire")+". Inscris tes initiales au classement.", () => show("#v-over"));
+  // Une série reprise en cours depuis un code ne classe pas (D44, Q4).
+  if(streak > 0 && !run.importe) demanderNom("infini", {serie:streak}, "Série de "+pluriel(streak, "victoire")+". Inscris tes initiales au classement.", () => show("#v-over"));
   else show("#v-over");
 }
 
@@ -4332,56 +4431,47 @@ $("#btn-save").onclick = ()=>{
   sfx.click();
   const ta = $("#save-output");
   if(ta.style.display === "none"){
-    ta.value = saveCode();
+    ta.value = codeComplet();
     ta.style.display = "block";
     ta.focus(); ta.select();
     campMsg("Copie ce code précieusement : il contient toute ta partie.");
   }else{ ta.style.display = "none"; }
 };
-// Écran Sauvegarde (D37) : exporter la partie en cours (code, fichier) ou en importer une.
+// Écran Sauvegarde (D37, D44) : exporter la sauvegarde complète (code, fichier) ou en importer une.
 $("#btn-load").onclick = ()=>{
   sfx.click();
-  const zone = $("#save-export-zone");
-  zone.innerHTML = "";
-  let aucune = true;
-  for(const m of ["route", "infini"]){
-    const code = lireSauvegarde(m);
-    if(!code) continue;
-    aucune = false;
-    const titre = m === "route" ? "Route" : "Mode infini";
-    const bloc = document.createElement("div");
-    bloc.className = "export";
-    bloc.innerHTML = '<p class="dexdesc"><b>'+titre+'</b> : '+resumeSauvegarde(code)+'</p>' +
-      '<textarea class="codearea" id="save-export-'+m+'" readonly aria-label="Code de la partie, '+titre+'"></textarea>' +
-      '<div class="center-row"><button class="lcd-btn alt">Copier</button><button class="lcd-btn alt">Télécharger</button></div>';
-    bloc.querySelector("textarea").value = code;
-    const [copier, telecharger] = bloc.querySelectorAll("button");
-    copier.setAttribute("aria-label", "Copier le code, "+titre);
-    telecharger.setAttribute("aria-label", "Télécharger le code, "+titre);
-    copier.onclick = ()=>copierCode(bloc.querySelector("textarea"));
-    telecharger.onclick = ()=>telechargerCode(code, m);
-    zone.appendChild(bloc);
-  }
-  $("#save-none").hidden = !aucune;
+  $("#save-export").value = codeComplet();
   $("#save-msg").textContent = "";
   $("#load-err").textContent = ""; $("#load-input").value = "";
   show("#v-load");
 };
 $("#btn-load-back").onclick = ()=>{ sfx.click(); show("#v-title"); };
+$("#btn-copier").onclick = ()=>copierCode($("#save-export"));
+$("#btn-telecharger").onclick = ()=>telechargerCode($("#save-export").value);
+// Importer remplace tout (D44, Q14) : on le dit, et on attend un « Oui ».
 $("#btn-do-load").onclick = ()=>{
   sfx.click();
-  const r = reprendre($("#load-input").value.trim());
-  if(r.ok) sfx.lvl();
-  else{ sfx.fail(); $("#load-err").textContent = r.err; }
+  const code = $("#load-input").value.trim();
+  if(!lireCode(code)){ sfx.fail(); $("#load-err").textContent = CODE_ILLISIBLE; return; }
+  confirmer("Ce code remplace tout ce que ce navigateur garde : parties, statistiques, succès, Monstridex et classement. Continuer ?",
+    "Remplacer", ()=>{
+      const r = importer(code);
+      if(!r.ok){ sfx.fail(); $("#load-err").textContent = r.err; return; }
+      sfx.lvl();
+      // Ancien code d'une seule partie : on la reprend aussitôt, comme avant. Sauvegarde complète :
+      // retour au titre, où chaque mode a son « Continuer ».
+      if(!r.complet) reprendre(lireSauvegarde(r.mode));
+      else{ show("#v-title"); $("#title-save").textContent = "Sauvegarde chargée."; }
+    });
 };
 async function copierCode(ta){
   sfx.click();
   try{ await navigator.clipboard.writeText(ta.value); $("#save-msg").textContent = "Code copié."; }
   catch{ ta.focus(); ta.select(); $("#save-msg").textContent = "Code sélectionné : copie-le avec Ctrl+C."; }
 }
-function telechargerCode(code, mode){
+function telechargerCode(code){
   sfx.click();
-  const nom = "route-1-sauvegarde-"+mode+".txt";
+  const nom = "route-1-sauvegarde.txt";
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([code], {type:"text/plain"}));
   a.download = nom;

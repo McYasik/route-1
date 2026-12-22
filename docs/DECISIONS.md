@@ -417,3 +417,17 @@ Sept profils, 49 parties, note moyenne 6,1/10. La synthèse annotée par Yasik r
   natures différentes », moins d'une carte sur sept passait le contrôle. Un chemin offre toujours
   en moyenne 3 rangées de vrai choix sur 7 ; à revoir avec les statistiques Netlify et la
   deuxième vague de testeurs, en assouplissant une des deux règles si besoin.
+
+## D44. Menu sans triche, sauvegarde complète (2026-12-22)
+
+- **Étape engagée** : entrer dans une case la fige (`run.encours`). Quitter par Menu puis
+  reprendre ramène le même combat, le même adversaire ou le même butin. En infini, l'adversaire
+  apparu est gardé de la même façon ; le campement efface ce combat engagé.
+- **Profil séparé** (`route1.profil`) : statistiques, succès et Monstridex vivent hors des parties.
+  Reprendre une partie ne les remet plus à zéro.
+- **Code complet (v3)** : l'écran Sauvegarde exporte un seul code avec les deux parties, le
+  profil, les classements et les initiales. L'importer remplace tout, après une confirmation qui
+  le dit. Les anciens codes (v1, v2) restent lisibles.
+- **Temps de jeu réel** : la durée d'une Route compte le temps passé en jeu, pas l'heure de départ.
+- **Classement** : une partie reprise en cours depuis un code (Route entamée, série infinie
+  commencée) est marquée et ne se classe pas. Une partie recommencée de zéro après import compte.

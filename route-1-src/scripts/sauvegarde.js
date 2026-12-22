@@ -4,7 +4,7 @@
 // Le classement est local en attendant la mise en ligne (pseudo de 3 lettres).
 
 // Une sauvegarde par mode (D38) : le mode infini ne remplace jamais la Route, et inversement.
-const CLE_SCORES = "route1.scores", CLE_NOM = "route1.nom";
+const CLE_SCORES = "route1.scores", CLE_NOM = "route1.nom", CLE_PROFIL = "route1.profil";
 const MODES = ["route", "infini"];
 const clePartie = mode => "route1.partie." + mode;
 
@@ -21,7 +21,86 @@ function partieEnCours(){
   return team.some(m => m.hp > 0);
 }
 function autoSave(){
+  // Temps de jeu réel de la partie (D44) : il s'accumule entre deux enregistrements, et ne
+  // compte ni le temps passé onglet fermé ni la date inscrite dans un code.
+  if(run && run.depuis){ run.tempsJeu = (run.tempsJeu || 0) + (Date.now() - run.depuis); run.depuis = Date.now(); }
   if(partieEnCours()) ecrire(clePartie(run.mode), saveCode());
+  sauverProfil();
+}
+
+/* ---------- Profil du joueur (D44) ---------- */
+// Statistiques, succès et Monstridex appartiennent au joueur, pas à une partie : ils vivent à part
+// dans le navigateur. Avant, ils n'existaient que dans les codes de partie, et une reprise ou un
+// import les remplaçait (bug 6).
+function sauverProfil(){
+  if(typeof stats === "undefined") return;
+  ecrire(CLE_PROFIL, JSON.stringify({stats: Object.assign({}, stats, {playMs: totalPlayMs()}), ach: unlocked}));
+}
+function appliquerProfil(p){
+  if(!p) return;
+  stats = Object.assign(freshStats(), p.stats || {});
+  if(stats.caughtLines?.Feu){ delete stats.caughtLines.Feu; stats.caughtLines.Son = 1; }
+  unlocked = p.ach || {};
+  playStart = Date.now();
+}
+// Au démarrage. Première fois depuis D44 : le profil est repris de la partie enregistrée la plus
+// jouée, qui le portait jusqu'ici.
+function chargerProfil(){
+  let p = null;
+  try{ p = JSON.parse(lire(CLE_PROFIL) || "null"); }catch{ p = null; }
+  if(!p){
+    const tirer = c => { try{ const d = JSON.parse(decodeURIComponent(escape(atob(c)))); return d.stats ? {stats:d.stats, ach:d.ach} : null; }catch{ return null; } };
+    p = MODES.map(m => lire(clePartie(m))).filter(Boolean).map(tirer).filter(Boolean)
+      .sort((a, b) => (b.stats.playMs || 0) - (a.stats.playMs || 0))[0] || null;
+  }
+  appliquerProfil(p);
+}
+// Une page qui se ferme (onglet, bouton Menu) garde ce que le joueur vient de débloquer.
+if(typeof addEventListener === "function") addEventListener("pagehide", sauverProfil);
+
+/* ---------- Sauvegarde complète (D44, Q14) ---------- */
+// « Une save, ça save » : un seul code emporte tout, les deux parties, le profil, le classement
+// de ce navigateur et les initiales. L'importer remplace tout, après confirmation.
+function codeComplet(){
+  sauverProfil();
+  const d = {v:3, parties:{route: lire(clePartie("route")), infini: lire(clePartie("infini"))},
+    profil: JSON.parse(lire(CLE_PROFIL) || "null"), scores: JSON.parse(lire(CLE_SCORES) || "null"), nom: lire(CLE_NOM)};
+  return btoa(unescape(encodeURIComponent(JSON.stringify(d))));
+}
+const lireCode = code => { try{ return JSON.parse(decodeURIComponent(escape(atob(String(code).trim())))); }catch{ return null; } };
+// Une partie qui arrive par un code en cours de route ne classe plus (D44, Q4) : on peut avoir
+// écrit son score soi-même. Une partie commencée de zéro après l'import classe normalement.
+function marquerImportee(code){
+  const d = lireCode(code);
+  if(!d) return code;
+  const entamee = d.run?.mode === "route" ? (d.run.path || []).length > 1 : (d.streak || 0) > 0;
+  if(!entamee) return code;
+  d.run = Object.assign(d.run || {mode:"infini"}, {importe:true});
+  return btoa(unescape(encodeURIComponent(JSON.stringify(d))));
+}
+// Vérifie tout avant d'écrire quoi que ce soit : un code refusé ne change rien.
+// Renvoie {ok, err, complet} ; complet = sauvegarde v3 (tout), sinon un ancien code de partie.
+function importer(code){
+  const d = lireCode(code);
+  if(!d || typeof d !== "object") return {ok:false, err:CODE_ILLISIBLE};
+  if(d.v === 3){
+    const parties = d.parties || {};
+    for(const m of MODES) if(parties[m]){ const r = loadCode(parties[m]); if(!r.ok) return r; }
+    oublierPartie();
+    for(const m of MODES) if(parties[m]) ecrire(clePartie(m), marquerImportee(parties[m]));
+    if(d.profil) ecrire(CLE_PROFIL, JSON.stringify(d.profil)); else effacer(CLE_PROFIL);
+    if(d.scores) ecrire(CLE_SCORES, JSON.stringify(d.scores)); else effacer(CLE_SCORES);
+    if(d.nom) ecrire(CLE_NOM, d.nom);
+    chargerProfil();
+    return {ok:true, complet:true};
+  }
+  // Ancien code d'une seule partie (v1, v2) : il remplace la partie de son mode et apporte le
+  // profil qu'il portait.
+  const r = loadCode(code, {profil:true});
+  if(!r.ok) return r;
+  ecrire(clePartie(run.mode), marquerImportee(code));
+  sauverProfil();
+  return {ok:true, complet:false, mode: run.mode};
 }
 // Sans mode : la première partie trouvée (Route d'abord).
 const lireSauvegarde = mode => mode ? lire(clePartie(mode)) : (lire(clePartie("route")) || lire(clePartie("infini")));
@@ -35,6 +114,7 @@ function oublierPartie(mode){ for(const m of mode ? [mode] : MODES) effacer(cleP
     ecrire(clePartie(d.run?.mode === "route" ? "route" : "infini"), ancien); }catch{ /* illisible : abandonné */ }
   effacer("route1.partie");
 })();
+chargerProfil();
 
 // Résumé lisible d'un code, pour le titre : « Route · rangée 4/10 · Échoquille N.8 ».
 function resumeSauvegarde(code){
@@ -57,15 +137,19 @@ function reprendre(code = lireSauvegarde()){
   if(!r.ok) return r;
   ecrire(clePartie(run.mode), code);
   busy = false;
+  run.depuis = Date.now();
   if(run.mode === "route"){
     if(run.phase === "end"){ renderEnd(); return r; }
     const n = nodeById(routeMap, run.pos);
     if(run.phase === "node" && (n.kind === "camp" || n.kind === "vigil")){ resumeFromCode(); return r; }
-    // Une étape quittée en plein combat reprend sur la carte, avant ce combat.
+    // Une étape entamée l'est pour de bon (D44, Q3) : on y revient, même adversaire, même butin.
+    if(run.phase === "node" && run.encours?.id === run.pos){ reprendreEtape(n); return r; }
     run.phase = "map";
     showMap();
     return r;
   }
+  // Mode infini : un adversaire déjà apparu revient, au lieu d'en tirer un autre.
+  if(run.encours?.spec){ startBattle(run.encours.spec); return r; }
   resumeFromCode();
   return r;
 }
@@ -83,6 +167,8 @@ function effacerDonnees(){
   oublierPartie();
   effacer(CLE_SCORES);
   effacer(CLE_NOM);
+  effacer(CLE_PROFIL);
+  appliquerProfil({});
 }
 
 /* ---------- Classement local ---------- */

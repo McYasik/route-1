@@ -76,7 +76,7 @@ try{
   verifier(cles(mesures, "partie").some(k => k.includes("/partie/route/2/")), "partie lancée : mode et lignée de départ");
 
   // Fin de Route gagnée : signal, puis initiales envoyées au classement en ligne.
-  await js(`run.startedAt = Date.now() - 600000; endRoute("win"); 1`);
+  await js(`run.tempsJeu = 600000; endRoute("win"); 1`);   // 10 min de jeu réel (D44)
   await pause(400);
   verifier(cles(mesures, "route").some(k => k.includes("/route/gagnee/10/0/")), "Route gagnée : issue, palier, gardien, équipe");
   verifier(await js(`document.querySelector(".view.on").id`) === "v-nom", "un score entre au classement en ligne vide : initiales demandées");

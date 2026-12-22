@@ -26,7 +26,8 @@ function newRun(routeId, guardianChoice, palier = 0){
     guardianChoice: guardianChoice ?? null, palier, phase:"map", pos:"r0c0", path:["r0c0"], lastCamp:null,
     routeBuffs:{force:false, garde:false, charme:false, encens:false}, pending:null, hint:null,
     practice:false, resolved:false,
-    log:{captures:[], events:[], fierce:0, evolutions:[], lou:null, outcome:null}, startedAt:Date.now()};
+    log:{captures:[], events:[], fierce:0, evolutions:[], lou:null, outcome:null}, startedAt:Date.now(),
+    tempsJeu:0, depuis:Date.now(), encours:null};
   routeMap = genRoute(routeId, run.seed, run.gen, {guardian: run.guardianChoice ?? undefined, palier});
 }
 
@@ -247,11 +248,18 @@ function enterNode(id){
   if(!inRoute() || run.phase !== "map" || !reachable(run, routeMap).includes(id)) return;
   run.phase = "node";
   run.pos = id;
-  const n = nodeById(routeMap, id);
+  // Une étape entamée l'est pour de bon (D44, Q3) : la partie s'enregistre dès l'entrée, et le
+  // bouton Menu ramène ensuite au même combat ou au même butin, jamais avant l'étape.
+  run.encours = {id};
+  reprendreEtape(nodeById(routeMap, id));
+}
+// Joue l'étape entamée : à l'entrée, ou à la reprise d'une partie quittée en plein milieu.
+function reprendreEtape(n){
+  const spec = s => { run.encours.spec = run.encours.spec || s; autoSave(); return run.encours.spec; };
   switch(n.kind){
-    case "wild":     return startBattle({line:ligneSauvage(n), lvl:n.lvl, si:stageForLvl(n.lvl), ctx:"wild"});
-    case "fierce":   return startBattle({line:n.line, lvl:n.lvl, si:Math.min(2, stageForLvl(n.lvl) + 1), ctx:"fierce"});
-    case "guardian": return startBattle({line:n.line, lvl:n.lvl, si:stadeGardien(), ctx:"guardian"});
+    case "wild":     return startBattle(spec({line:ligneSauvage(n), lvl:n.lvl, si:stageForLvl(n.lvl), ctx:"wild"}));
+    case "fierce":   return startBattle(spec({line:n.line, lvl:n.lvl, si:Math.min(2, stageForLvl(n.lvl) + 1), ctx:"fierce"}));
+    case "guardian": return startBattle(spec({line:n.line, lvl:n.lvl, si:stadeGardien(), ctx:"guardian"}));
     case "camp":     return enterCamp("camp");
     case "vigil":    return enterCamp("vigil");
     default:         return showFind(n);
@@ -275,6 +283,7 @@ function startBattle(spec){
 function resolveNode(id){
   if(!inRoute() || run.path.includes(id)) return false;
   run.path.push(id);
+  run.encours = null;
   return true;
 }
 
@@ -301,8 +310,14 @@ function showFind(n){
   busy = true;
   const titres = {event:EVENTS[n.event]?.nom+" · "+EVENTS[n.event]?.indice, npc:NPCS[n.npc]?.name, loot:"Trouvaille"};
   $("#event-title").textContent = titres[n.kind] || "Étape";
-  const objets = [drawLoot()];
-  if(Math.random() < 0.25) objets.push(drawLoot());
+  // Butin tiré une fois, à la première entrée : quitter et revenir ne le change pas (D44).
+  if(!run.encours?.objets){
+    const tirage = [drawLoot()];
+    if(Math.random() < 0.25) tirage.push(drawLoot());
+    run.encours = Object.assign(run.encours || {id:n.id}, {objets:tirage});
+    autoSave();
+  }
+  const objets = run.encours.objets;
   const texte = n.kind === "loot" ? "Un sac oublié au pied d'un arbre…"
     : "Cette scène arrive bientôt. En attendant, tu trouves quelque chose au bord du sentier.";
   const zone = $("#event-box");
@@ -356,7 +371,8 @@ function endRoute(outcome){
   run.resolved = true;
   run.phase = "end";
   run.log.outcome = outcome;
-  run.duree = Date.now() - run.startedAt;
+  // Durée réelle de jeu (D44) ; une partie d'avant D44 n'a que sa date de départ.
+  run.duree = run.depuis ? (run.tempsJeu || 0) + (Date.now() - run.depuis) : Date.now() - run.startedAt;
   busy = true;
   // D26 : la réserve d'XP (moitié de l'XP gagnée sur la Route) se répartit à la main, par parts.
   run.reserve = outcome === "win" ? Math.floor((run.log.xp || 0) / 2) : 0;
@@ -364,6 +380,8 @@ function endRoute(outcome){
   autoSave();
   if(outcome === "win") signalRoute("gagnee");
   // D37 : une Route franchie peut entrer au classement local (initiales), avant le bilan.
+  // Une Route reprise en cours depuis un code ne classe pas (D44, Q4).
+  if(run.importe){ renderEnd(); return; }
   demanderNom("routes", {routes:(run.palier || 0) + 1, temps:run.duree},
     "Route franchie en "+fmtTime(run.duree)+". Inscris tes initiales au classement.", renderEnd);
 }

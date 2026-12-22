@@ -148,7 +148,8 @@ function gameOver(){
   $("#over-score").textContent = streak;
   $("#over-msg").textContent = streak === 1 ? "victoire d'affilée" : "victoires d'affilée";
   signalInfini();
-  if(streak > 0) demanderNom("infini", {serie:streak}, "Série de "+pluriel(streak, "victoire")+". Inscris tes initiales au classement.", () => show("#v-over"));
+  // Une série reprise en cours depuis un code ne classe pas (D44, Q4).
+  if(streak > 0 && !run.importe) demanderNom("infini", {serie:streak}, "Série de "+pluriel(streak, "victoire")+". Inscris tes initiales au classement.", () => show("#v-over"));
   else show("#v-over");
 }
 
@@ -257,56 +258,47 @@ $("#btn-save").onclick = ()=>{
   sfx.click();
   const ta = $("#save-output");
   if(ta.style.display === "none"){
-    ta.value = saveCode();
+    ta.value = codeComplet();
     ta.style.display = "block";
     ta.focus(); ta.select();
     campMsg("Copie ce code précieusement : il contient toute ta partie.");
   }else{ ta.style.display = "none"; }
 };
-// Écran Sauvegarde (D37) : exporter la partie en cours (code, fichier) ou en importer une.
+// Écran Sauvegarde (D37, D44) : exporter la sauvegarde complète (code, fichier) ou en importer une.
 $("#btn-load").onclick = ()=>{
   sfx.click();
-  const zone = $("#save-export-zone");
-  zone.innerHTML = "";
-  let aucune = true;
-  for(const m of ["route", "infini"]){
-    const code = lireSauvegarde(m);
-    if(!code) continue;
-    aucune = false;
-    const titre = m === "route" ? "Route" : "Mode infini";
-    const bloc = document.createElement("div");
-    bloc.className = "export";
-    bloc.innerHTML = '<p class="dexdesc"><b>'+titre+'</b> : '+resumeSauvegarde(code)+'</p>' +
-      '<textarea class="codearea" id="save-export-'+m+'" readonly aria-label="Code de la partie, '+titre+'"></textarea>' +
-      '<div class="center-row"><button class="lcd-btn alt">Copier</button><button class="lcd-btn alt">Télécharger</button></div>';
-    bloc.querySelector("textarea").value = code;
-    const [copier, telecharger] = bloc.querySelectorAll("button");
-    copier.setAttribute("aria-label", "Copier le code, "+titre);
-    telecharger.setAttribute("aria-label", "Télécharger le code, "+titre);
-    copier.onclick = ()=>copierCode(bloc.querySelector("textarea"));
-    telecharger.onclick = ()=>telechargerCode(code, m);
-    zone.appendChild(bloc);
-  }
-  $("#save-none").hidden = !aucune;
+  $("#save-export").value = codeComplet();
   $("#save-msg").textContent = "";
   $("#load-err").textContent = ""; $("#load-input").value = "";
   show("#v-load");
 };
 $("#btn-load-back").onclick = ()=>{ sfx.click(); show("#v-title"); };
+$("#btn-copier").onclick = ()=>copierCode($("#save-export"));
+$("#btn-telecharger").onclick = ()=>telechargerCode($("#save-export").value);
+// Importer remplace tout (D44, Q14) : on le dit, et on attend un « Oui ».
 $("#btn-do-load").onclick = ()=>{
   sfx.click();
-  const r = reprendre($("#load-input").value.trim());
-  if(r.ok) sfx.lvl();
-  else{ sfx.fail(); $("#load-err").textContent = r.err; }
+  const code = $("#load-input").value.trim();
+  if(!lireCode(code)){ sfx.fail(); $("#load-err").textContent = CODE_ILLISIBLE; return; }
+  confirmer("Ce code remplace tout ce que ce navigateur garde : parties, statistiques, succès, Monstridex et classement. Continuer ?",
+    "Remplacer", ()=>{
+      const r = importer(code);
+      if(!r.ok){ sfx.fail(); $("#load-err").textContent = r.err; return; }
+      sfx.lvl();
+      // Ancien code d'une seule partie : on la reprend aussitôt, comme avant. Sauvegarde complète :
+      // retour au titre, où chaque mode a son « Continuer ».
+      if(!r.complet) reprendre(lireSauvegarde(r.mode));
+      else{ show("#v-title"); $("#title-save").textContent = "Sauvegarde chargée."; }
+    });
 };
 async function copierCode(ta){
   sfx.click();
   try{ await navigator.clipboard.writeText(ta.value); $("#save-msg").textContent = "Code copié."; }
   catch{ ta.focus(); ta.select(); $("#save-msg").textContent = "Code sélectionné : copie-le avec Ctrl+C."; }
 }
-function telechargerCode(code, mode){
+function telechargerCode(code){
   sfx.click();
-  const nom = "route-1-sauvegarde-"+mode+".txt";
+  const nom = "route-1-sauvegarde.txt";
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([code], {type:"text/plain"}));
   a.download = nom;

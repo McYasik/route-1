@@ -74,14 +74,14 @@
       <!-- CHARGER UNE PARTIE -->
       <div class="view" id="v-load">
         <h2 class="h-lcd" tabindex="-1">Sauvegarde</h2>
-        <p class="dexdesc">La partie s'enregistre toute seule dans ce navigateur. Garde-la ailleurs,
-          ou reprends une partie venue d'un autre appareil.</p>
+        <p class="dexdesc">Tout s'enregistre dans ce navigateur. Un seul code emporte tout : parties,
+          statistiques, succès, Monstridex et classement.</p>
         <h3 class="h2-lcd">Exporter</h3>
-        <p class="dexdesc" id="save-none">Aucune partie en cours.</p>
-        <!-- Une zone par mode qui a une partie : Route, puis infini. -->
-        <div id="save-export-zone"></div>
+        <!-- D44 : un code unique, la sauvegarde complète. -->
+        <textarea class="codearea" id="save-export" readonly aria-label="Code de sauvegarde complète"></textarea>
+        <div class="center-row"><button class="lcd-btn alt" id="btn-copier">Copier</button><button class="lcd-btn alt" id="btn-telecharger">Télécharger</button></div>
         <p class="campmsg" id="save-msg" role="status"></p>
-        <h3 class="h2-lcd">Importer une partie</h3>
+        <h3 class="h2-lcd">Importer</h3>
         <label class="sr-only" for="load-input">Code de sauvegarde à charger</label>
         <textarea class="codearea" id="load-input" placeholder="Colle ton code ici…"></textarea>
         <label class="dexdesc file-lb">Ou ouvre un fichier : <input type="file" id="save-file" accept=".txt,text/plain"></label>

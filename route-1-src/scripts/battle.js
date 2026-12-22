@@ -267,6 +267,7 @@ async function afterVictory(vaincu = enemy){
     backToMap();
     return;
   }
+  run.encours = null;
   autoSave();
   if(streak > 0 && streak % CAMP_EVERY === 0) enterCamp();
   else nextEnemy();
@@ -410,17 +411,19 @@ async function nextEnemy(spec){
   verrouillerA();
   if(spec){
     const line = LINES[spec.line];
-    enemy = spec.ctx === "guardian" ? makeAlpha(line, spec.lvl, spec.si) : makeMon(line, spec.si, spec.lvl);
+    const alpha = spec.ctx === "guardian" || spec.ctx === "alpha";
+    enemy = alpha ? makeAlpha(line, spec.lvl, spec.si) : makeMon(line, spec.si, spec.lvl);
     enemy.ctx = spec.ctx;
     stats.seen[stage(enemy).id] = 1;
     drawFighter(enemy, true);
     setHolderStyle("#f-enemy .holder", line.ghost);
     $("#f-enemy").style.opacity = 1;
-    if(spec.ctx === "guardian"){
+    if(alpha){
       sfx.boss();
       $("#f-enemy").classList.add("bosshalo");
       refreshBars();
-      await say("La forêt se tait. Le "+stage(enemy).name+" ALPHA t'a vu·e arriver depuis longtemps.", 1100);
+      await say(spec.ctx === "guardian" ? "La forêt se tait. Le "+stage(enemy).name+" ALPHA t'a vu·e arriver depuis longtemps."
+        : "⚠ GRONDEMENT… Un "+stage(enemy).name+" ALPHA surgit !! (N."+enemy.lvl+")", 1100);
     }else{
       const moi = enemy;
       await anim("#f-enemy","appear",500);
@@ -435,36 +438,24 @@ async function nextEnemy(spec){
     mainMenu();
     return;
   }
-  const pool = LINES.filter(l => l !== player().line);
+  // Mode infini : l'adversaire est tiré ici, puis passe par la même voie qu'une étape de Route.
+  // Il est gardé dans la partie (D44) : le bouton Menu ne permet plus d'en tirer un autre.
+  // Les deux premiers combats évitent un type qui bat la créature active (D42, Q15).
+  const bat = l => effMult(l.moves[0].t, player().line.type) > 1;
+  let pool = LINES.filter(l => l !== player().line);
+  if(streak < 2 && pool.some(l => !bat(l))) pool = pool.filter(l => !bat(l));
   const line = pool[Math.floor(Math.random()*pool.length)];
+  let tire;
   if(bossPending){
     bossPending = false;
-    const lvl = player().lvl + 3;
-    enemy = makeAlpha(line, lvl);
-    stats.seen[stage(enemy).id] = 1;
-    drawFighter(enemy, true); // l'Alpha est un stade 3 : déjà le plus grand, le halo le distingue
-    setHolderStyle("#f-enemy .holder", line.ghost);
-    $("#f-enemy").style.opacity = 1;
-    sfx.boss();
-    $("#f-enemy").classList.add("bosshalo");
-    refreshBars();
-    await say("⚠ GRONDEMENT… Un "+stage(enemy).name+" ALPHA surgit !! (N."+lvl+")", 1100);
-    busy = false;
-    mainMenu();
-    return;
+    tire = {line:LINES.indexOf(line), lvl:player().lvl + 3, si:2, ctx:"alpha"};
+  }else{
+    // La série fait monter les niveaux jusqu'à 2 au-dessus de la créature active, et jamais plus
+    // d'un niveau sous elle (une équipe venue d'une Route n'écrase plus les débuts).
+    const lvl = Math.max(2, player().lvl - 1, Math.min(player().lvl + 2, 2 + Math.floor(streak*0.8) + Math.floor(Math.random()*2)));
+    tire = {line:LINES.indexOf(line), lvl, si:stageForLvl(lvl), ctx:"wild"};
   }
-  // Mode infini : la série fait monter les niveaux jusqu'à 2 au-dessus de la créature active, et
-  // jamais plus d'un niveau sous elle (une équipe venue d'une Route n'écrase plus les débuts).
-  const lvl = Math.max(2, player().lvl - 1, Math.min(player().lvl + 2, 2 + Math.floor(streak*0.8) + Math.floor(Math.random()*2)));
-  const si = stageForLvl(lvl);
-  enemy = makeMon(line, si, lvl);
-  stats.seen[stage(enemy).id] = 1;
-  drawFighter(enemy, true);
-  setHolderStyle("#f-enemy .holder", line.ghost);
-  $("#f-enemy").style.opacity = 1;
-  await anim("#f-enemy","appear",500);
-  refreshBars();
-  await say("Un "+stage(enemy).name+" sauvage apparaît ! (N."+lvl+")", 600);
-  busy = false;
-  mainMenu();
+  run.encours = {spec:tire};
+  autoSave();
+  return nextEnemy(tire);
 }

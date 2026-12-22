@@ -136,7 +136,9 @@ const CODE_ILLISIBLE = "Ce code ne ressemble pas à un code de Route 1.";
 const CODE_VERSION = "Ce code vient d'une version différente du jeu.";
 // Valide un code en entier avant de toucher à la partie : un code refusé ne change rien.
 // Renvoie {ok:true} ou {ok:false, err:"message à afficher"}.
-function loadCode(code){
+// opts.profil : le code apporte aussi le profil (import d'un ancien code). Une reprise dans ce
+// navigateur, ou le retour au dernier campement, garde le profil actuel (D44).
+function loadCode(code, opts = {}){
   let d;
   try{ d = JSON.parse(decodeURIComponent(escape(atob(String(code).trim())))); }
   catch(e){ return {ok:false, err:CODE_ILLISIBLE}; }
@@ -177,13 +179,13 @@ function loadCode(code){
     buffs = Object.assign({force:0,garde:0,charme:0,encens:0}, d.buffs||{});
     camps = d.camps||0; bossPending = !!d.bossPending;
     quest = d.quest ? {npcIdx:d.quest.n, type:d.quest.type, t:d.quest.t, need:d.quest.need, got:d.quest.got, done:d.quest.done, text:d.quest.text, rewardObj:d.quest.rw} : null;
-    if(d.stats) stats = Object.assign(freshStats(), d.stats);
-    // Codes d'avant la lignée Son : sa capture était comptée sous le type Feu.
-    if(stats.caughtLines.Feu){ delete stats.caughtLines.Feu; stats.caughtLines.Son = 1; }
-    if(d.ach) unlocked = d.ach;
+    if(opts.profil && d.stats) appliquerProfil({stats:d.stats, ach:d.ach});
     // Un code v1, ou pris dans l'Au-delà, reprend dans l'Au-delà.
-    run = carte ? d.run : {mode:"infini"};
+    // L'infini garde son adversaire en cours et sa marque d'import (D44).
+    run = carte ? d.run : Object.assign({mode:"infini"}, d.run?.mode === "infini" ? {encours:d.run.encours || null, importe:!!d.run.importe} : {});
     routeMap = carte;
+    // Le temps déjà joué reste au profil ; le compteur repart d'ici.
+    if(!opts.profil) stats.playMs = totalPlayMs();
     playStart = Date.now();
     return {ok:true};
   }catch(e){ return {ok:false, err:CODE_ILLISIBLE}; }
@@ -214,6 +216,8 @@ const xpEntrainement = () => 150 + 100 * (run.palier || 0);
 // kind : "camp" ou "vigil" sur une Route, absent dans l'Au-delà.
 function enterCamp(kind){
   busy = true;
+  // En infini, être au campement veut dire qu'aucun combat n'est engagé : la reprise y revient (D44).
+  if(run && run.mode === "infini") run.encours = null;
   $("#camp-title").textContent = kind === "vigil" ? "⛺ Veillée" : "⛺ Campement";
   if(kind === "vigil"){
     // La Veillée conclut la Route sans l'effacer : 50 % des PV, réanimation à 25 %, états retirés.
