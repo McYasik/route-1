@@ -9,7 +9,7 @@
 // défaut), DEPART (niveau du compagnon, 5), PROTEGE (rangées sans contre-type du départ), SOIN
 // (part des PV rendue après chaque victoire), TRACE (affiche l'équipe qui arrive au gardien).
 // POT : part des PV rendue par une Potion en combat (0,6 ; 0,8 dans le jeu depuis D47).
-// Réglages du jeu (D32, D47) : DEPART=6 XP=2 GSI=1 PROTEGE=2 GHP=1.2 GATK=0.94 POT=.8
+// Réglages du jeu (D32, D49) : DEPART=6 XP=2 GSI=1 PROTEGE=2 GHP=2 GATK=1 POT=.8
 const fs = require("fs"), vm = require("vm"), path = require("path");
 const ctx = vm.createContext({console, Math});
 for(const s of ["data.js", "rules.js", "rng.js", "routes-data.js", "route.js"]) vm.runInContext(fs.readFileSync(path.join(__dirname, "..", "scripts", s), "utf8"), ctx);

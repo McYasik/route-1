@@ -204,12 +204,16 @@ async function say(txt, hold=900){
 
 // Moment qui compte (D42) : K.O., capture, niveau, évolution. Le texte s'écrit, puis attend A
 // (ou un clic) avec la flèche ▼ ; au bout de 4 s il passe seul, pour ne bloquer personne.
-async function annonce(txt){
+// D49 (audit du game designer) : seuls les moments qu'on savoure (capture, évolution, Alpha
+// vaincu) attendent A, sans limite, avec ▼ ; le reste passe seul en 2,5 s, et A coupe l'attente.
+// ATTENTE_MAX borne l'attente de A pour les tests automatiques, qui n'appuient pas.
+const ATTENTE_MAX = typeof window !== "undefined" && window.ATTENTE_MAX || Infinity;
+async function annonce(txt, attendre = false){
   await say(txt, 0);
   skipText = false;
-  const box = $("#msg");
-  box.classList.add("attente");
-  for(let t = 0; t < 4000 && !skipText; t += 50) await sleep(50);
+  const box = $("#msg"), max = attendre ? ATTENTE_MAX : 2500;
+  if(attendre){ box.classList.add("attente"); $("#msg-sr").textContent = txt + " (A pour continuer)"; }
+  for(let t = 0; t < max && !skipText; t += 50) await sleep(50);
   box.classList.remove("attente");
   skipText = false;
 }

@@ -22,10 +22,15 @@ const stageForLvl = lvl => lvl>=EVO_AT[1] ? 2 : lvl>=EVO_AT[0] ? 1 : 0;
 /* --- Dégâts --- */
 function effMult(att, def){ return (EFF[att] && EFF[att][def]) || 1; }
 // Les bonus Force et Garde s'appliquent ensuite, côté combat.
+// D49 : comme dans les jeux du genre, c'est l'écart de niveau qui compte, pas le niveau lui-même.
+// L'ancien facteur (1 + 0,11 par niveau de l'attaquant) s'ajoutait à l'attaque qui grandit déjà :
+// au N.9 un coup super efficace tuait d'un coup. Désormais, à niveau égal, un coup neutre enlève
+// de 23 à 37 % des PV, un super efficace de 46 à 75 % ; chaque niveau d'écart pèse 5 %.
+const ECART_NIV = 0.05, FORCE_COUP = 1.2;
 function damage(attacker, move, defender, rnd=Math.random){
-  const lvlF = 1 + (attacker.lvl-1)*0.11;
+  const ecart = Math.max(0.75, Math.min(1.35, 1 + ECART_NIV * (attacker.lvl - defender.lvl)));
   const eff = effMult(move.t, defender.line.type);
-  const base = attacker.atk * move.p / 58 * lvlF * eff * (0.85+rnd()*0.3);
+  const base = attacker.atk * move.p / 58 * FORCE_COUP * ecart * eff * (0.85+rnd()*0.3);
   return {dmg:Math.max(1, Math.round(base)), eff};
 }
 

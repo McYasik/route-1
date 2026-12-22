@@ -182,7 +182,7 @@ async function choisir(n, c){
 function resultat(texte){
   const zone = $("#event-box");
   zone.innerHTML = "";
-  zone.appendChild(sceneBox(texte, [{label:"Reprendre la route", fn:backToMap}]));
+  zone.appendChild(sceneBox(texte, [{label:"Reprendre la route ▼", fn:backToMap}]));
   $("#event-box button")?.focus({preventScroll:true});
 }
 

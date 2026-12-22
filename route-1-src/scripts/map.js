@@ -127,7 +127,8 @@ function renderMap(){
       const p = pos(n);
       b.style.left = p.x+"%"; b.style.top = p.y+"px";
       b.style.width = "min(68px, calc("+(100 / routeMap.rows[r].length)+"% - 10px))";
-      const marque = etat === "parcourue" ? "✓" : etat === "ici" ? "●" : "";
+      // ▼ au-dessus des cases où l'on peut aller ; « ici » n'est plus qu'un repère, pas un bouton.
+      const marque = etat === "parcourue" ? "✓" : etat === "atteignable" ? "▼" : "";
       const icone = n.kind === "camp" || n.kind === "vigil" ? ico("camp") : '<span class="ic">'+ICONES[n.kind]+'</span>';
       b.innerHTML = '<span class="mk" aria-hidden="true">'+marque+'</span><span aria-hidden="true">'+icone+'</span><span class="lb" aria-hidden="true">'+shortLabel(n)+'</span>';
       const quoi = n.kind === "guardian" ? "Case du gardien, "+guardianName()+" ALPHA" : NATURES_SR[n.kind];

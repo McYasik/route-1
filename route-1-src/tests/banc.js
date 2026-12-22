@@ -22,7 +22,8 @@ function charger(){
     setTimeout: f => { f(); return 0; }, clearTimeout(){},
     requestAnimationFrame: f => f(1e9), performance: {now: () => 0},
     document: {querySelector: () => element(), querySelectorAll: () => [], createElement: () => element()},
-    window: {}, Image: function(){}, btoa: s => Buffer.from(s, "binary").toString("base64"),
+    // Le banc n'appuie jamais sur A : les messages qui l'attendent passent aussitôt (D49).
+    window: {ATTENTE_MAX: 1}, Image: function(){}, btoa: s => Buffer.from(s, "binary").toString("base64"),
     atob: s => Buffer.from(s, "base64").toString("binary"),
   });
   const html = fs.readFileSync(path.join(SRC, "index.html"), "utf8");

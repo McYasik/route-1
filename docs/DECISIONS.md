@@ -457,7 +457,7 @@ suivie de sa durée (R = toute la Route).
 
 ## D47. Étape 6 : équilibrage (2026-12-22)
 
-- **Gardien** : il garde son aura d'Alpha, à 75 % de sa force (PV et attaque).
+- **Gardien** : il garde son aura d'Alpha, à 75 % de sa force (PV et attaque). Remplacé par D49.
 - **Potion en combat** : 80 % des PV max (60 % hors combat). Elle vaut le tour qu'elle coûte.
 - **Entraînement** : « Allez, on s'entraîne ! », sans Potion. Une séance par campement (pas à la
   Veillée), pour une seule créature, qui gagne un demi-niveau, sans bonus de palier.
@@ -475,3 +475,21 @@ sur un mode qui a une partie ouvre sa sous-fenêtre (Continuer avec son résumé
 partie, A lance une nouvelle partie. B referme la sous-fenêtre. Plus de slogan, de défilé de
 créatures, de cartes de boutons ni de « aucune partie » : ce qui n'existe pas n'est pas montré.
 Le Quotidien prendra la troisième ligne du menu quand il existera.
+
+## D49. Retours du 2026-12-22 : dégâts, messages, carte, succès
+
+- **Dégâts à l'écart de niveau** : l'ancienne formule multipliait les dégâts par le niveau de
+  l'attaquant en plus de son attaque, qui grandit déjà ; les PV ne suivaient pas. Au N.9, un coup
+  super efficace tuait d'un coup. Comme dans les jeux du genre, seul l'écart de niveau compte
+  (5 % par niveau, entre −25 % et +35 %). À niveau égal, un coup neutre enlève 23 à 37 % des PV,
+  un super efficace 46 à 75 %, du N.3 au N.15.
+- **Gardien** (remplace le réglage de D47) : PV ×2 et attaque ×1 au total. Il ne tue plus d'un
+  coup, mais il dure. Simulation aux réglages du jeu : 74 / 47 / 58 % de victoires (Son / Eau /
+  Plante), défaites réparties sur la Route et au gardien.
+- **Messages** (audit du game designer) : seuls la capture, l'évolution et l'Alpha vaincu
+  attendent A, sans limite, avec un ▼ net qui rebondit ; le reste passe seul en 2,5 s, et A
+  coupe l'attente. « Continuer ▼ » et « Reprendre la route ▼ » portent le même signe.
+- **Carte** : la case où l'on est n'est plus qu'un repère (« toi ») sans cadre ; les cases où l'on
+  peut aller ont un double cadre et un ▼ au-dessus.
+- **Statistiques et succès** : feuillets (statistiques par sept, succès par quatre), avec
+  Suite, Avant et Retour ; les succès à obtenir sont en pointillés, lisibles.

@@ -68,15 +68,16 @@ function renderStats(){
     ["Capsules lancées", stats.capsThrown],
     ["Dégâts infligés / subis", stats.dmgDealt+" / "+stats.dmgTaken],
   ];
-  $("#stats-rows").innerHTML = rows.map(([k,v])=>'<div class="statrow"><span>'+k+'</span><b>'+v+'</b></div>').join("");
-  const g = $("#ach-grid");
-  g.innerHTML = "";
+  // Les statistiques par sept, puis les succès par quatre : rien ne défile (D46).
+  const vue = $("#v-stats"), nav = vue.querySelector(".feuillets-nav");
+  vue.querySelectorAll(":scope > .feuillet").forEach(f => f.remove());
+  const feuille = html => { const f = document.createElement("section"); f.className = "feuillet"; f.innerHTML = html; vue.insertBefore(f, nav); };
+  for(let i = 0; i < rows.length; i += 7)
+    feuille(rows.slice(i, i + 7).map(([k,v])=>'<div class="statrow"><span>'+k+'</span><b>'+v+'</b></div>').join(""));
   const n = ACH.filter(a=>unlocked[a.id]).length;
-  $("#ach-count").textContent = n+" / "+ACH.length;
-  ACH.forEach(a=>{
-    const d = document.createElement("div");
-    d.className = "ach" + (unlocked[a.id] ? "" : " locked");
-    d.innerHTML = '<div class="an">'+a.icon+' '+a.name+'</div>'+a.desc;
-    g.appendChild(d);
-  });
+  for(let i = 0; i < ACH.length; i += 4)
+    feuille('<h3 class="h2-lcd">Succès · '+n+' / '+ACH.length+'</h3><div class="achgrid">' +
+      ACH.slice(i, i + 4).map(a => '<div class="ach'+(unlocked[a.id] ? "" : " locked")+'"><div class="an">' +
+        (unlocked[a.id] ? a.icon+' '+a.name : '? '+a.name+' <span class="sr-only">(à obtenir)</span>')+'</div>'+a.desc+'</div>').join("") + '</div>');
+  feuillet(vue, 0);
 }

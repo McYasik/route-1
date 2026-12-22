@@ -116,10 +116,11 @@
 .statrow{display:flex; justify-content:space-between; font-size:11px; padding:4px 2px;
   border-bottom:1px dashed rgba(44,51,36,.25);}
 .achgrid{display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-top:4px;}
-.ach{border:2px solid var(--ink); border-radius:6px; padding:6px; font-size:9px;
+.ach{border:2px solid var(--ink); border-radius:6px; padding:6px; font-size:11px;
   background:rgba(255,209,79,.25); line-height:1.3;}
-.ach .an{font-weight:bold; font-size:10px; margin-bottom:2px;}
-.ach.locked{opacity:.45; background:rgba(255,255,255,.2); filter:grayscale(1);}
+.ach .an{font-weight:bold; font-size:12px; margin-bottom:2px;}
+/* Succès à obtenir : pointillés et encre claire, lisibles (plus de transparence). */
+.ach.locked{border-style:dashed; border-color:var(--ink2); color:var(--ink2);}
 .toast{position:absolute; left:50%; top:6px; z-index:200;
   background:var(--shell3); color:var(--accent2); font-size:10px; letter-spacing:1px; font-weight:bold;
   padding:8px 16px; border-radius:16px; border:1px solid #3a4370;
@@ -183,7 +184,13 @@
 @keyframes scene-eclat{0%{filter:brightness(3)} 100%{filter:none}}
 @media (prefers-reduced-motion: reduce){ .scene-sprite.fin{animation:none;} }
 /* Message de combat qui attend A (D42) : la flèche de console en bas à droite. */
-.msgbox.attente::after{content:"▼"; position:absolute; right:8px; bottom:4px; font-size:9px;}
+/* ▼ qui attend A (D49) : triangle pixel en bas à droite, rebond lent de 2 px, 7 fois (WCAG 2.2.2). */
+.msgbox.attente{padding-right:26px;}
+.msgbox.attente::after{content:""; position:absolute; right:10px; bottom:8px; width:0; height:0;
+  border-left:7px solid transparent; border-right:7px solid transparent; border-top:8px solid var(--ink);
+  animation:fleche .7s steps(2) 7;}
+@keyframes fleche{50%{transform:translateY(2px)}}
+@media (prefers-reduced-motion: reduce){ .msgbox.attente::after{animation:none;} }
 .lcd-btn[hidden], .mini-btn[hidden]{display:none;}
 /* Icône de type (D42) : pixels nets, alignée sur le texte. */
 .tico{display:inline-block; vertical-align:-2px; image-rendering:pixelated; flex:none;}

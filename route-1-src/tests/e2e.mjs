@@ -21,6 +21,7 @@ const CODE_V1 = readFileSync(path.join(ICI, "fixtures", "code-v1.txt"), "utf8").
 // une partie rapide et rejouable à l'identique.
 // Chrome tourne muet (--mute-audio) : les sons du jeu ne sortent pas sur les haut-parleurs.
 const PREAMBULE = `(() => {
+  window.ATTENTE_MAX = 4000;   // le robot n'appuie pas sur A : les moments qui l'attendent passent seuls
   const st = window.setTimeout;
   window.setTimeout = (f, ms, ...a) => st(f, (ms || 0) / 10, ...a);
   let a = 12345;
@@ -179,7 +180,7 @@ try{
     await s.js(`show("#v-title")`);
     const r = await route(s);
     verifier(r.vue === "v-route-end" || r.vue === "v-over",
-      `Route menée à son terme : ${r.sortie === "defeat" ? "défaite" : "victoire"}, ${r.chemin - 1} étapes (${r.natures.join(", ")})`);
+      `Route menée à son terme : ${r.sortie === "defeat" ? "défaite" : "victoire"}, ${r.chemin - 1} étapes (${r.natures.join(", ")})` + (r.vue === "v-route-end" || r.vue === "v-over" ? "" : " [bloqué sur " + r.vue + " : " + await s.js(`document.querySelector(".view.on").innerText.slice(0, 160) + " | busy " + busy + " | scène " + !document.querySelector("#scene").hidden + " | confirm " + !document.querySelector("#confirm").hidden`) + "]"));
     verifier(r.sortie !== "defeat" || r.chemin >= 2, "la défaite arrive en chemin, pas au départ");
 
     if(r.entrainement !== null) verifier(r.entrainement, "campement : une séance d'entraînement, sans Potion, pour une seule créature");
@@ -191,15 +192,24 @@ try{
           && document.querySelector("#end-msg").textContent.includes("XP"); })()`);
       verifier(res, "fin de Route : la réserve d'XP se donne par parts à une créature");
       // L'Au-delà : 3 combats avec l'équipe, sans les bonus durables.
-      await s.js(`run.routeBuffs.force = true; document.querySelector("#btn-beyond").click()`);
+      // Une partie infinie d'un passage précédent (même stockage) fait demander confirmation (D38).
+      await s.js(`(() => { run.routeBuffs.force = true; document.querySelector("#btn-beyond").click();
+        if(!document.querySelector("#confirm").hidden) document.querySelector("#confirm-oui").click(); })()`);
+      // Le reste de la réserve est partagé en partant : une évolution peut jouer sa scène, qui attend
+      // « Continuer » avant le passage au mode infini.
+      for(let k = 0; k < 200 && await s.js(`run.mode`) !== "infini"; k++){
+        await s.js(`(() => { const ok = document.querySelector("#scene-ok"); if(!document.querySelector("#scene").hidden && !ok.hidden) ok.click(); })()`);
+        await pause(30);
+      }
       let tours = 0;
       while(tours++ < 3000 && await s.js("streak") < 3 && await s.js(`document.querySelector(".view.on").id`) === "v-battle"){
         if(!(await tourDeCombat(s))) await pause(30); else await pause(20);
       }
       // Un bonus temporaire de Force (butin) peut rester actif : seul le durable doit s'éteindre.
       verifier(await s.js("!(run.reserve > 0)"), "en partant, le reste de la réserve est partagé");
-      verifier(await s.js(`run.mode === "infini" && !run.routeBuffs.force && buffActive("force") === (buffs.force > 0)`), "Au-delà : mode infini, bonus durables éteints");
-      verifier(await s.js("streak") >= 3 || await s.js(`document.querySelector(".view.on").id`) === "v-over", "Au-delà : 3 combats joués");
+      verifier(await s.js(`run.mode === "infini" && !run.routeBuffs.force && buffActive("force") === (buffs.force > 0)`), "Au-delà : mode infini, bonus durables éteints" + (await s.js(`run.mode`) === "infini" ? "" : " [" + await s.js(`JSON.stringify({mode: run.mode, vue: document.querySelector(".view.on").id, confirm: !document.querySelector("#confirm").hidden, txt: document.querySelector("#confirm-txt").textContent, busy, reserve: run.reserve})`) + "]"));
+      // Une défaite passe par les initiales (v-nom) avant l'écran de fin : les combats ont bien été joués.
+      verifier(await s.js("streak") >= 3 || ["v-over", "v-nom"].includes(await s.js(`document.querySelector(".view.on").id`)), "Au-delà : 3 combats joués");
     }
 
     // Code v2 pris au campement : même carte, même position, même équipe.
@@ -558,10 +568,14 @@ try{
     verifier(scene && await s.js(`document.querySelector("#scene").hidden && team[0].si === 1 && !document.querySelector("#v-camp").inert`),
       "entraînement : l'évolution se joue au campement, avec sa scène");
     // Annonce : la flèche ▼ attend A, puis le récit reprend.
-    const annonceOk = await s.js(`(async () => { show("#v-battle"); const p = annonce("Test"); await new Promise(r => setTimeout(r, 1000));
+    const annonceOk = await s.js(`(async () => { show("#v-battle"); const p = annonce("Test", true); await new Promise(r => setTimeout(r, 1000));
       const attend = document.querySelector("#msg").classList.contains("attente"); skipText = true; await p;
       return attend && !document.querySelector("#msg").classList.contains("attente"); })()`);
     verifier(annonceOk, "combat : un moment qui compte attend A, flèche ▼ à l'appui");
+    // D49 : un message ordinaire passe seul, sans ▼.
+    verifier(await s.js(`(async () => { const p = annonce("Ordinaire"); await new Promise(r => setTimeout(r, 300));
+      const sansFleche = !document.querySelector("#msg").classList.contains("attente"); await p; return sansFleche; })()`),
+      "combat : un message ordinaire passe seul, sans flèche ▼");
     // Classement : « Nouveau record » seulement pour une première place.
     const rang = await s.js(`(() => { show("#v-title"); ajouterScore("infini", {nom:"ZZZ", serie:500, date:1, id:"x"});
       demanderNom("infini", {serie:2}, "test", () => {}); const t = document.querySelector("#v-nom .h-lcd").textContent;
@@ -583,7 +597,8 @@ try{
       for(const id of ["#v-title", "#v-apropos", "#v-commandes", "#v-types", "#v-credits", "#v-pick", "#v-classement", "#v-nom"]){
         show(id); const v = document.querySelector(id); if(v.scrollHeight > v.clientHeight + 1) out.push(id); }
       // D46 : les écrans longs se lisent par feuillets ; chaque feuillet tient sans défilement.
-      for(const id of ["#v-projet", "#v-donnees", "#v-modes", "#v-load"]){
+      renderStats();
+      for(const id of ["#v-projet", "#v-donnees", "#v-modes", "#v-load", "#v-stats"]){
         show(id); const v = document.querySelector(id), n = v.querySelectorAll(":scope > .feuillet").length;
         if(n < 2) out.push(id + " sans feuillets");
         for(let i = 0; i < n; i++){ feuillet(v, i); if(v.scrollHeight > v.clientHeight + 1) out.push(id + "#" + (i + 1)); }

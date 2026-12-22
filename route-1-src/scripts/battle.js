@@ -163,7 +163,7 @@ async function checkEvolution(p){
     stats.evolutions++;
     if(p.si === 2) stats.stage3 = 1;
     checkAch();
-    await annonce(oldName+" évolue en "+st.name+" !");
+    await annonce(oldName+" évolue en "+st.name+" !", true);
     await questProgress("evolve");
   }
 }
@@ -193,7 +193,7 @@ async function enemyFaints(){
   if(inRoute()) run.log.xp = (run.log.xp || 0) + gain;
   if(wasBoss){
     capsules = Math.min(6, capsules + 2);
-    await annonce("INCROYABLE ! Le "+stage(vaincu).name+" ALPHA est vaincu ! +"+gain+" XP · +3 capsules !");
+    await annonce("INCROYABLE ! Le "+stage(vaincu).name+" ALPHA est vaincu ! +"+gain+" XP · +3 capsules !", true);
   }else{
     await annonce(stage(vaincu).name+" est K.O. ! +"+gain+" XP"+(buffActive("encens")?" (encens ✶)":"")+" · +1 capsule");
   }
@@ -229,7 +229,7 @@ async function enemyFaints(){
       stats.evolutions++;
       if(ev.si === 2) stats.stage3 = 1;
       checkAch();
-      await annonce("Dans l'équipe, "+ev.from+" évolue en "+ev.to+" !");
+      await annonce("Dans l'équipe, "+ev.from+" évolue en "+ev.to+" !", true);
       await questProgress("evolve");
     }
     if(r.levels){
@@ -371,10 +371,10 @@ async function tryCapture(){
     checkAch();
     if(team.length < 3){
       team.push(enemy);
-      await annonce("Attrapé ! "+stage(enemy).name+bossTag+" rejoint l'équipe !");
+      await annonce("Attrapé ! "+stage(enemy).name+bossTag+" rejoint l'équipe !", true);
     }else{
       box.push(enemy);
-      await annonce("Attrapé ! "+stage(enemy).name+bossTag+" est envoyé dans la Boîte.");
+      await annonce("Attrapé ! "+stage(enemy).name+bossTag+" est envoyé dans la Boîte.", true);
     }
     await questProgress("capture");
     cap.style.display = "none";
@@ -417,8 +417,9 @@ async function nextEnemy(spec){
     const line = LINES[spec.line];
     const alpha = spec.ctx === "guardian" || spec.ctx === "alpha";
     enemy = alpha ? makeAlpha(line, spec.lvl, spec.si) : makeMon(line, spec.si, spec.lvl);
-    // D47 : le gardien d'une Route garde son aura d'Alpha mais à 75 % de sa force (PV et attaque).
-    if(spec.ctx === "guardian"){ enemy.maxhp = enemy.hp = Math.round(enemy.maxhp * 0.75); enemy.atk = Math.round(enemy.atk * 0.75); }
+    // D49 (remplace le réglage de D47) : le gardien encaisse plus et frappe moins. Avec ceux de
+    // makeAlpha, PV ×2 et attaque ×1 : il ne tue plus d'un coup, mais il dure.
+    if(spec.ctx === "guardian"){ enemy.maxhp = enemy.hp = Math.round(enemy.maxhp * 1.25); enemy.atk = Math.round(enemy.atk * 0.8); }
     enemy.ctx = spec.ctx;
     enemy.evt = spec.evt || null;   // combat lancé par un événement (nid, brume…)
     stats.seen[stage(enemy).id] = 1;
