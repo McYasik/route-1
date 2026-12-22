@@ -65,10 +65,12 @@ et une ligne Infini (Nouvelle, Continuer, grisé sans partie), puis Sauvegarde e
   Route, victoire dans l'infini. Chaque mode a **sa propre partie** : lancer le mode infini ne
   touche pas à la Route en cours. Chaque « Continuer » du titre affiche le résumé de sa partie. Un
   combat quitté en cours se rejoue depuis la carte.
-- **Écran Sauvegarde** : exporter chaque partie (copier le code, télécharger un fichier .txt) ou
-  en importer une (coller un code, ouvrir un fichier).
+- **Écran Sauvegarde** : un seul code emporte tout (parties, statistiques, succès, Monstridex,
+  classement) ; on le copie, on le télécharge en .txt, ou on l'importe, ce qui remplace tout après
+  confirmation.
 - **À propos** : le projet (fait avec l'IA, et pourquoi), l'accessibilité et les données (aucun
-  cookie, un bouton pour tout effacer), les commandes, les crédits et le contact.
+  cookie, un bouton pour tout effacer), les modes et le vocabulaire, les commandes, les types,
+  les crédits et le contact. Les pages longues se lisent par feuillets, ▼ Suite et ▲ Avant.
 - **Classement** : Routes franchies et séries du mode infini, avec des initiales de 3 lettres
   façon borne d'arcade. Celui de ce navigateur toujours ; en ligne, un classement public en plus.
 

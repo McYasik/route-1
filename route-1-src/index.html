@@ -50,7 +50,7 @@
         <p class="title-save" id="title-save" role="status"></p>
       </div>
 
-      <!-- CHOIX DU STARTER -->
+      <!-- CHOIX DU COMPAGNON -->
       <div class="view" id="v-pick">
         <h2 class="h-lcd">Choisis ton compagnon</h2>
         <div class="cards" id="pick-cards"></div>
@@ -74,6 +74,8 @@
       <!-- CHARGER UNE PARTIE -->
       <div class="view" id="v-load">
         <h2 class="h-lcd" tabindex="-1">Sauvegarde</h2>
+        <!-- Écran trop long pour une console : deux feuillets, ▼ passe au suivant (D46). -->
+        <section class="feuillet">
         <p class="dexdesc">Tout s'enregistre dans ce navigateur. Un seul code emporte tout : parties,
           statistiques, succès, Monstridex et classement.</p>
         <h3 class="h2-lcd">Exporter</h3>
@@ -81,15 +83,21 @@
         <textarea class="codearea" id="save-export" readonly aria-label="Code de sauvegarde complète"></textarea>
         <div class="center-row"><button class="lcd-btn alt" id="btn-copier">Copier</button><button class="lcd-btn alt" id="btn-telecharger">Télécharger</button></div>
         <p class="campmsg" id="save-msg" role="status"></p>
+        </section>
+        <section class="feuillet">
         <h3 class="h2-lcd">Importer</h3>
         <label class="sr-only" for="load-input">Code de sauvegarde à charger</label>
         <textarea class="codearea" id="load-input" placeholder="Colle ton code ici…"></textarea>
         <label class="dexdesc file-lb">Ou ouvre un fichier : <input type="file" id="save-file" accept=".txt,text/plain"></label>
         <div class="loaderr" id="load-err" role="status"></div>
-        <div class="center-row">
-          <button class="lcd-btn" id="btn-do-load">Charger</button>
-          <button class="lcd-btn alt" id="btn-load-back" data-retour>Retour</button>
+        <div class="center-row"><button class="lcd-btn" id="btn-do-load">Charger</button></div>
+        </section>
+        <div class="center-row feuillets-nav">
+          <button class="lcd-btn alt btn-prec">▲ Avant</button>
+          <span class="feuillet-num" aria-live="polite"></span>
+          <button class="lcd-btn alt btn-suite">▼ Suite</button>
         </div>
+        <div class="center-row"><button class="lcd-btn alt" id="btn-load-back" data-retour>Retour</button></div>
       </div>
 
       <!-- À PROPOS (D39, D40, D42) : un menu à cinq entrées, chacune sa page dans l'écran. -->
@@ -98,6 +106,7 @@
         <div class="menu-gb">
           <button class="lcd-btn alt" id="btn-ap-projet">▸ Le projet</button>
           <button class="lcd-btn alt" id="btn-ap-donnees">▸ Accessibilité et données</button>
+          <button class="lcd-btn alt" id="btn-ap-modes">▸ Modes et vocabulaire</button>
           <button class="lcd-btn alt" id="btn-ap-commandes">▸ Commandes</button>
           <button class="lcd-btn alt" id="btn-ap-types">▸ Types</button>
           <button class="lcd-btn alt" id="btn-ap-credits">▸ Crédits et contact</button>
@@ -107,8 +116,11 @@
 
       <div class="view page-gb" id="v-projet">
         <h2 class="h-lcd" tabindex="-1">Le projet</h2>
+        <section class="feuillet">
         <p>Route 1 est un jeu de capture de créatures, fait par Yasik pour le plaisir, dans l'esprit
           des consoles portables des années 90.</p>
+        </section>
+        <section class="feuillet">
         <h3 class="h2-lcd">Fait avec l'IA</h3>
         <p>Je ne le cache pas :</p>
         <ul>
@@ -118,15 +130,24 @@
             (OpenAI) à partir de mes descriptions, puis nettoyés par script ;</li>
           <li>les <b>sons</b> sont synthétisés par le code.</li>
         </ul>
+        </section>
+        <section class="feuillet">
         <h3 class="h2-lcd">Créateurs, créatrices</h3>
         <p>Tu inventes ou dessines des créatures ? Je serais ravi d'en discuter avec de vrais
           créateurs : concepts, lignées, idées. Écris-moi à
           <a href="mailto:contact.route-1@mcyasik.fr">contact.route-1@mcyasik.fr</a>.</p>
+        </section>
+        <div class="center-row feuillets-nav">
+          <button class="lcd-btn alt btn-prec">▲ Avant</button>
+          <span class="feuillet-num" aria-live="polite"></span>
+          <button class="lcd-btn alt btn-suite">▼ Suite</button>
+        </div>
         <div class="center-row"><button class="lcd-btn alt" data-retour data-vers="#v-apropos">Retour</button></div>
       </div>
 
       <div class="view page-gb" id="v-donnees">
         <h2 class="h-lcd" tabindex="-1">Accessibilité et données</h2>
+        <section class="feuillet">
         <h3 class="h2-lcd">Accessibilité</h3>
         <ul>
           <li>Tout se joue au clavier : flèches, A (Entrée, Z), B (Échap, X).</li>
@@ -135,9 +156,14 @@
           <li>Les animations se réduisent si ton système le demande.</li>
           <li>Contrastes visés : WCAG 2.1 niveau AA.</li>
         </ul>
-        <p>Limites connues : les tailles de texte sont fixes, et les liens entre les cases de la
+        </section>
+        <section class="feuillet">
+        <h3 class="h2-lcd">Limites connues</h3>
+        <p>Les tailles de texte sont fixes, et les liens entre les cases de la
           carte ne sont pas décrits en texte. Un souci ? Écris à
           <a href="mailto:contact.route-1@mcyasik.fr">contact.route-1@mcyasik.fr</a>.</p>
+        </section>
+        <section class="feuillet">
         <h3 class="h2-lcd">Tes données</h3>
         <p>Pas de cookie. Le jeu tourne dans ton navigateur et y garde tes parties en cours, ton
           classement et tes dernières initiales.</p>
@@ -145,13 +171,59 @@
           (directe, recherche, GitHub…), les parties lancées, et la fin de chaque Route ou série
           (rangée atteinte, lignées de l'équipe). Ni adresse IP, ni identifiant : ces chiffres
           servent à équilibrer le jeu et sont effacés après 25 mois.</p>
+        </section>
+        <section class="feuillet">
+        <h3 class="h2-lcd">Classement et effacement</h3>
         <p>Le <b>classement en ligne</b> est public : tes 3 initiales et ton score. Pour en retirer
           un, écris-moi.</p>
-        <div class="center-row">
-          <button class="lcd-btn alt" id="btn-effacer">Effacer mes données</button>
-          <button class="lcd-btn alt" data-retour data-vers="#v-apropos">Retour</button>
-        </div>
+        <div class="center-row"><button class="lcd-btn alt" id="btn-effacer">Effacer mes données</button></div>
         <p class="campmsg" id="effacer-msg" role="status"></p>
+        </section>
+        <div class="center-row feuillets-nav">
+          <button class="lcd-btn alt btn-prec">▲ Avant</button>
+          <span class="feuillet-num" aria-live="polite"></span>
+          <button class="lcd-btn alt btn-suite">▼ Suite</button>
+        </div>
+        <div class="center-row"><button class="lcd-btn alt" data-retour data-vers="#v-apropos">Retour</button></div>
+      </div>
+
+      <div class="view page-gb" id="v-modes">
+        <h2 class="h-lcd" tabindex="-1">Modes et vocabulaire</h2>
+        <section class="feuillet">
+        <h3 class="h2-lcd">Modes</h3>
+        <p><b>Route</b> : une carte cachée de dix rangées, un Alpha au sommet. On ne revient pas en
+          arrière, et une défaite termine la Route.</p>
+        <p><b>Mode infini</b> : des combats sans fin, un campement tous les trois. Ta série compte
+          pour le classement.</p>
+        </section>
+        <section class="feuillet">
+        <h3 class="h2-lcd">Vocabulaire</h3>
+        <dl class="credits">
+          <dt>Alpha</dt><dd>créature bien plus forte : le gardien d'une Route</dd>
+          <dt>Compagnon</dt><dd>la créature choisie au départ</dd>
+          <dt>Lignée</dt><dd>trois stades d'une créature, qui évolue avec les niveaux</dd>
+          <dt>Féroce</dt><dd>rencontre plus coriace, mieux payée</dd>
+          <dt>Boîte</dt><dd>tes créatures hors de l'équipe (trois au plus)</dd>
+          <dt>Veillée</dt><dd>dernier campement avant l'Alpha : soin à moitié</dd>
+        </dl>
+        </section>
+        <section class="feuillet">
+        <h3 class="h2-lcd">Sac et effets</h3>
+        <dl class="credits">
+          <dt>Capsule</dt><dd>capture ; plus la cible est affaiblie, mieux ça marche</dd>
+          <dt>Potion</dt><dd>rend des PV</dd>
+          <dt>Rappel</dt><dd>réanime une créature K.O.</dd>
+          <dt>Bonus</dt><dd>Force, Garde, Charme, Encens : le chiffre dit les combats restants, R toute la Route</dd>
+          <dt>États</dt><dd>Assourdi et Poison rongent les PV ; Gelé et Paralysé font perdre des tours</dd>
+          <dt>Série</dt><dd>victoires d'affilée</dd>
+        </dl>
+        </section>
+        <div class="center-row feuillets-nav">
+          <button class="lcd-btn alt btn-prec">▲ Avant</button>
+          <span class="feuillet-num" aria-live="polite"></span>
+          <button class="lcd-btn alt btn-suite">▼ Suite</button>
+        </div>
+        <div class="center-row"><button class="lcd-btn alt" data-retour data-vers="#v-apropos">Retour</button></div>
       </div>
 
       <div class="view page-gb" id="v-commandes">
@@ -329,7 +401,7 @@
         <div class="tagline" id="over-msg">victoires</div>
         <p class="dexdesc" id="over-note" style="text-align:center;"></p>
         <button class="lcd-btn" id="btn-lastcamp">⛺ Reprendre au dernier camp</button>
-        <button class="lcd-btn alt" id="btn-quick">↺ Recommencer (même starter)</button>
+        <button class="lcd-btn alt" id="btn-quick">↺ Recommencer (même compagnon)</button>
         <button class="lcd-btn alt" id="btn-over-stats">📊 Stats</button>
         <button class="lcd-btn alt" id="btn-retry">Menu titre</button>
       </div>
@@ -389,7 +461,7 @@
   <div class="sr-only" id="msg-sr" aria-live="polite"></div>
 
   <div class="console-bottom">
-    <span id="bar-infini">STREAK <b id="streak-ui" style="color:var(--accent2)">0</b> · CAMP DANS <b id="camp-ui" style="color:#7ad07a">3</b></span>
+    <span id="bar-infini">SÉRIE <b id="streak-ui" style="color:var(--accent2)">0</b> · CAMP DANS <b id="camp-ui" style="color:#7ad07a">3</b></span>
     <span id="bar-route" style="display:none;">RANGÉE <b id="row-ui" style="color:var(--accent2)">0</b>/10</span>
     <button id="mute">SON : ON</button>
     <div class="speaker"><i></i><i></i><i></i><i></i></div>
@@ -408,6 +480,7 @@
 <script src="scripts/battle.js"></script>
 <script src="scripts/camp.js"></script>
 <script src="scripts/map.js"></script>
+<script src="scripts/evenements.js"></script>
 <script src="scripts/stats.js"></script>
 <script src="scripts/sauvegarde.js"></script>
 <script src="scripts/en-ligne.js"></script>

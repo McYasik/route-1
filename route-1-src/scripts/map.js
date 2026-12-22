@@ -262,6 +262,9 @@ function reprendreEtape(n){
     case "guardian": return startBattle(spec({line:n.line, lvl:n.lvl, si:stadeGardien(), ctx:"guardian"}));
     case "camp":     return enterCamp("camp");
     case "vigil":    return enterCamp("vigil");
+    // Combat lancé par un événement, gardé à la reprise (D44).
+    case "event":    return run.encours?.spec ? startBattle(run.encours.spec) : showEvent(n);
+    case "npc":      return showNpc(n);
     default:         return showFind(n);
   }
 }
@@ -306,11 +309,10 @@ function lootLabel(k){
   return buffActive(k) && capsules < 6 ? nom + " (déjà actif : +1 capsule)" : nom + " (3 combats)";
 }
 
-// Étapes sans combat, provisoires jusqu'au lot 4 : chacune joue une trouvaille (CONTENU.md §4).
+// Trouvaille (CONTENU.md §4) : un sac, un ou deux objets. Événements et PNJ : evenements.js.
 function showFind(n){
   busy = true;
-  const titres = {event:EVENTS[n.event]?.nom+" · "+EVENTS[n.event]?.indice, npc:NPCS[n.npc]?.name, loot:"Trouvaille"};
-  $("#event-title").textContent = titres[n.kind] || "Étape";
+  $("#event-title").textContent = "Trouvaille";
   // Butin tiré une fois, à la première entrée : quitter et revenir ne le change pas (D44).
   if(!run.encours?.objets){
     const tirage = [drawLoot()];
@@ -319,15 +321,10 @@ function showFind(n){
     autoSave();
   }
   const objets = run.encours.objets;
-  const texte = n.kind === "loot" ? "Un sac oublié au pied d'un arbre…"
-    : "Cette scène arrive bientôt. En attendant, tu trouves quelque chose au bord du sentier.";
   const zone = $("#event-box");
   zone.innerHTML = "";
   const gain = objets.map(lootLabel).join(" · ");
-  const boite = n.kind === "npc"
-    ? npcBox(n.npc, texte, [{label:"Ramasser : "+gain, fn:() => takeFind(n, objets)}])
-    : findBox(texte, "Ramasser : "+gain, () => takeFind(n, objets));
-  zone.appendChild(boite);
+  zone.appendChild(findBox("Un sac oublié au pied d'un arbre…", "Ramasser : "+gain, () => takeFind(n, objets)));
   show("#v-event");
 }
 function findBox(text, label, fn){

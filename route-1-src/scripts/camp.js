@@ -33,7 +33,13 @@ async function questProgress(type, t){
   if(quest.got >= quest.need){
     quest.done = true;
     sfx.lvl();
-    await say("Quête accomplie ! Retourne voir "+NPCS[quest.npcIdx].name+" au campement.", 1100);
+    // Sur une Route, la récompense est versée tout de suite (CONTENU.md §5.1).
+    if(inRoute()){
+      const got = grantReward(quest.rewardObj);
+      stats.quests++; checkAch();
+      quest = null;
+      await say("Promesse tenue ! "+got, 1100);
+    }else await say("Quête accomplie ! Retourne voir "+NPCS[quest.npcIdx].name+" au campement.", 1100);
   }else{
     await say("(Quête : "+quest.got+"/"+quest.need+")", 450);
   }
@@ -104,7 +110,7 @@ function maybeNpc(){
   if(offerQuest){
     const def = QUEST_DEFS[Math.floor(Math.random()*QUEST_DEFS.length)];
     const made = def.mk();
-    zone.appendChild(npcBox(npcIdx, "Hé, dresseur·euse ! Un service à te demander : "+made.text.toLowerCase()+", et je te revaudrai ça.", [
+    zone.appendChild(npcBox(npcIdx, "Hé, dresseur·euse ! Un service à te demander : "+made.text.replace(/^./, c => c.toLowerCase())+", et je te revaudrai ça.", [
       {label:"✔ Accepter", fn:()=>{
         quest = {npcIdx, type:def.type, t:made.t, need:def.need, got:0, done:false, text:made.text, rewardObj:def.reward};
         campMsg("Quête acceptée !");
@@ -255,7 +261,7 @@ function resumeFromCode(){
   busy = true;
   $("#camp-title").textContent = inRoute() && rowOf(run.pos) === 9 ? "⛺ Veillée" : "⛺ Campement";
   $("#camp-note").innerHTML = (inRoute() && run.practice ? "<b>Entraînement.</b> Une victoire ici ne débloque rien.<br>" : "") +
-    "<b>Partie chargée !</b> Organise ton équipe, puis reprends la route." +
+    (inRoute() && run.practice ? "" : "<b>Partie reprise.</b> ") + "Organise ton équipe, puis reprends la route." +
     (bossPending ? "<br><b style='color:#8a2a20'>⚠ Une créature ALPHA t'attend dehors…</b>" : "");
   campMsg("");
   $("#camp-npc").innerHTML = "";

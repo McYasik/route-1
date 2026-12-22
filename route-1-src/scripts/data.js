@@ -106,7 +106,7 @@ const LINES = [
    S("flamzar","Coquiphone",56,16,"Ses coquilles ont poussé en pavillons : il entend une feuille tomber à cent pas."),
    S("flamferno","Tonitrompe",70,19,"La conque sur son dos fait trembler les vitres. Son cri porte d'un bout à l'autre de la Route.")]},
  {type:"Eau", starter:true, ghost:false,
-  moves:[{n:"Jet d'Écume",p:52,t:"Eau"},{n:"Coup d'Nageoire",p:42,t:"Normal"}],
+  moves:[{n:"Jet d'Écume",p:52,t:"Eau"},{n:"Coup de Nageoire",p:42,t:"Normal"}],
   stages:[
    S("aquarin","Aquarin",46,12,"Esprit des mares. Ses branchies roses captent la moindre vibration."),
    S("aquadon","Aquadon",60,15,"Sa crête dorsale fend les torrents les plus violents."),

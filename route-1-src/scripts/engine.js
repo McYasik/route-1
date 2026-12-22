@@ -88,6 +88,8 @@ function show(viewId){
   if($("#v-battle").classList.contains("on") && viewId !== "#v-battle") verrouillerA();
   document.querySelectorAll(".view").forEach(v=>v.classList.remove("on"));
   $(viewId).classList.add("on");
+  refreshBottom();
+  feuillet($(viewId), 0);
   // Même panneau partout : le menu de combat ou le pavé, jamais de changement de taille (D30).
   $("#combat-ui").hidden = viewId !== "#v-battle";
   $("#pad").hidden = viewId === "#v-battle";
@@ -155,10 +157,12 @@ function fermerConfirm(rendre = true){
   if(rendre && confirmDepuis?.isConnected) confirmDepuis.focus();
 }
 // Bas de console : la rangée sur une Route, la série et le prochain campement dans l'Au-delà.
+// Bas de console : la rangée en Route, la série en infini ; rien hors d'une partie (bug 25).
+const VUES_DE_JEU = ["v-map", "v-battle", "v-camp", "v-event", "v-route-end"];
 function refreshBottom(){
-  const route = inRoute();
-  $("#bar-route").style.display = route ? "" : "none";
-  $("#bar-infini").style.display = route ? "none" : "";
+  const route = inRoute(), enJeu = !!run && VUES_DE_JEU.includes(document.querySelector(".view.on")?.id);
+  $("#bar-route").style.display = enJeu && route ? "" : "none";
+  $("#bar-infini").style.display = enJeu && !route ? "" : "none";
   if(route) $("#row-ui").textContent = rowOf(run.pos);
 }
 const rowOf = id => Number((/^r(\d+)/.exec(id || "") || [0, 0])[1]);
@@ -450,3 +454,26 @@ function teamMenu(){
 }
 function fermerEquipe(){ $("#eq-combat").hidden = true; }
 $("#eq-retour").onclick = () => { sfx.click(); fermerEquipe(); mainMenu(); };
+
+// Feuillets (D46) : un écran trop long pour la console se lit par pages, ▼ Suite et ▲ Avant,
+// comme les longs textes sur console. Rien ne défile.
+function feuillet(vue, i){
+  const fs = [...vue.querySelectorAll(":scope > .feuillet")];
+  if(!fs.length) return;
+  i = Math.max(0, Math.min(fs.length - 1, i));
+  fs.forEach((f, k) => f.hidden = k !== i);
+  vue.dataset.feuillet = i;
+  const nav = vue.querySelector(".feuillets-nav");
+  nav.querySelector(".btn-prec").disabled = i === 0;
+  nav.querySelector(".btn-suite").disabled = i === fs.length - 1;
+  nav.querySelector(".feuillet-num").textContent = (i + 1) + " / " + fs.length;
+}
+document.querySelectorAll(".feuillets-nav").forEach(nav => {
+  const vue = nav.closest(".view");
+  const aller = d => { sfx.click(); feuillet(vue, Number(vue.dataset.feuillet || 0) + d);
+    // Le curseur reste sur la flèche, ou passe à l'autre quand celle-ci n'a plus de suite.
+    const b = nav.querySelector(d > 0 ? ".btn-suite" : ".btn-prec");
+    (b.disabled ? nav.querySelector(d > 0 ? ".btn-prec" : ".btn-suite") : b).focus({preventScroll:true}); };
+  nav.querySelector(".btn-suite").onclick = () => aller(1);
+  nav.querySelector(".btn-prec").onclick = () => aller(-1);
+});

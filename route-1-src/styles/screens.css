@@ -93,7 +93,8 @@
   background:var(--ink); color:var(--lcd); border:none; border-radius:3px; padding:4px 7px;
   cursor:pointer; text-transform:uppercase; white-space:nowrap;}
 .mini-btn.warn{background:#8a2a20;}
-.mini-btn:disabled{opacity:.35; cursor:default;}
+/* Désactivé : pointillés et encre claire plutôt que transparence, la raison reste lisible. */
+.mini-btn:disabled{opacity:1; background:transparent; color:var(--ink2); border:1.5px dashed var(--ink2); box-shadow:none; cursor:default;}
 .campmsg{font-size:11.5px; min-height:14px; color:var(--ink2); margin:4px 0 6px; font-style:italic;}
 .boxempty{font-size:11.5px; color:var(--ink2); font-style:italic; padding:4px 2px 8px;}
 
@@ -145,7 +146,7 @@
 .export{border-top:1px dashed var(--ink2); padding-top:4px; margin-top:4px;}
 
 /* ---------- À propos (D39) ---------- */
-.menu-gb{display:flex; flex-direction:column; gap:6px; align-items:stretch; margin:8px 10px;}
+.menu-gb{display:flex; flex-direction:column; gap:4px; align-items:stretch; margin:4px 10px;}  /* six entrées tiennent dans l'écran */
 .menu-gb .lcd-btn{text-align:left;}
 .page-gb{font-size:11.5px; line-height:1.5;}
 .page-gb p, .page-gb ul{margin:4px 0;}
@@ -198,3 +199,10 @@ span.tx{display:inline-block; min-width:14px; text-align:center; padding:0 2px;}
 #v-types .types thead th, #v-types .types thead td{height:16px;}
 #v-types .dexdesc{font-size:9px; margin:2px 0; text-align:center;}
 #v-types .center-row{margin-top:4px;}
+
+/* Feuillets (D46) : une page à la fois, navigation ▲ ▼ en bas avec le numéro de page. */
+.feuillet[hidden]{display:none;}
+.feuillets-nav{align-items:center; gap:10px; margin-top:6px;}
+.feuillets-nav .lcd-btn{min-width:0; padding:0 10px;}
+.feuillet-num{font-size:11px; font-weight:bold; min-width:34px; text-align:center;}
+.menu-gb .lcd-btn{height:32px; min-height:32px;}  /* six entrées de 32 px tiennent avec le titre et Retour */

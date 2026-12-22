@@ -37,6 +37,8 @@ architecture détaillée : `../docs/ARCHITECTURE.md`.
 - `scripts/battle.js` : déroulé des combats, capture, évolutions, ALPHA, tirage du mode infini.
 - `scripts/camp.js` : campement et Veillée, PNJ et quêtes, objets hors combat, entraînement,
   code de sauvegarde (`saveCode`, `loadCode`).
+- `scripts/evenements.js` : les 12 scènes des étapes « ? » (`SCENES`, CONTENU.md §2.2), l'étape
+  PNJ (quête ou réplique), et les suites d'un combat de Route (nid, défi de Lou).
 - `scripts/map.js` : écran de carte (cachée, paginée), étapes, fin de Route, réserve d'XP, Route
   suivante, passage au mode infini.
 - `scripts/stats.js` : statistiques et succès.
@@ -85,7 +87,8 @@ Depuis `route-1-src`, sans dépendance (Node 22 ou plus, Chrome pour le bout en 
   - une partie au clavier seul et une console de taille fixe ;
   - la sauvegarde automatique, Menu en plein combat puis Reprendre, les deux sauvegardes
     indépendantes (Route et infini), l'export et l'import, le classement ;
-  - la page À propos (quatre entrées, retour par B) et l'effacement des données ;
+  - la page À propos (six entrées, retour par B), ses feuillets et l'effacement des données ;
+  - les scènes d'événement (un choix une seule fois, combat d'événement gardé à la reprise) ;
   - les codes v1 et v2, les codes invalides, le double clic, la défaite et l'entraînement ;
   - une console sans erreur.
 

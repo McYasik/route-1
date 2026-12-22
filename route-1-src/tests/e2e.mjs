@@ -506,7 +506,8 @@ try{
     await s.js(`(() => { show("#v-title"); document.querySelector("#btn-load").click(); document.querySelector("#save-export").focus(); })()`);
     await touche("ArrowDown", "ArrowDown", 40);
     const sorti = await s.js(`document.activeElement.tagName === "BUTTON"`);
-    await s.js(`document.querySelector("#load-input").focus()`);
+    // L'import est sur le second feuillet (D46).
+    await s.js(`(() => { document.querySelector("#v-load .btn-suite").click(); document.querySelector("#load-input").focus(); })()`);
     await touche("Escape", "Escape", 27);
     verifier(sorti && await s.js(`document.activeElement.id !== "load-input" && document.querySelector(".view.on").id === "v-load"`),
       "Sauvegarde : ▼ sort du code exporté, Échap sort du champ d'import sans quitter l'écran");
@@ -571,8 +572,32 @@ try{
     const debordent = await s.js(`(() => { const out = [];
       for(const id of ["#v-title", "#v-apropos", "#v-commandes", "#v-types", "#v-credits", "#v-pick", "#v-classement", "#v-nom"]){
         show(id); const v = document.querySelector(id); if(v.scrollHeight > v.clientHeight + 1) out.push(id); }
+      // D46 : les écrans longs se lisent par feuillets ; chaque feuillet tient sans défilement.
+      for(const id of ["#v-projet", "#v-donnees", "#v-modes", "#v-load"]){
+        show(id); const v = document.querySelector(id), n = v.querySelectorAll(":scope > .feuillet").length;
+        if(n < 2) out.push(id + " sans feuillets");
+        for(let i = 0; i < n; i++){ feuillet(v, i); if(v.scrollHeight > v.clientHeight + 1) out.push(id + "#" + (i + 1)); }
+      }
       show("#v-title"); return out.join(" "); })()`);
-    verifier(!debordent, "écrans fixes : titre, menus, types, crédits, choix, classement et initiales sans défilement" + (debordent ? " [" + debordent + "]" : ""));
+    verifier(!debordent, "écrans fixes : titre, menus, types, crédits, choix, classement, initiales et chaque feuillet sans défilement" + (debordent ? " [" + debordent + "]" : ""));
+    // Feuillets : ▼ passe à la page suivante, le numéro suit, et rouvrir l'écran repart de la première.
+    verifier(await s.js(`(() => { show("#v-modes"); const v = document.querySelector("#v-modes");
+      v.querySelector(".btn-suite").click(); const deux = v.querySelector(".feuillet-num").textContent === "2 / 3" && v.querySelectorAll(".feuillet")[1].hidden === false;
+      show("#v-apropos"); show("#v-modes"); return deux && v.querySelector(".feuillet-num").textContent === "1 / 3"; })()`),
+      "feuillets : ▼ Suite passe à la page suivante, rouvrir l'écran repart de la première");
+    // Étape 5 (Q11) : de vraies scènes. Un choix s'applique une fois, résout la case et s'enregistre ;
+    // un choix de combat garde son adversaire ; un PNJ propose une quête ou une réplique.
+    const scenes = await s.js(`(async () => {
+      show("#v-title"); startGame(LINES[1]); team[0].hp = 10;
+      const n = routeMap.rows[3][0]; n.kind = "event"; n.event = "source"; run.pos = n.id; run.phase = "node"; run.encours = {id:n.id};
+      showEvent(n); const pasBientot = !document.querySelector("#event-box").textContent.includes("bientôt");
+      const btn = document.querySelector("#event-box button"); btn.click(); btn.click();
+      const soigne = team[0].hp === Math.min(team[0].maxhp, 10 + Math.ceil(team[0].maxhp / 2)) && run.path.includes(n.id) && !run.encours;
+      const m = routeMap.rows[4][0]; m.kind = "event"; m.event = "brume"; run.pos = m.id; run.phase = "node"; run.encours = {id:m.id};
+      showEvent(m); document.querySelector("#event-box button").click();
+      const combat = run.encours?.spec?.evt === "brume" && JSON.parse(lireSauvegarde("route") ? JSON.stringify(lireCode(lireSauvegarde("route")).run.encours.spec) : "null")?.evt === "brume";
+      return pasBientot && soigne && combat; })()`);
+    verifier(scenes, "scènes : plus de « bientôt », un choix s'applique une fois et résout la case, un combat d'événement est gardé");
     // Pilules en combat (D42) : la page s'ouvre quand le menu attend un choix, Retour revient au combat.
     const pilCombat = await s.js(`(() => { show("#v-battle"); busy = false; mainMenu();
       const actif = !document.querySelector("#btn-dex").disabled;
@@ -595,7 +620,7 @@ try{
     // À propos (D39) : trois entrées, B ramène au menu, l'effacement demande une seconde validation.
     const vue = `document.querySelector(".view.on").id`;
     await s.js(`show("#v-title"); document.querySelector("#btn-apropos").click()`);
-    const menuAp = await s.js(`document.querySelectorAll("#v-apropos .menu-gb button").length === 5`);
+    const menuAp = await s.js(`document.querySelectorAll("#v-apropos .menu-gb button").length === 6`);
     await s.js(`document.querySelector("#btn-ap-projet").click()`);
     const projet = await s.js(vue) === "v-projet" && await s.js(`/IA|intelligence artificielle/i.test(document.querySelector("#v-projet").textContent)`);
     await s.cdp("Input.dispatchKeyEvent", {type:"keyDown", key:"Escape", code:"Escape", windowsVirtualKeyCode:27});
@@ -607,7 +632,7 @@ try{
     await s.js(`document.querySelector("#btn-effacer").click()`);
     const efface = await s.js(`scores().infini.length === 0 && !lireSauvegarde("route") && !lireSauvegarde("infini")`);
     verifier(menuAp && projet && retourB && garde && efface,
-      "À propos : menu à cinq entrées, B ramène au menu, effacement des données après seconde validation");
+      "À propos : menu à six entrées, B ramène au menu, effacement des données après seconde validation");
 
     // Le code v1 de référence se charge dans l'Au-delà.
     const v1 = await chargerCode(s, CODE_V1);

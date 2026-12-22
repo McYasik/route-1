@@ -18,12 +18,12 @@ function fmtTime(ms){
 
 const ACH = [
  {id:"first",  icon:"⚔", name:"Premier sang",        desc:"Gagner un combat",                 test:s=>s.wins>=1},
- {id:"gotcha", icon:"◉", name:"Gotcha !",             desc:"Réussir une capture",              test:s=>s.captures>=1},
+ {id:"gotcha", icon:"◉", name:"Attrapé !",            desc:"Réussir une capture",              test:s=>s.captures>=1},
  {id:"evo",    icon:"✦", name:"Métamorphose",         desc:"Faire évoluer une créature",        test:s=>s.evolutions>=1},
  {id:"final",  icon:"★", name:"Forme finale",         desc:"Atteindre un stade 3",             test:s=>s.stage3>=1},
  {id:"alphaw", icon:"Ω", name:"Tueur d'ALPHA",        desc:"Vaincre une créature ALPHA",        test:s=>s.alphaWins>=1},
  {id:"alphac", icon:"α", name:"Dompteur d'ALPHA",     desc:"Capturer une créature ALPHA",       test:s=>s.alphaCaught>=1},
- {id:"streak", icon:"♨", name:"Série chaude",         desc:"Atteindre une streak de 10",       test:s=>s.maxStreak>=10},
+ {id:"streak", icon:"♨", name:"Série chaude",         desc:"Atteindre une série de 10",       test:s=>s.maxStreak>=10},
  {id:"collec", icon:"❖", name:"Grand collectionneur", desc:"Capturer les 9 lignées",           test:s=>Object.keys(s.caughtLines).length>=9},
  {id:"helper", icon:"✔", name:"Coup de main",         desc:"Terminer 3 quêtes de PNJ",         test:s=>s.quests>=3},
  {id:"loot",   icon:"✚", name:"Fouineur",             desc:"Trouver 10 objets",                test:s=>s.drops>=10},
@@ -56,7 +56,7 @@ function renderStats(){
   const rows = [
     ["Temps de jeu", fmtTime(totalPlayMs())],
     ["Combats gagnés", stats.wins],
-    ["Meilleure streak", stats.maxStreak],
+    ["Meilleure série", stats.maxStreak],
     ["Captures", stats.captures],
     ["ALPHA vaincus / capturés", stats.alphaWins+" / "+stats.alphaCaught],
     ["Évolutions", stats.evolutions],

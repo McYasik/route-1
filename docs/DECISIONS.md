@@ -439,3 +439,18 @@ multiplicateur, alors que c'était une durée cumulée. Un bonus dure maintenant
 cumul**. Un bonus trouvé alors qu'il est déjà actif se change en **capsule** ; si le sac de
 capsules est plein, il remet seulement sa durée à 3. En combat, chaque bonus s'affiche en icône
 suivie de sa durée (R = toute la Route).
+
+## D46. Étape 5 : contenu, français, feuillets (2026-12-22)
+
+- **Scènes** : les 12 événements de CONTENU.md §2.2 sont jouables (`scripts/evenements.js`). Un
+  choix s'applique une seule fois, résout la case et s'enregistre ; un choix de combat (nid,
+  empreintes, brume) garde son adversaire à la reprise. Plus aucune case n'affiche « bientôt ».
+- **PNJ** : l'étape propose une quête de son répertoire (70 % sans quête en cours) ou une
+  réplique. Sur une Route, une quête accomplie paie tout de suite (« Promesse tenue ! »).
+- **Français partout**, sauf « Alpha » : série, compagnon, Attrapé !, Coup de Nageoire.
+- **À propos** : une page « Modes et vocabulaire », quelques lignes par mode et un lexique
+  court. Pas d'explication en jeu (Q12 : old school).
+- **Feuillets** : un écran trop long pour la console (projet, données, vocabulaire, sauvegarde) se
+  lit par pages, ▼ Suite et ▲ Avant ; rien ne défile.
+- **Bas de console** : rangée ou série seulement pendant une partie.
+- **Boutons désactivés** : pointillés et encre claire, la raison reste lisible.

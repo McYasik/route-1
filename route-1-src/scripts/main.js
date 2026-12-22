@@ -184,6 +184,7 @@ $("#btn-ap-back").onclick = ()=>{ sfx.click(); fermerPage(); };
 $("#btn-ap-projet").onclick = ()=>{ sfx.click(); show("#v-projet"); };
 $("#btn-ap-donnees").onclick = ()=>{ sfx.click(); $("#effacer-msg").textContent = ""; show("#v-donnees"); };
 $("#btn-ap-credits").onclick = ()=>{ sfx.click(); show("#v-credits"); };
+$("#btn-ap-modes").onclick = ()=>{ sfx.click(); show("#v-modes"); };
 $("#btn-ap-commandes").onclick = ()=>{ sfx.click(); show("#v-commandes"); };
 $("#btn-ap-types").onclick = ()=>{ sfx.click(); show("#v-types"); };
 // Grille des types (D42), façon tableau de console : couleur et multiplicateur, lus dans EFF.

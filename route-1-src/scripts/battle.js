@@ -258,6 +258,7 @@ async function afterVictory(vaincu = enemy){
     const ctx = enemy.ctx;
     if(ctx === "fierce") run.log.fierce++;
     if(ctx === "guardian"){ resolveNode(run.pos); endRoute("win"); return; }
+    await suitesDeCombat(vaincu);
     // Récompense provisoire d'une féroce : 2 objets garantis, avant le « 1 parmi 3 » du lot 4.
     if(ctx === "fierce"){
       await say("Une rencontre féroce rapporte gros !", 500);
@@ -342,7 +343,9 @@ async function tryCapture(){
   await capsuleDrop();                        // la capsule tombe et rebondit
   // secousses (plus le monstre est en forme, plus il y en a de tendues)
   // Issue tirée d'avance (rules.js) ; l'animation montre les secousses tenues.
-  const {caught, wobbles} = captureRoll(captureChance(enemy, buffActive("charme")));
+  // Dans la brume, la capture est plus facile (×1,25, plafond 0,95 ; CONTENU.md §2.2).
+  const chance = captureChance(enemy, buffActive("charme")) * (enemy.evt === "brume" ? 1.25 : 1);
+  const {caught, wobbles} = captureRoll(Math.min(0.95, chance));
   const escaped = !caught;
   for(let i=0;i<wobbles;i++){
     await sleep(300);
@@ -414,6 +417,7 @@ async function nextEnemy(spec){
     const alpha = spec.ctx === "guardian" || spec.ctx === "alpha";
     enemy = alpha ? makeAlpha(line, spec.lvl, spec.si) : makeMon(line, spec.si, spec.lvl);
     enemy.ctx = spec.ctx;
+    enemy.evt = spec.evt || null;   // combat lancé par un événement (nid, brume…)
     stats.seen[stage(enemy).id] = 1;
     drawFighter(enemy, true);
     setHolderStyle("#f-enemy .holder", line.ghost);
