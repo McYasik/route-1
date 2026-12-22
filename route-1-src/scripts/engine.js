@@ -76,6 +76,7 @@ const VUES_MENU = ["#v-title", "#v-apropos", "#v-projet", "#v-donnees", "#v-comm
   "#v-dex", "#v-classement", "#v-load"];
 function show(viewId){
   fermerConfirm(false);
+  if($("#eq-combat")) fermerEquipe();
   if($("#v-battle").classList.contains("on") && viewId !== "#v-battle") verrouillerA();
   document.querySelectorAll(".view").forEach(v=>v.classList.remove("on"));
   $(viewId).classList.add("on");
@@ -270,7 +271,18 @@ function refreshBars(){
   $("#streak-ui").textContent = streak;
   $("#camp-ui").textContent = CAMP_EVERY - (streak % CAMP_EVERY);
   refreshBottom();
-  $("#buffs-ui").textContent = buffsText();
+  $("#buffs-ui").innerHTML = buffsIcones();
+}
+// Bonus en combat : 4 emplacements fixes, une icône et le nombre de combats restants (R = toute la
+// Route). Un emplacement vide garde sa place pour que rien ne bouge ; le détail se lit sur la carte.
+const BONUS = [["force", "Force"], ["garde", "Garde"], ["charme", "Charme"], ["encens", "XP"]];
+function buffsIcones(){
+  const actifs = BONUS.filter(([k]) => buffActive(k));
+  if(!actifs.length) return "";
+  const duree = k => inRoute() && run.routeBuffs[k] ? "R" : String(buffs[k]);
+  const lu = "Bonus : " + actifs.map(([k, n]) => n + ", " + (duree(k) === "R" ? "toute la Route" : duree(k) + " combat" + (buffs[k] > 1 ? "s" : ""))).join(" ; ");
+  return '<span class="sr-only">'+lu+'</span>' + BONUS.map(([k]) => '<span class="bonus" aria-hidden="true">' +
+    (buffActive(k) ? ico(k) + '<b>' + duree(k) + '</b>' : '') + '</span>').join("");
 }
 // Bonus actifs, en texte court : « Route » pour un bonus durable, le nombre de combats sinon.
 function buffsText(){
@@ -340,7 +352,7 @@ function setActions(list){
   box.innerHTML = "";
   list.forEach(a=>{
     const b = document.createElement("button");
-    b.className = "act" + (a.main ? " main" : "");
+    b.className = "act" + (a.main ? " main" : "") + (/^← /.test(a.label) ? " retour" : "");
     // Le symbole de tête (⚔, ◉…) est décoratif, en gros à gauche : le lecteur d'écran lit le mot.
     const m = /^([^\p{L}\p{N}(]+)\s(.*)$/u.exec(a.label);
     b.innerHTML = '<span class="ic" aria-hidden="true">'+(m ? m[1] : "")+'</span><span class="act-tx">'+(m ? m[2] : a.label) +
@@ -349,6 +361,8 @@ function setActions(list){
     b.onclick = ()=>{ if(busy) return; sfx.click(); a.fn(); };
     box.appendChild(b);
   });
+  // Sous-menu (attaques, Rappel) : les choix en 2 × 2, Retour seul dans la colonne de droite.
+  box.classList.toggle("sous", list.some(a => /^← /.test(a.label)));
   // Le focus suit le menu : sans cela il tombait sur la page à chaque entrée en combat.
   if(list.length && $("#v-battle").classList.contains("on")) box.querySelector("button:not(:disabled)")?.focus({preventScroll:true});
 }
@@ -401,14 +415,30 @@ function moveMenu(){
     {label:"← Retour", fn:mainMenu},
   ]);
 }
+// Équipe en combat, comme sur console : l'écran entier liste les créatures l'une sous l'autre,
+// avec leur portrait, leurs PV et leur état ; Retour ramène au combat.
 function teamMenu(){
-  setActions([
-    ...team.map((m,i)=>({
-      label:stage(m).name+(m.alpha?" α":"")+" N."+m.lvl,
-      sub:m.hp<=0 ? "K.O. — utilise un Rappel" : (m.hp+"/"+m.maxhp+" PV"+(i===active?" · actif":"")),
-      off:i===active || m.hp<=0,
-      fn:()=>switchTo(i),
-    })),
-    {label:"← Retour", fn:mainMenu},
-  ]);
+  setActions([]);
+  const eq = $("#eq-combat"), liste = $("#eq-liste");
+  liste.innerHTML = "";
+  team.forEach((m, i) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "eq-row" + (m.hp <= 0 ? " ko" : "");
+    b.disabled = i === active || m.hp <= 0;
+    b.appendChild(makeSpriteCanvas(stage(m).id, 34));
+    const etat = m.hp <= 0 ? "K.O." : i === active ? "au combat" : "prêt";
+    const info = document.createElement("span");
+    info.className = "eq-info";
+    info.innerHTML = '<span class="eq-nom">'+typeIco(m.line.type, 11)+' '+stage(m).name+(m.alpha?" α":"")+'<span>N.'+m.lvl+'</span></span>'+
+      '<span class="minihp"><i style="width:'+(m.hp/m.maxhp*100)+'%"></i></span>'+
+      '<span class="eq-pv">'+m.hp+'/'+m.maxhp+' PV · '+etat+'</span>';
+    b.appendChild(info);
+    b.setAttribute("aria-label", stage(m).name+" N."+m.lvl+", "+m.hp+" sur "+m.maxhp+" PV, "+etat);
+    b.onclick = () => { if(busy) return; sfx.click(); fermerEquipe(); switchTo(i); };
+    liste.appendChild(b);
+  });
+  eq.hidden = false;
+  (liste.querySelector("button:not(:disabled)") || $("#eq-retour")).focus({preventScroll:true});
 }
+function fermerEquipe(){ $("#eq-combat").hidden = true; }
+$("#eq-retour").onclick = () => { sfx.click(); fermerEquipe(); mainMenu(); };

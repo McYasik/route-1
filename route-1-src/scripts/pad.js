@@ -11,6 +11,7 @@ function calque(){
   if(!$("#confirm").hidden) return $("#confirm");
   if(!$("#scene").hidden) return $("#scene");
   if(!$("#map-over").hidden) return $("#map-over");
+  if(!$("#eq-combat").hidden) return $("#eq-combat");
   if($("#v-battle").classList.contains("on")) return $("#actions");
   return document.querySelector(".view.on");
 }

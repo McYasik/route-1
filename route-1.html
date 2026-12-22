@@ -138,10 +138,10 @@ canvas.sprite{image-rendering:pixelated; image-rendering:crisp-edges; display:bl
 .npcbox{display:flex; gap:9px; border:2px solid var(--ink); border-radius:6px;
   background:rgba(255,209,79,.18); padding:8px; margin-bottom:10px; align-items:flex-start;}
 .npcbox .ntxt{flex:1; min-width:0;}
-.npcbox .nname{font-size:10px; font-weight:bold; letter-spacing:1px; text-transform:uppercase;}
-.npcbox .nsay{font-size:11px; line-height:1.4; margin-top:3px; font-style:italic;}
+.npcbox .nname{font-size:11.5px; font-weight:bold; letter-spacing:1px; text-transform:uppercase;}
+.npcbox .nsay{font-size:12.5px; line-height:1.4; margin-top:3px; font-style:italic;}
 .npcbox .nbtns{margin-top:6px; display:flex; gap:6px; flex-wrap:wrap;}
-.questline{font-size:10px; background:rgba(90,122,216,.15); border:1.5px dashed var(--ink2);
+.questline{font-size:11.5px; background:rgba(90,122,216,.15); border:1.5px dashed var(--ink2);
   border-radius:6px; padding:6px 9px; margin-bottom:10px; line-height:1.4;}
 .codearea{width:100%; font-family:inherit; font-size:9.5px; background:rgba(255,255,255,.55);
   border:2px solid var(--ink); border-radius:6px; padding:8px; color:var(--ink);
@@ -149,29 +149,29 @@ canvas.sprite{image-rendering:pixelated; image-rendering:crisp-edges; display:bl
 .loaderr{font-size:10px; color:#8a2a20; min-height:14px; margin-top:6px; font-weight:bold;}
 
 /* ---------- CAMPEMENT ---------- */
-.campnote{font-size:11px; background:rgba(88,196,84,.18); border:1.5px dashed var(--ink2);
+.campnote{font-size:12.5px; background:rgba(88,196,84,.18); border:1.5px dashed var(--ink2);
   border-radius:6px; padding:7px 10px; margin-bottom:10px; line-height:1.4;}
-.h2-lcd{font-size:10px; letter-spacing:2px; text-transform:uppercase; color:var(--ink2);
+.h2-lcd{font-size:11px; letter-spacing:2px; text-transform:uppercase; color:var(--ink2);
   margin:10px 0 6px; display:flex; align-items:center; gap:8px;}
 .h2-lcd::after{content:""; flex:1; border-top:1px dashed var(--ink2); opacity:.5;}
 .crow{display:flex; align-items:center; gap:8px; border:2px solid var(--ink); border-radius:6px;
   padding:5px 7px; margin-bottom:6px; background:rgba(255,255,255,.3);}
 .crow.ko{opacity:.85; background:rgba(232,64,31,.12);}
 .crow .cinfo{flex:1; min-width:0;}
-.crow .cname{font-size:11px; font-weight:bold; letter-spacing:.5px;}
+.crow .cname{font-size:13px; font-weight:bold; letter-spacing:.5px;}
 .crow .cname .lead{color:#a06a00;}
-.crow .chp{font-size:9px; color:var(--ink2); margin-top:1px;}
+.crow .chp{font-size:11px; color:var(--ink2); margin-top:1px;}
 .minihp{height:5px; border:1px solid var(--ink); border-radius:3px; overflow:hidden;
   background:rgba(44,51,36,.12); margin-top:3px;}
 .minihp i{display:block; height:100%; background:var(--hp-ok);}
 .cbtns{display:flex; flex-direction:column; gap:3px;}
-.mini-btn{font-family:inherit; font-size:9px; font-weight:bold; letter-spacing:.5px;
+.mini-btn{font-family:inherit; font-size:11px; font-weight:bold; letter-spacing:.5px;
   background:var(--ink); color:var(--lcd); border:none; border-radius:3px; padding:4px 7px;
   cursor:pointer; text-transform:uppercase; white-space:nowrap;}
 .mini-btn.warn{background:#8a2a20;}
 .mini-btn:disabled{opacity:.35; cursor:default;}
-.campmsg{font-size:10px; min-height:14px; color:var(--ink2); margin:4px 0 6px; font-style:italic;}
-.boxempty{font-size:10px; color:var(--ink2); font-style:italic; padding:4px 2px 8px;}
+.campmsg{font-size:11.5px; min-height:14px; color:var(--ink2); margin:4px 0 6px; font-style:italic;}
+.boxempty{font-size:11.5px; color:var(--ink2); font-style:italic; padding:4px 2px 8px;}
 
 @media (max-width:380px){
   #plate-enemy{min-width:130px} #plate-player{min-width:130px}
@@ -201,7 +201,7 @@ canvas.sprite{image-rendering:pixelated; image-rendering:crisp-edges; display:bl
   100%{opacity:0; transform:translate(-50%,-12px)}}
 .stag{display:none; font-size:7.5px; font-weight:bold; color:#fff; padding:1px 5px;
   border-radius:6px; letter-spacing:.5px; align-self:center;}
-.camp-bag{font-size:10.5px; display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin:2px 0;}
+.camp-bag{font-size:12px; display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin:2px 0;}
 .camp-bag span{display:flex; align-items:center; gap:3px;}
 #v-route-end .center-row{flex-wrap:wrap;}
 
@@ -223,7 +223,7 @@ canvas.sprite{image-rendering:pixelated; image-rendering:crisp-edges; display:bl
 /* ---------- À propos (D39) ---------- */
 .menu-gb{display:flex; flex-direction:column; gap:6px; align-items:stretch; margin:8px 10px;}
 .menu-gb .lcd-btn{text-align:left;}
-.page-gb{font-size:10.5px; line-height:1.5;}
+.page-gb{font-size:11.5px; line-height:1.5;}
 .page-gb p, .page-gb ul{margin:4px 0;}
 .page-gb ul{padding-left:16px;}
 .page-gb a{color:var(--ink); font-weight:bold;}
@@ -350,7 +350,7 @@ span.tx{display:inline-block; min-width:14px; text-align:center; padding:0 2px;}
 .plate .lvl{color:var(--ink2); font-weight:bold;}
 .hpbar{height:8px; border:1.5px solid var(--ink); border-radius:5px; margin-top:5px; overflow:hidden; background:rgba(44,51,36,.12);}
 .hpfill{height:100%; width:100%; background:var(--hp-ok); transition:width .55s ease, background .3s;}
-.hptxt{font-size:9px; text-align:right; margin-top:2px; color:var(--ink2); letter-spacing:1px;}
+.hptxt{font-size:10.5px; text-align:right; margin-top:2px; color:var(--ink2); letter-spacing:1px;}
 .xpbar{height:4px; background:rgba(44,51,36,.12); border-radius:3px; margin-top:4px; overflow:hidden;}
 .xpfill{height:100%; background:#5a7ad8; transition:width .5s;}
 
@@ -385,7 +385,7 @@ span.tx{display:inline-block; min-width:14px; text-align:center; padding:0 2px;}
 .act:focus-visible{outline:none; background:var(--ink); color:var(--lcd);}
 .act:hover{background:rgba(44,51,36,.12);}
 .act:disabled{color:var(--ink2); cursor:default;}  /* la raison (« Il faut encore l'affaiblir. ») reste lisible */
-.act small{display:block; font-size:8.5px; margin-top:1px; text-transform:none; letter-spacing:0; font-weight:normal;}
+.act small{display:block; font-size:10px; margin-top:1px; text-transform:none; letter-spacing:0; font-weight:normal;}
 .console-bottom{display:flex; justify-content:space-between; align-items:center; margin-top:14px; font-size:9px; letter-spacing:2px; color:#9aa2d4;}
 .speaker{display:flex; gap:4px;}
 .speaker i{width:4px; height:22px; background:#141830; border-radius:2px; display:block;}
@@ -418,6 +418,33 @@ span.tx{display:inline-block; min-width:14px; text-align:center; padding:0 2px;}
 .pilules button:disabled{color:#7880a8; cursor:default;}
 .pilules button:disabled span{background:#3a405e;}
 
+/* Sous-menus du combat (attaques, Rappel) : 2 × 2 à gauche, Retour sur toute la hauteur à droite. */
+.actions.sous{grid-template-columns:1fr 1fr .7fr;}
+.actions.sous .act.retour{grid-column:3; grid-row:1 / span 2;}
+/* Bonus en combat : 4 emplacements fixes, icône pixel et durée en combats. */
+.buffs{display:flex; gap:6px; margin-top:3px; min-height:12px; font-size:10px; font-weight:bold; color:var(--ink);}
+.buffs .bonus{display:inline-flex; align-items:center; gap:1px; width:26px;}
+.buffs .ico{zoom:.6;}  /* 22 px ramenés à 13, toujours sur la grille de pixels */
+/* Équipe en combat : l'écran entier, une créature par ligne, façon console. */
+.eq-combat{position:absolute; inset:0; z-index:20; background:var(--lcd); padding:10px 12px;
+  display:flex; flex-direction:column; gap:6px;}
+.eq-combat[hidden]{display:none;}
+.eq-titre{margin:0 0 2px; font-size:12px; font-weight:bold; text-transform:uppercase; letter-spacing:1px;}
+#eq-liste{display:flex; flex-direction:column; gap:6px;}
+.eq-row{display:grid; grid-template-columns:40px 1fr; align-items:center; gap:8px; padding:6px 8px;
+  font-family:inherit; color:var(--ink); background:transparent; border:1px solid var(--ink2); border-radius:4px;
+  text-align:left; cursor:pointer;}
+.eq-row:disabled{cursor:default;}
+.eq-row.ko{opacity:.6;}
+.eq-row:focus-visible, .eq-retour:focus-visible{outline:none; background:var(--ink); color:var(--lcd);}
+.eq-info{display:flex; flex-direction:column; gap:3px; min-width:0;}
+.eq-nom{display:flex; align-items:center; gap:5px; font-size:13px; font-weight:bold;}
+.eq-nom span{margin-left:auto;}
+.eq-pv{font-size:11px;}
+.eq-retour{margin-top:auto; align-self:flex-end; font-family:inherit; font-size:12px; font-weight:bold;
+  text-transform:uppercase; padding:6px 12px; color:var(--ink); background:transparent;
+  border:1px solid var(--ink2); border-radius:4px; cursor:pointer;}
+
 </style>
 <style>
 /* ---------- CARTE DE LA ROUTE ---------- */
@@ -436,7 +463,7 @@ button.card{font-family:inherit; color:inherit; width:100%;}
 .h-lcd:focus-visible{background:rgba(26,79,208,.12);}
 h1.brand{margin:0; font-size:13px;}
 .card .nm, .card .slot{display:flex; justify-content:center;}
-#v-event .mini-btn{min-height:44px; font-size:10px; padding:6px 10px; white-space:normal; text-align:left;}
+#v-event .mini-btn{min-height:44px; font-size:12px; padding:6px 10px; white-space:normal; text-align:left;}
 /* ---------- Écran fixe de la carte (D28 à D30) ---------- */
 #v-map.on{position:relative; display:block;}
 #map-stage{position:relative; height:100%; display:flex; flex-direction:column; padding:8px 10px;}
@@ -492,7 +519,7 @@ h1.brand{margin:0; font-size:13px;}
 
 /* Panneaux « ? » et « Équipe » : couvrent l'écran, défilent dedans si besoin. */
 .map-over{position:absolute; inset:0; background:var(--lcd); padding:10px 12px; overflow-y:auto; z-index:5;
-  font-size:10.5px; line-height:1.45;}
+  font-size:12px; line-height:1.45;}
 .map-over[hidden]{display:none;}
 .map-over p{margin:4px 0;}
 .map-over #map-over-close{margin-top:8px;}
@@ -500,7 +527,7 @@ h1.brand{margin:0; font-size:13px;}
 .legend li{display:flex; align-items:center; gap:6px;}
 .lg-i{display:inline-flex; justify-content:center; width:22px; font-weight:bold;}
 .map-team{list-style:none; display:grid; gap:4px; margin-bottom:6px;}
-.map-team li{display:grid; grid-template-columns:1fr auto; gap:0 8px; font-size:10px;
+.map-team li{display:grid; grid-template-columns:1fr auto; gap:0 8px; font-size:12px;
   border:1.5px solid var(--ink); border-radius:5px; padding:3px 6px; background:rgba(255,255,255,.3);}
 .map-team li.ko{background:rgba(232,64,31,.12); border-style:dashed;}
 .map-team .nm{font-weight:bold;}
@@ -511,7 +538,7 @@ h1.brand{margin:0; font-size:13px;}
 .map-team .soins{grid-column:1 / -1; display:flex; gap:6px; margin-top:3px;}
 .map-team .soins:empty{display:none;}
 /* Bilan de fin : la ligne de réserve à la taille du reste du bilan (bug 23). */
-.end-reserve{font-size:10.5px; margin:4px 0;}
+.end-reserve{font-size:12px; margin:4px 0;}
 
 </style>
 </head>
@@ -794,7 +821,12 @@ h1.brand{margin:0; font-size:13px;}
             <div class="hpbar"><div class="hpfill" id="p-hp"></div></div>
             <div class="hptxt" id="p-hptxt">—</div>
             <div class="xpbar"><div class="xpfill" id="p-xp"></div></div>
-            <div class="hptxt" id="buffs-ui" style="text-align:left; color:#a06a00;"></div>
+            <div class="buffs" id="buffs-ui"></div>
+          </div>
+          <div class="eq-combat" id="eq-combat" hidden role="group" aria-labelledby="eq-titre">
+            <p class="eq-titre" id="eq-titre">Équipe : qui envoyer ?</p>
+            <div id="eq-liste"></div>
+            <button type="button" class="eq-retour" id="eq-retour" data-retour>← Retour au combat</button>
           </div>
         </div>
       </div>
@@ -1860,6 +1892,7 @@ const VUES_MENU = ["#v-title", "#v-apropos", "#v-projet", "#v-donnees", "#v-comm
   "#v-dex", "#v-classement", "#v-load"];
 function show(viewId){
   fermerConfirm(false);
+  if($("#eq-combat")) fermerEquipe();
   if($("#v-battle").classList.contains("on") && viewId !== "#v-battle") verrouillerA();
   document.querySelectorAll(".view").forEach(v=>v.classList.remove("on"));
   $(viewId).classList.add("on");
@@ -2054,7 +2087,18 @@ function refreshBars(){
   $("#streak-ui").textContent = streak;
   $("#camp-ui").textContent = CAMP_EVERY - (streak % CAMP_EVERY);
   refreshBottom();
-  $("#buffs-ui").textContent = buffsText();
+  $("#buffs-ui").innerHTML = buffsIcones();
+}
+// Bonus en combat : 4 emplacements fixes, une icône et le nombre de combats restants (R = toute la
+// Route). Un emplacement vide garde sa place pour que rien ne bouge ; le détail se lit sur la carte.
+const BONUS = [["force", "Force"], ["garde", "Garde"], ["charme", "Charme"], ["encens", "XP"]];
+function buffsIcones(){
+  const actifs = BONUS.filter(([k]) => buffActive(k));
+  if(!actifs.length) return "";
+  const duree = k => inRoute() && run.routeBuffs[k] ? "R" : String(buffs[k]);
+  const lu = "Bonus : " + actifs.map(([k, n]) => n + ", " + (duree(k) === "R" ? "toute la Route" : duree(k) + " combat" + (buffs[k] > 1 ? "s" : ""))).join(" ; ");
+  return '<span class="sr-only">'+lu+'</span>' + BONUS.map(([k]) => '<span class="bonus" aria-hidden="true">' +
+    (buffActive(k) ? ico(k) + '<b>' + duree(k) + '</b>' : '') + '</span>').join("");
 }
 // Bonus actifs, en texte court : « Route » pour un bonus durable, le nombre de combats sinon.
 function buffsText(){
@@ -2124,7 +2168,7 @@ function setActions(list){
   box.innerHTML = "";
   list.forEach(a=>{
     const b = document.createElement("button");
-    b.className = "act" + (a.main ? " main" : "");
+    b.className = "act" + (a.main ? " main" : "") + (/^← /.test(a.label) ? " retour" : "");
     // Le symbole de tête (⚔, ◉…) est décoratif, en gros à gauche : le lecteur d'écran lit le mot.
     const m = /^([^\p{L}\p{N}(]+)\s(.*)$/u.exec(a.label);
     b.innerHTML = '<span class="ic" aria-hidden="true">'+(m ? m[1] : "")+'</span><span class="act-tx">'+(m ? m[2] : a.label) +
@@ -2133,6 +2177,8 @@ function setActions(list){
     b.onclick = ()=>{ if(busy) return; sfx.click(); a.fn(); };
     box.appendChild(b);
   });
+  // Sous-menu (attaques, Rappel) : les choix en 2 × 2, Retour seul dans la colonne de droite.
+  box.classList.toggle("sous", list.some(a => /^← /.test(a.label)));
   // Le focus suit le menu : sans cela il tombait sur la page à chaque entrée en combat.
   if(list.length && $("#v-battle").classList.contains("on")) box.querySelector("button:not(:disabled)")?.focus({preventScroll:true});
 }
@@ -2185,17 +2231,33 @@ function moveMenu(){
     {label:"← Retour", fn:mainMenu},
   ]);
 }
+// Équipe en combat, comme sur console : l'écran entier liste les créatures l'une sous l'autre,
+// avec leur portrait, leurs PV et leur état ; Retour ramène au combat.
 function teamMenu(){
-  setActions([
-    ...team.map((m,i)=>({
-      label:stage(m).name+(m.alpha?" α":"")+" N."+m.lvl,
-      sub:m.hp<=0 ? "K.O. — utilise un Rappel" : (m.hp+"/"+m.maxhp+" PV"+(i===active?" · actif":"")),
-      off:i===active || m.hp<=0,
-      fn:()=>switchTo(i),
-    })),
-    {label:"← Retour", fn:mainMenu},
-  ]);
+  setActions([]);
+  const eq = $("#eq-combat"), liste = $("#eq-liste");
+  liste.innerHTML = "";
+  team.forEach((m, i) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "eq-row" + (m.hp <= 0 ? " ko" : "");
+    b.disabled = i === active || m.hp <= 0;
+    b.appendChild(makeSpriteCanvas(stage(m).id, 34));
+    const etat = m.hp <= 0 ? "K.O." : i === active ? "au combat" : "prêt";
+    const info = document.createElement("span");
+    info.className = "eq-info";
+    info.innerHTML = '<span class="eq-nom">'+typeIco(m.line.type, 11)+' '+stage(m).name+(m.alpha?" α":"")+'<span>N.'+m.lvl+'</span></span>'+
+      '<span class="minihp"><i style="width:'+(m.hp/m.maxhp*100)+'%"></i></span>'+
+      '<span class="eq-pv">'+m.hp+'/'+m.maxhp+' PV · '+etat+'</span>';
+    b.appendChild(info);
+    b.setAttribute("aria-label", stage(m).name+" N."+m.lvl+", "+m.hp+" sur "+m.maxhp+" PV, "+etat);
+    b.onclick = () => { if(busy) return; sfx.click(); fermerEquipe(); switchTo(i); };
+    liste.appendChild(b);
+  });
+  eq.hidden = false;
+  (liste.querySelector("button:not(:disabled)") || $("#eq-retour")).focus({preventScroll:true});
 }
+function fermerEquipe(){ $("#eq-combat").hidden = true; }
+$("#eq-retour").onclick = () => { sfx.click(); fermerEquipe(); mainMenu(); };
 
 </script>
 <script>
@@ -4026,6 +4088,7 @@ function calque(){
   if(!$("#confirm").hidden) return $("#confirm");
   if(!$("#scene").hidden) return $("#scene");
   if(!$("#map-over").hidden) return $("#map-over");
+  if(!$("#eq-combat").hidden) return $("#eq-combat");
   if($("#v-battle").classList.contains("on")) return $("#actions");
   return document.querySelector(".view.on");
 }

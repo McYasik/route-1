@@ -428,6 +428,15 @@ try{
     await attendre(s, `enemy && !busy`, 8000);
     verifier(await s.js(`JSON.stringify(run.encours.spec) === ${JSON.stringify(specAvant)} && LINES.indexOf(enemy.line) === JSON.parse(${JSON.stringify(specAvant)}).line`),
       "mode infini : reprendre ramène le même adversaire, pas un nouveau tirage");
+    // Équipe en combat : l'écran entier liste l'équipe ; B ramène au menu de combat.
+    await s.js(`(() => { if(team.length < 2) team.push(makeMon(LINES[5], 0, 5)); teamMenu(); })()`);
+    const liste = await s.js(`!document.querySelector("#eq-combat").hidden && document.querySelectorAll("#eq-liste .eq-row").length === team.length
+      && document.activeElement.classList.contains("eq-row")`);
+    await s.cdp("Input.dispatchKeyEvent", {type:"keyDown", key:"Escape", code:"Escape", windowsVirtualKeyCode:27});
+    await s.cdp("Input.dispatchKeyEvent", {type:"keyUp", key:"Escape", code:"Escape", windowsVirtualKeyCode:27});
+    await pause(60);
+    verifier(liste && await s.js(`document.querySelector("#eq-combat").hidden && document.activeElement.classList.contains("act")`),
+      "combat : l'Équipe s'affiche en liste plein écran, B ramène au menu");
     // D38 : une partie infinie ne touche pas à la Route ; chacune a son « Reprendre ».
     const routeAvant = await s.js(`lireSauvegarde("route")`);
     // Une partie infinie existe déjà (test précédent) : « Nouvelle » demande confirmation.

@@ -14,7 +14,7 @@ button.card{font-family:inherit; color:inherit; width:100%;}
 .h-lcd:focus-visible{background:rgba(26,79,208,.12);}
 h1.brand{margin:0; font-size:13px;}
 .card .nm, .card .slot{display:flex; justify-content:center;}
-#v-event .mini-btn{min-height:44px; font-size:10px; padding:6px 10px; white-space:normal; text-align:left;}
+#v-event .mini-btn{min-height:44px; font-size:12px; padding:6px 10px; white-space:normal; text-align:left;}
 /* ---------- Écran fixe de la carte (D28 à D30) ---------- */
 #v-map.on{position:relative; display:block;}
 #map-stage{position:relative; height:100%; display:flex; flex-direction:column; padding:8px 10px;}
@@ -70,7 +70,7 @@ h1.brand{margin:0; font-size:13px;}
 
 /* Panneaux « ? » et « Équipe » : couvrent l'écran, défilent dedans si besoin. */
 .map-over{position:absolute; inset:0; background:var(--lcd); padding:10px 12px; overflow-y:auto; z-index:5;
-  font-size:10.5px; line-height:1.45;}
+  font-size:12px; line-height:1.45;}
 .map-over[hidden]{display:none;}
 .map-over p{margin:4px 0;}
 .map-over #map-over-close{margin-top:8px;}
@@ -78,7 +78,7 @@ h1.brand{margin:0; font-size:13px;}
 .legend li{display:flex; align-items:center; gap:6px;}
 .lg-i{display:inline-flex; justify-content:center; width:22px; font-weight:bold;}
 .map-team{list-style:none; display:grid; gap:4px; margin-bottom:6px;}
-.map-team li{display:grid; grid-template-columns:1fr auto; gap:0 8px; font-size:10px;
+.map-team li{display:grid; grid-template-columns:1fr auto; gap:0 8px; font-size:12px;
   border:1.5px solid var(--ink); border-radius:5px; padding:3px 6px; background:rgba(255,255,255,.3);}
 .map-team li.ko{background:rgba(232,64,31,.12); border-style:dashed;}
 .map-team .nm{font-weight:bold;}
@@ -89,4 +89,4 @@ h1.brand{margin:0; font-size:13px;}
 .map-team .soins{grid-column:1 / -1; display:flex; gap:6px; margin-top:3px;}
 .map-team .soins:empty{display:none;}
 /* Bilan de fin : la ligne de réserve à la taille du reste du bilan (bug 23). */
-.end-reserve{font-size:10.5px; margin:4px 0;}
+.end-reserve{font-size:12px; margin:4px 0;}
