@@ -378,6 +378,7 @@ function renderEnd(){
     " · "+pluriel(run.log.fierce, "rencontre féroce remportée", "rencontres féroces remportées") +
     (run.practice ? "<br><b>Entraînement</b> : cette victoire ne débloque rien." : "");
   $("#end-msg").textContent = "";
+  $("#btn-next-route").hidden = $("#btn-beyond").hidden = !!run.practice;
   renderReserve();
   show("#v-route-end");
 }
@@ -388,7 +389,7 @@ function renderReserve(){
   eq.innerHTML = "";
   if(run.reserve > 0){
     const p = document.createElement("p");
-    p.className = "map-bag";
+    p.className = "end-reserve";
     p.innerHTML = "Réserve d'XP : <b>"+run.reserve+"</b>. Donne-la par parts ; le reste sera partagé à parts égales en partant.";
     eq.appendChild(p);
   }
@@ -408,6 +409,7 @@ function renderReserve(){
         $("#end-msg").textContent = giveXp(m, don);
         autoSave();
         renderReserve();
+        jouerEvolutions();
         // Le bouton cliqué a disparu avec le rendu : le focus va au même rang s'il existe encore.
         const bs = $("#end-team").querySelectorAll("button");
         (bs[[...team, ...box].indexOf(m)] || $("#btn-beyond")).focus();
@@ -419,13 +421,17 @@ function renderReserve(){
   eq.appendChild(ul);
 }
 // En quittant l'écran de fin, ce qui reste de la réserve est partagé à parts égales.
-function spendReserve(){
+async function spendReserve(){
   if(!run || !(run.reserve > 0)) return;
   const tous = [...team, ...box], part = Math.floor(run.reserve / tous.length);
   run.reserve = 0;
   if(part > 0) for(const m of tous) giveXp(m, part);
   autoSave();
+  // Les évolutions du partage se jouent ici, avant de partir (bug 32).
+  await jouerEvolutions();
 }
+// Entre deux Routes, ou en passant au mode infini, l'équipe repart soignée (bug 11).
+function soignerTout(){ [...team, ...box].forEach(m => { m.hp = m.maxhp; m.status = null; }); }
 
 // Route suivante (D35) : la même équipe, son sac et sa Boîte repartent sur une nouvelle carte,
 // un palier plus dure. Les bonus durables et la quête restent sur la Route finie.
@@ -433,6 +439,7 @@ function nextRoute(){
   const palier = (run.palier || 0) + 1;
   quest = null;
   newRun(run.routeId, null, palier);
+  soignerTout();
   campSnapshot = null;
   busy = false;
   showMap();
@@ -442,6 +449,7 @@ function nextRoute(){
 // les bonus durables et la quête de Route restent sur la Route.
 function toBeyond(){
   run = {mode:"infini"};
+  soignerTout();
   run.routeBuffs = {force:false, garde:false, charme:false, encens:false};
   streak = 0; camps = 0; bossPending = false; quest = null;
   if(player().hp <= 0) active = team.findIndex(m => m.hp > 0);

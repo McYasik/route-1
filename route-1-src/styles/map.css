@@ -85,3 +85,5 @@ h1.brand{margin:0; font-size:13px;}
 #end-team .map-team li{grid-template-columns:1fr auto auto; align-items:center;}
 .map-team .soins{grid-column:1 / -1; display:flex; gap:6px; margin-top:3px;}
 .map-team .soins:empty{display:none;}
+/* Bilan de fin : la ligne de réserve à la taille du reste du bilan (bug 23). */
+.end-reserve{font-size:10.5px; margin:4px 0;}

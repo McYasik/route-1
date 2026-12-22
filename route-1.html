@@ -239,6 +239,19 @@ canvas.sprite{image-rendering:pixelated; image-rendering:crisp-edges; display:bl
   text-align:center; font-size:11px; line-height:1.45;}
 .confirm[hidden]{display:none;}
 .confirm p{margin:0 0 10px;}
+/* Scène d'évolution (D42) : même cadre que la confirmation, la créature au centre. */
+.scene{position:absolute; inset:24px 14px; z-index:20; background:var(--lcd); border:3px solid var(--ink);
+  box-shadow:4px 4px 0 var(--ink); padding:12px; display:flex; flex-direction:column; align-items:center;
+  justify-content:center; gap:8px; text-align:center; font-size:11px;}
+.scene[hidden]{display:none;}
+.scene p{margin:0; min-height:2.9em;}
+.scene-sprite{width:96px; height:96px;}
+.scene-sprite.fin{animation:scene-eclat .5s steps(4);}
+@keyframes scene-eclat{0%{filter:brightness(3)} 100%{filter:none}}
+@media (prefers-reduced-motion: reduce){ .scene-sprite.fin{animation:none;} }
+/* Message de combat qui attend A (D42) : la flèche de console en bas à droite. */
+.msgbox.attente::after{content:"▼"; position:absolute; right:8px; bottom:4px; font-size:9px;}
+.lcd-btn[hidden], .mini-btn[hidden]{display:none;}
 
 </style>
 <style>
@@ -329,7 +342,7 @@ canvas.sprite{image-rendering:pixelated; image-rendering:crisp-edges; display:bl
 .panel{margin-top:14px; height:236px;}
 .panel [hidden]{display:none !important;}
 .msgbox{
-  background:var(--lcd); color:var(--ink); border-radius:6px; min-height:54px;
+  position:relative; background:var(--lcd); color:var(--ink); border-radius:6px; min-height:54px;
   padding:9px 12px; font-size:12.5px; line-height:1.45; font-weight:bold;
   box-shadow:inset 0 2px 6px rgba(0,0,0,.25); border:3px solid var(--ink);
 }
@@ -466,6 +479,8 @@ h1.brand{margin:0; font-size:13px;}
 #end-team .map-team li{grid-template-columns:1fr auto auto; align-items:center;}
 .map-team .soins{grid-column:1 / -1; display:flex; gap:6px; margin-top:3px;}
 .map-team .soins:empty{display:none;}
+/* Bilan de fin : la ligne de réserve à la taille du reste du bilan (bug 23). */
+.end-reserve{font-size:10.5px; margin:4px 0;}
 
 </style>
 </head>
@@ -769,6 +784,14 @@ h1.brand{margin:0; font-size:13px;}
         <button class="lcd-btn alt" id="btn-quick">↺ Recommencer (même starter)</button>
         <button class="lcd-btn alt" id="btn-over-stats">📊 Stats</button>
         <button class="lcd-btn alt" id="btn-retry">Menu titre</button>
+      </div>
+
+      <!-- Scène d'évolution hors combat (D42, bug 32) : au campement ou au bilan, une évolution se
+           joue là où elle a lieu, pas au combat suivant. -->
+      <div class="scene" id="scene" role="dialog" aria-modal="true" aria-labelledby="scene-txt" hidden>
+        <div class="scene-sprite" id="scene-sprite" aria-hidden="true"></div>
+        <p id="scene-txt" aria-live="polite"></p>
+        <button type="button" class="lcd-btn" id="scene-ok" data-retour>Continuer</button>
       </div>
 
       <!-- Confirmation (D42) : par-dessus l'écran pour toute action qui détruit ou remplace.
@@ -1827,6 +1850,55 @@ async function say(txt, hold=900){
   for(let t=0; t<hold && !skipText; t+=50) await sleep(Math.min(50, hold-t));
 }
 
+// Moment qui compte (D42) : K.O., capture, niveau, évolution. Le texte s'écrit, puis attend A
+// (ou un clic) avec la flèche ▼ ; au bout de 4 s il passe seul, pour ne bloquer personne.
+async function annonce(txt){
+  await say(txt, 0);
+  skipText = false;
+  const box = $("#msg");
+  box.classList.add("attente");
+  for(let t = 0; t < 4000 && !skipText; t += 50) await sleep(50);
+  box.classList.remove("attente");
+  skipText = false;
+}
+
+// Évolutions gagnées hors combat (entraînement, réserve d'XP) : giveXp les met en file, l'écran
+// qui l'a appelé les joue ensuite, une par une, sur place (D42, bug 32).
+const evolutionsEnAttente = [];
+async function jouerEvolutions(){
+  while(evolutionsEnAttente.length) await sceneEvolution(evolutionsEnAttente.shift());
+}
+function sceneEvolution({from, to, idAvant, idApres}){
+  return new Promise(async fin => {
+    const box = $("#scene"), zone = $("#scene-sprite"), ok = $("#scene-ok"), depuis = document.activeElement;
+    const avant = makeSpriteCanvas(idAvant, 96), apres = makeSpriteCanvas(idApres, 96);
+    zone.classList.remove("fin");
+    zone.replaceChildren(avant);
+    ok.hidden = true;
+    $("#scene-txt").textContent = "Quoi ?! "+from+" est entouré d'une lumière étrange…";
+    document.querySelectorAll(".view.on, #pilules, #btn-menu").forEach(e => e.inert = true);
+    box.hidden = false;
+    sfx.evo();
+    // L'ancienne et la nouvelle forme alternent de plus en plus vite, comme sur console ; sans
+    // animation si le système le demande.
+    if(!matchMedia("(prefers-reduced-motion: reduce)").matches)
+      for(const d of [300, 240, 190, 150, 120, 100, 80, 70, 60, 50]){ await sleep(d); zone.replaceChildren(zone.firstChild === avant ? apres : avant); }
+    else await sleep(600);
+    zone.replaceChildren(apres);
+    zone.classList.add("fin");
+    $("#scene-txt").textContent = from+" évolue en "+to+" !";
+    ok.hidden = false;
+    ok.focus();
+    ok.onclick = () => {
+      sfx.click();
+      box.hidden = true;
+      document.querySelectorAll(".view, #pilules, #btn-menu").forEach(e => e.inert = false);
+      if(depuis?.isConnected) depuis.focus();
+      fin();
+    };
+  });
+}
+
 /* =================== UI COMBAT =================== */
 function hpColor(r){ return r>.5 ? "var(--hp-ok)" : r>.25 ? "var(--hp-mid)" : "var(--hp-low)"; }
 function refreshBars(){
@@ -2097,8 +2169,8 @@ async function playerAttack(i){
   floatText("#f-enemy", "-"+dmg, TYPE_COLORS[m.t]);
   anim("#f-enemy","hit",500);
   refreshBars();
-  if(eff>1) await say("C'est super efficace !", 600);
-  if(eff<1) await say("Ce n'est pas très efficace…", 600);
+  if(eff>1) await say("C'est super efficace !", 900);
+  if(eff<1) await say("Ce n'est pas très efficace…", 900);
   await sleep(350);
   await maybeStatus(enemy, m.t, "#f-enemy", true);
   if(enemy.hp<=0){ await enemyFaints(); return; }
@@ -2133,8 +2205,8 @@ async function enemyTurn(){
   floatText("#f-player", "-"+dmg, TYPE_COLORS[m.t]);
   anim("#f-player","hit",500);
   refreshBars();
-  if(eff>1) await say("C'est super efficace !", 500);
-  if(eff<1) await say("Ce n'est pas très efficace…", 500);
+  if(eff>1) await say("C'est super efficace !", 900);
+  if(eff<1) await say("Ce n'est pas très efficace…", 900);
   if(p.hp<=0){ await playerFaints(); return; }
   await maybeStatus(p, m.t, "#f-player", false);
   await tickStatus(enemy, "#f-enemy");
@@ -2163,7 +2235,7 @@ async function checkEvolution(p){
     stats.evolutions++;
     if(p.si === 2) stats.stage3 = 1;
     checkAch();
-    await say(oldName+" évolue en "+st.name+" !", 1100);
+    await annonce(oldName+" évolue en "+st.name+" !");
     await questProgress("evolve");
   }
 }
@@ -2193,9 +2265,9 @@ async function enemyFaints(){
   if(inRoute()) run.log.xp = (run.log.xp || 0) + gain;
   if(wasBoss){
     capsules = Math.min(6, capsules + 2);
-    await say("INCROYABLE ! Le "+stage(vaincu).name+" ALPHA est vaincu ! +"+gain+" XP · +3 capsules !", 1100);
+    await annonce("INCROYABLE ! Le "+stage(vaincu).name+" ALPHA est vaincu ! +"+gain+" XP · +3 capsules !");
   }else{
-    await say(stage(vaincu).name+" est K.O. ! +"+gain+" XP"+(buffActive("encens")?" (encens ✶)":"")+" · +1 capsule", 700);
+    await annonce(stage(vaincu).name+" est K.O. ! +"+gain+" XP"+(buffActive("encens")?" (encens ✶)":"")+" · +1 capsule");
   }
   if(streak > stats.maxStreak) stats.maxStreak = streak;
   checkAch();
@@ -2211,7 +2283,7 @@ async function enemyFaints(){
     sfx.lvl();
     burst("#f-player","Normal",14);
     refreshBars();
-    await say(stage(p).name+" passe au niveau "+p.lvl+" !", 800);
+    await annonce(stage(p).name+" passe au niveau "+p.lvl+" !");
     let nm;
     while((nm = learnNew(p))){
       sfx.lvl();
@@ -2229,7 +2301,7 @@ async function enemyFaints(){
       stats.evolutions++;
       if(ev.si === 2) stats.stage3 = 1;
       checkAch();
-      await say("Dans l'équipe, "+ev.from+" évolue en "+ev.to+" !", 900);
+      await annonce("Dans l'équipe, "+ev.from+" évolue en "+ev.to+" !");
       await questProgress("evolve");
     }
     if(r.levels){
@@ -2280,9 +2352,10 @@ async function playerFaints(){
   await anim("#f-player","faint",800);
   $("#f-player").style.opacity = 0;
   player().status = null;
-  await say(stage(player()).name+" est K.O. !", 700);
+  await annonce(stage(player()).name+" est K.O. !");
   const aliveIdx = team.map((m,i)=>i).filter(i=>team[i].hp>0);
-  if(aliveIdx.length === 0){ gameOver(); return; }
+  // Défaite (D42) : l'écran de fin dit qui a porté le dernier coup.
+  if(aliveIdx.length === 0){ vaincuPar = enemy && {nom: stage(enemy).name, lvl: enemy.lvl, alpha: !!enemy.boss}; gameOver(); return; }
   if(aliveIdx.length === 1){ await sendIn(aliveIdx[0]); return; }
   await say("Qui envoyer au combat ?", 0);
   busy = false;
@@ -2365,10 +2438,10 @@ async function tryCapture(){
     checkAch();
     if(team.length < 3){
       team.push(enemy);
-      await say("Gotcha ! "+stage(enemy).name+bossTag+" rejoint l'équipe !", 1000);
+      await annonce("Attrapé ! "+stage(enemy).name+bossTag+" rejoint l'équipe !");
     }else{
       box.push(enemy);
-      await say("Gotcha ! "+stage(enemy).name+bossTag+" est envoyé dans la Boîte à créatures.", 1000);
+      await annonce("Attrapé ! "+stage(enemy).name+bossTag+" est envoyé dans la Boîte.");
     }
     await questProgress("capture");
     cap.style.display = "none";
@@ -2380,7 +2453,7 @@ async function tryCapture(){
     cap.style.display = "none";
     $("#f-enemy").style.opacity = 1;
     await anim("#f-enemy","appear",500);
-    await say("Mince ! "+stage(enemy).name+" s'est libéré !", 700);
+    await annonce("Mince ! "+stage(enemy).name+" s'est libéré !");
     await enemyTurn();
   }
 }
@@ -2667,8 +2740,10 @@ function campMsg(t){ $("#camp-msg").textContent = t; }
 // D26 : XP donnée hors combat (entraînement au campement, réserve de fin de Route). Les règles
 // passent par applyXp ; renvoie la phrase qui raconte ce qui s'est passé.
 function giveXp(m, gain){
-  const avant = stage(m).name;
+  const avant = stage(m).name, siAvant = m.si;
   const r = applyXp(m, gain);
+  r.evolved.forEach((ev, k) => evolutionsEnAttente.push({from: ev.from, to: ev.to,
+    idAvant: m.line.stages[siAvant + k].id, idApres: m.line.stages[siAvant + k + 1].id}));
   for(const ev of r.evolved){ stats.evolutions++; if(ev.si === 2) stats.stage3 = 1; }
   if(r.evolved.length) checkAch();
   let t = avant+" : +"+gain+" XP";
@@ -2809,7 +2884,8 @@ function campRow(m, where, idx){
     bt.onclick = ()=>{ sfx.lvl();
       potions--;
       campMsg(giveXp(m, xpEntrainement())+" Il reste "+pluriel(potions, "Potion")+".");
-      renderCamp(); refreshBottom(); recadrerCamp(m, "entrainer"); };
+      renderCamp(); refreshBottom(); recadrerCamp(m, "entrainer");
+      jouerEvolutions(); };
     btns.appendChild(bt);
   }
   row.appendChild(btns);
@@ -3266,6 +3342,7 @@ function renderEnd(){
     " · "+pluriel(run.log.fierce, "rencontre féroce remportée", "rencontres féroces remportées") +
     (run.practice ? "<br><b>Entraînement</b> : cette victoire ne débloque rien." : "");
   $("#end-msg").textContent = "";
+  $("#btn-next-route").hidden = $("#btn-beyond").hidden = !!run.practice;
   renderReserve();
   show("#v-route-end");
 }
@@ -3276,7 +3353,7 @@ function renderReserve(){
   eq.innerHTML = "";
   if(run.reserve > 0){
     const p = document.createElement("p");
-    p.className = "map-bag";
+    p.className = "end-reserve";
     p.innerHTML = "Réserve d'XP : <b>"+run.reserve+"</b>. Donne-la par parts ; le reste sera partagé à parts égales en partant.";
     eq.appendChild(p);
   }
@@ -3296,6 +3373,7 @@ function renderReserve(){
         $("#end-msg").textContent = giveXp(m, don);
         autoSave();
         renderReserve();
+        jouerEvolutions();
         // Le bouton cliqué a disparu avec le rendu : le focus va au même rang s'il existe encore.
         const bs = $("#end-team").querySelectorAll("button");
         (bs[[...team, ...box].indexOf(m)] || $("#btn-beyond")).focus();
@@ -3307,13 +3385,17 @@ function renderReserve(){
   eq.appendChild(ul);
 }
 // En quittant l'écran de fin, ce qui reste de la réserve est partagé à parts égales.
-function spendReserve(){
+async function spendReserve(){
   if(!run || !(run.reserve > 0)) return;
   const tous = [...team, ...box], part = Math.floor(run.reserve / tous.length);
   run.reserve = 0;
   if(part > 0) for(const m of tous) giveXp(m, part);
   autoSave();
+  // Les évolutions du partage se jouent ici, avant de partir (bug 32).
+  await jouerEvolutions();
 }
+// Entre deux Routes, ou en passant au mode infini, l'équipe repart soignée (bug 11).
+function soignerTout(){ [...team, ...box].forEach(m => { m.hp = m.maxhp; m.status = null; }); }
 
 // Route suivante (D35) : la même équipe, son sac et sa Boîte repartent sur une nouvelle carte,
 // un palier plus dure. Les bonus durables et la quête restent sur la Route finie.
@@ -3321,6 +3403,7 @@ function nextRoute(){
   const palier = (run.palier || 0) + 1;
   quest = null;
   newRun(run.routeId, null, palier);
+  soignerTout();
   campSnapshot = null;
   busy = false;
   showMap();
@@ -3330,6 +3413,7 @@ function nextRoute(){
 // les bonus durables et la quête de Route restent sur la Route.
 function toBeyond(){
   run = {mode:"infini"};
+  soignerTout();
   run.routeBuffs = {force:false, garde:false, charme:false, encens:false};
   streak = 0; camps = 0; bossPending = false; quest = null;
   if(player().hp <= 0) active = team.findIndex(m => m.hp > 0);
@@ -3362,6 +3446,8 @@ $("#map").addEventListener("scroll", e => { e.currentTarget.scrollTop = 0; });
 let stats = freshStats();
 let unlocked = {};
 let playStart = null, statsReturn = "#v-title", lastLine = null, campSnapshot = null;
+// Dernier adversaire qui a mis l'équipe K.O., pour l'écran de défaite (D42).
+let vaincuPar = null;
 
 function freshStats(){
   return {wins:0, captures:0, alphaWins:0, alphaCaught:0, evolutions:0, stage3:0, survivor:0,
@@ -3559,6 +3645,10 @@ function demanderNom(liste, entree, texte, ensuite){
   const id = Date.now()+"-"+Math.random().toString(36).slice(2, 7);
   if(entreAuClassement(liste, entree)) ajouterScore(liste, Object.assign({nom: dernier, date: Date.now(), id}, entree));
   saisieNom = {liste, entree, ensuite, id};
+  // « Nouveau record » seulement pour une première place ; sinon, on entre au classement (bug 9).
+  const premier = scores()[liste].find(e => e.id !== id);
+  const tri = liste === "routes" ? triRoutes : triInfini;
+  $("#v-nom .h-lcd").textContent = !premier || tri(entree, premier) < 0 ? "Nouveau record !" : "Au classement !";
   document.querySelectorAll("#v-nom .lettre").forEach((b, i) => majLettre(b, dernier[i]));
   $("#nom-quoi").textContent = texte;
   show("#v-nom");
@@ -3703,6 +3793,7 @@ const TOUCHES = {ArrowUp:"haut", ArrowDown:"bas", ArrowLeft:"gauche", ArrowRight
 // Calque actif : le panneau de carte s'il est ouvert, le menu de combat en combat, sinon l'écran.
 function calque(){
   if(!$("#confirm").hidden) return $("#confirm");
+  if(!$("#scene").hidden) return $("#scene");
   if(!$("#map-over").hidden) return $("#map-over");
   if($("#v-battle").classList.contains("on")) return $("#actions");
   return document.querySelector(".view.on");
@@ -3714,7 +3805,7 @@ function choix(){
   // Hors combat et hors panneau, les pilules sous le pavé sont aussi des choix (D40).
   const pilules = c.classList.contains("view") ? [...document.querySelectorAll("#pilules button")] : [];
   // Le bouton Menu, en haut de la console, s'atteint aux flèches depuis tout écran (bug 4).
-  const menu = c.id === "confirm" ? [] : [$("#btn-menu")];
+  const menu = c.id === "confirm" || c.id === "scene" ? [] : [$("#btn-menu")];
   return [...c.querySelectorAll("button, a[href], summary, textarea, input"), ...pilules, ...menu]
     .filter(el => !el.disabled && el.getClientRects().length && !el.closest("[inert]") && !el.inert);
 }
@@ -3761,6 +3852,7 @@ function deplacer(dir){
 // B : fermer le panneau ouvert, sinon le bouton de retour du calque (data-retour ou « Retour »).
 function retour(){
   if(!$("#confirm").hidden){ sfx.click(); fermerConfirm(); return; }
+  if(!$("#scene").hidden){ if(!$("#scene-ok").hidden) $("#scene-ok").click(); return; }
   if(!$("#map-over").hidden){ closeMapPanel(); return; }
   // Carte : B ramène le curseur sur la première case atteignable (bug 4), utile quand il s'est perdu.
   if($("#v-map").classList.contains("on")){ $("#map .map-node.s-atteignable")?.focus({preventScroll:true}); return; }
@@ -3778,6 +3870,8 @@ function valider(){
 
 function touche(t){
   if(t === "A" && aVerrouille()) return;
+  // En combat, pendant un récit, A fait défiler le texte (comme Entrée ou un clic).
+  if(t === "A" && busy && $("#v-battle").classList.contains("on")){ skipText = true; return; }
   // Pavé à la souris sur une initiale : mêmes gestes qu'au clavier (voir plus bas).
   const l = document.activeElement;
   if(l?.classList?.contains("lettre")){
@@ -3963,6 +4057,8 @@ function startInfini(line){
   say("Les Hautes Herbes n'ont pas de fin. Jusqu'où iras-tu ?", 700).then(() => nextEnemy());
 }
 
+// « K.O. par Ronflak N.7. » : qui a porté le dernier coup.
+const parQui = () => vaincuPar ? "K.O. par "+vaincuPar.nom+(vaincuPar.alpha ? " ALPHA" : "")+" N."+vaincuPar.lvl+". " : "";
 function gameOver(){
   // Une partie perdue ne se reprend pas : seul le dernier campement reste, pour s'entraîner.
   oublierPartie(run.mode);
@@ -3973,26 +4069,26 @@ function gameOver(){
     run.phase = "end";
     run.log.outcome = "defeat";
     signalRoute("perdue");
-    $("#over-title").textContent = "Fin de la Route";
+    // Défaite dite clairement (D42, bug 8) : même au pied du gardien, ce n'est pas une victoire.
+    $("#over-title").textContent = "Défaite";
     $("#over-score").textContent = rowOf(run.pos)+"/10";
     $("#over-msg").textContent = "rangée atteinte";
-    $("#over-note").textContent = (run.lastCamp ? "" : "Cette fois, la Lisière était trop grande pour toi. ") +
-      (campSnapshot ? "Reviens au campement pour essayer autrement. Ce sera pour t'entraîner." : "");
+    $("#over-note").textContent = parQui() + pluriel(Math.max(0, run.path.length - 1), "étape")+" · "+
+      pluriel(run.log.captures.length, "capture")+" · "+pluriel(run.log.fierce, "rencontre féroce remportée", "rencontres féroces remportées")+
+      (campSnapshot ? ". Le dernier campement reste ouvert pour t'entraîner." : ".");
     $("#btn-lastcamp").textContent = "⛺ S'entraîner depuis le dernier campement";
-    $("#btn-quick").textContent = "↺ Nouvelle Route (même compagnon)";
+    $("#btn-quick").textContent = "↺ Nouvelle Route, même compagnon";
     $("#btn-lastcamp").style.display = campSnapshot ? "" : "none";
     show("#v-over");
     return;
   }
-  $("#over-title").textContent = "Fin de l'aventure";
-  $("#over-note").textContent = "";
-  $("#btn-lastcamp").textContent = "⛺ Reprendre au dernier camp";
-  $("#btn-quick").textContent = "↺ Recommencer (même starter)";
+  $("#over-title").textContent = "Défaite";
+  $("#over-note").textContent = parQui().trim();
+  $("#btn-lastcamp").textContent = "⛺ Reprendre au dernier campement";
+  $("#btn-quick").textContent = "↺ Recommencer, même compagnon";
   $("#btn-lastcamp").style.display = campSnapshot ? "" : "none";
   $("#over-score").textContent = streak;
-  $("#over-msg").textContent = streak<=1 ? "victoire… courage !" :
-    streak<5 ? "victoires — pas mal !" :
-    streak<10 ? "victoires — beau parcours !" : "victoires — légendaire !";
+  $("#over-msg").textContent = streak === 1 ? "victoire d'affilée" : "victoires d'affilée";
   signalInfini();
   if(streak > 0) demanderNom("infini", {serie:streak}, "Série de "+pluriel(streak, "victoire")+". Inscris tes initiales au classement.", () => show("#v-over"));
   else show("#v-over");
@@ -4047,7 +4143,7 @@ $("#btn-cl-source").onclick = ()=>{ sfx.click(); voirEnLigne = !voirEnLigne; ren
 $("#btn-classement-back").onclick = ()=>{ sfx.click(); show("#v-title"); };
 $("#btn-nom-ok").onclick = ()=>validerNom();
 document.querySelectorAll("#v-nom .lettre").forEach(b => b.onclick = ()=>{ sfx.click(); tournerLettre(b, 1); });
-$("#btn-next-route").onclick = ()=>{ sfx.click(); spendReserve(); nextRoute(); };
+$("#btn-next-route").onclick = async ()=>{ sfx.click(); await spendReserve(); nextRoute(); };
 $("#camp-title-btn").onclick = ()=>{ sfx.click(); show("#v-title"); };
 $("#btn-reroll").onclick = ()=>{ sfx.click(); autreTrio(); };
 $("#btn-pick-back").onclick = ()=>{ sfx.click(); show("#v-title"); };
@@ -4055,7 +4151,10 @@ $("#btn-dex").onclick = ()=>{ sfx.click(); show("#v-dex"); };
 $("#btn-dex-back").onclick = ()=>{ sfx.click(); show("#v-title"); };
 $("#confirm-non").onclick = ()=>{ sfx.click(); fermerConfirm(); };
 $("#btn-retry").onclick = ()=>{ sfx.click(); show("#v-title"); };
-$("#btn-quick").onclick = ()=>{ sfx.click(); if(lastLine) (run && run.mode === "infini" ? startInfini : startGame)(lastLine); };
+// Même compagnon : celui du départ, retrouvé même quand la partie venait d'un code (bug 10).
+$("#btn-quick").onclick = ()=>{ sfx.click();
+  const ligne = lastLine || (run && Number.isInteger(run.depart) ? LINES[run.depart] : team[0]?.line);
+  if(ligne) (run && run.mode === "infini" ? startInfini : startGame)(ligne); };
 // Reprise au dernier campement. Sur une Route, c'est un entraînement : rien ne s'y débloque.
 $("#btn-lastcamp").onclick = ()=>{
   sfx.click();
@@ -4068,12 +4167,12 @@ $("#btn-lastcamp").onclick = ()=>{
 // partie infinie déjà enregistrée n'est remplacée qu'à la seconde validation.
 $("#btn-beyond").onclick = ()=>{
   sfx.click();
-  const partir = () => { spendReserve(); oublierPartie("route"); toBeyond(); };
+  const partir = async () => { await spendReserve(); oublierPartie("route"); toBeyond(); };
   const code = lireSauvegarde("infini");
   if(!code){ partir(); return; }
   confirmer("Une partie infinie est déjà enregistrée ("+resumeSauvegarde(code)+"). La remplacer par cette équipe ?", "Remplacer", partir);
 };
-$("#btn-end-title").onclick = ()=>{ sfx.click(); spendReserve(); show("#v-title"); };
+$("#btn-end-title").onclick = async ()=>{ sfx.click(); await spendReserve(); show("#v-title"); };
 // Un clic sur le message ou l'arène passe le texte en cours.
 $("#msg").onclick = $("#arena").onclick = ()=>{ skipText = true; };
 document.addEventListener("keydown", e=>{

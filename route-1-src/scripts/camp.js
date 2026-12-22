@@ -195,8 +195,10 @@ function campMsg(t){ $("#camp-msg").textContent = t; }
 // D26 : XP donnée hors combat (entraînement au campement, réserve de fin de Route). Les règles
 // passent par applyXp ; renvoie la phrase qui raconte ce qui s'est passé.
 function giveXp(m, gain){
-  const avant = stage(m).name;
+  const avant = stage(m).name, siAvant = m.si;
   const r = applyXp(m, gain);
+  r.evolved.forEach((ev, k) => evolutionsEnAttente.push({from: ev.from, to: ev.to,
+    idAvant: m.line.stages[siAvant + k].id, idApres: m.line.stages[siAvant + k + 1].id}));
   for(const ev of r.evolved){ stats.evolutions++; if(ev.si === 2) stats.stage3 = 1; }
   if(r.evolved.length) checkAch();
   let t = avant+" : +"+gain+" XP";
@@ -337,7 +339,8 @@ function campRow(m, where, idx){
     bt.onclick = ()=>{ sfx.lvl();
       potions--;
       campMsg(giveXp(m, xpEntrainement())+" Il reste "+pluriel(potions, "Potion")+".");
-      renderCamp(); refreshBottom(); recadrerCamp(m, "entrainer"); };
+      renderCamp(); refreshBottom(); recadrerCamp(m, "entrainer");
+      jouerEvolutions(); };
     btns.appendChild(bt);
   }
   row.appendChild(btns);

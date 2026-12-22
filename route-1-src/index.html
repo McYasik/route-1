@@ -314,6 +314,14 @@
         <button class="lcd-btn alt" id="btn-retry">Menu titre</button>
       </div>
 
+      <!-- Scène d'évolution hors combat (D42, bug 32) : au campement ou au bilan, une évolution se
+           joue là où elle a lieu, pas au combat suivant. -->
+      <div class="scene" id="scene" role="dialog" aria-modal="true" aria-labelledby="scene-txt" hidden>
+        <div class="scene-sprite" id="scene-sprite" aria-hidden="true"></div>
+        <p id="scene-txt" aria-live="polite"></p>
+        <button type="button" class="lcd-btn" id="scene-ok" data-retour>Continuer</button>
+      </div>
+
       <!-- Confirmation (D42) : par-dessus l'écran pour toute action qui détruit ou remplace.
            « Non » prend le curseur : tapoter A ne détruit jamais rien. B ou Échap valent Non. -->
       <div class="confirm" id="confirm" role="alertdialog" aria-modal="true" aria-labelledby="confirm-txt" hidden>

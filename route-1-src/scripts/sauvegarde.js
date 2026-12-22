@@ -116,6 +116,10 @@ function demanderNom(liste, entree, texte, ensuite){
   const id = Date.now()+"-"+Math.random().toString(36).slice(2, 7);
   if(entreAuClassement(liste, entree)) ajouterScore(liste, Object.assign({nom: dernier, date: Date.now(), id}, entree));
   saisieNom = {liste, entree, ensuite, id};
+  // « Nouveau record » seulement pour une première place ; sinon, on entre au classement (bug 9).
+  const premier = scores()[liste].find(e => e.id !== id);
+  const tri = liste === "routes" ? triRoutes : triInfini;
+  $("#v-nom .h-lcd").textContent = !premier || tri(entree, premier) < 0 ? "Nouveau record !" : "Au classement !";
   document.querySelectorAll("#v-nom .lettre").forEach((b, i) => majLettre(b, dernier[i]));
   $("#nom-quoi").textContent = texte;
   show("#v-nom");

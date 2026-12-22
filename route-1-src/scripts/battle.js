@@ -97,8 +97,8 @@ async function playerAttack(i){
   floatText("#f-enemy", "-"+dmg, TYPE_COLORS[m.t]);
   anim("#f-enemy","hit",500);
   refreshBars();
-  if(eff>1) await say("C'est super efficace !", 600);
-  if(eff<1) await say("Ce n'est pas très efficace…", 600);
+  if(eff>1) await say("C'est super efficace !", 900);
+  if(eff<1) await say("Ce n'est pas très efficace…", 900);
   await sleep(350);
   await maybeStatus(enemy, m.t, "#f-enemy", true);
   if(enemy.hp<=0){ await enemyFaints(); return; }
@@ -133,8 +133,8 @@ async function enemyTurn(){
   floatText("#f-player", "-"+dmg, TYPE_COLORS[m.t]);
   anim("#f-player","hit",500);
   refreshBars();
-  if(eff>1) await say("C'est super efficace !", 500);
-  if(eff<1) await say("Ce n'est pas très efficace…", 500);
+  if(eff>1) await say("C'est super efficace !", 900);
+  if(eff<1) await say("Ce n'est pas très efficace…", 900);
   if(p.hp<=0){ await playerFaints(); return; }
   await maybeStatus(p, m.t, "#f-player", false);
   await tickStatus(enemy, "#f-enemy");
@@ -163,7 +163,7 @@ async function checkEvolution(p){
     stats.evolutions++;
     if(p.si === 2) stats.stage3 = 1;
     checkAch();
-    await say(oldName+" évolue en "+st.name+" !", 1100);
+    await annonce(oldName+" évolue en "+st.name+" !");
     await questProgress("evolve");
   }
 }
@@ -193,9 +193,9 @@ async function enemyFaints(){
   if(inRoute()) run.log.xp = (run.log.xp || 0) + gain;
   if(wasBoss){
     capsules = Math.min(6, capsules + 2);
-    await say("INCROYABLE ! Le "+stage(vaincu).name+" ALPHA est vaincu ! +"+gain+" XP · +3 capsules !", 1100);
+    await annonce("INCROYABLE ! Le "+stage(vaincu).name+" ALPHA est vaincu ! +"+gain+" XP · +3 capsules !");
   }else{
-    await say(stage(vaincu).name+" est K.O. ! +"+gain+" XP"+(buffActive("encens")?" (encens ✶)":"")+" · +1 capsule", 700);
+    await annonce(stage(vaincu).name+" est K.O. ! +"+gain+" XP"+(buffActive("encens")?" (encens ✶)":"")+" · +1 capsule");
   }
   if(streak > stats.maxStreak) stats.maxStreak = streak;
   checkAch();
@@ -211,7 +211,7 @@ async function enemyFaints(){
     sfx.lvl();
     burst("#f-player","Normal",14);
     refreshBars();
-    await say(stage(p).name+" passe au niveau "+p.lvl+" !", 800);
+    await annonce(stage(p).name+" passe au niveau "+p.lvl+" !");
     let nm;
     while((nm = learnNew(p))){
       sfx.lvl();
@@ -229,7 +229,7 @@ async function enemyFaints(){
       stats.evolutions++;
       if(ev.si === 2) stats.stage3 = 1;
       checkAch();
-      await say("Dans l'équipe, "+ev.from+" évolue en "+ev.to+" !", 900);
+      await annonce("Dans l'équipe, "+ev.from+" évolue en "+ev.to+" !");
       await questProgress("evolve");
     }
     if(r.levels){
@@ -280,9 +280,10 @@ async function playerFaints(){
   await anim("#f-player","faint",800);
   $("#f-player").style.opacity = 0;
   player().status = null;
-  await say(stage(player()).name+" est K.O. !", 700);
+  await annonce(stage(player()).name+" est K.O. !");
   const aliveIdx = team.map((m,i)=>i).filter(i=>team[i].hp>0);
-  if(aliveIdx.length === 0){ gameOver(); return; }
+  // Défaite (D42) : l'écran de fin dit qui a porté le dernier coup.
+  if(aliveIdx.length === 0){ vaincuPar = enemy && {nom: stage(enemy).name, lvl: enemy.lvl, alpha: !!enemy.boss}; gameOver(); return; }
   if(aliveIdx.length === 1){ await sendIn(aliveIdx[0]); return; }
   await say("Qui envoyer au combat ?", 0);
   busy = false;
@@ -365,10 +366,10 @@ async function tryCapture(){
     checkAch();
     if(team.length < 3){
       team.push(enemy);
-      await say("Gotcha ! "+stage(enemy).name+bossTag+" rejoint l'équipe !", 1000);
+      await annonce("Attrapé ! "+stage(enemy).name+bossTag+" rejoint l'équipe !");
     }else{
       box.push(enemy);
-      await say("Gotcha ! "+stage(enemy).name+bossTag+" est envoyé dans la Boîte à créatures.", 1000);
+      await annonce("Attrapé ! "+stage(enemy).name+bossTag+" est envoyé dans la Boîte.");
     }
     await questProgress("capture");
     cap.style.display = "none";
@@ -380,7 +381,7 @@ async function tryCapture(){
     cap.style.display = "none";
     $("#f-enemy").style.opacity = 1;
     await anim("#f-enemy","appear",500);
-    await say("Mince ! "+stage(enemy).name+" s'est libéré !", 700);
+    await annonce("Mince ! "+stage(enemy).name+" s'est libéré !");
     await enemyTurn();
   }
 }

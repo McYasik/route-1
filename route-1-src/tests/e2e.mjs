@@ -483,6 +483,43 @@ try{
     verifier(surCase && await s.js(`document.activeElement.id === "btn-menu"`), "carte : ◀ ▶ restent sur les cases, ▲ mène au bouton Menu");
     await s.js(`show("#v-title")`);
 
+    // Étape 2 de D42 : fins de partie claires et moments qui comptent.
+    const defaite = await s.js(`(() => { startGame(LINES[0]); run.pos = "r9c0"; run.path.push("r9c0");
+      vaincuPar = {nom:"Testeur", lvl:8, alpha:true}; run.phase = "node"; team.forEach(m => m.hp = 0); gameOver();
+      return document.querySelector("#over-title").textContent === "Défaite"
+        && document.querySelector("#over-note").textContent.startsWith("K.O. par Testeur ALPHA N.8."); })()`);
+    verifier(defaite, "défaite : « Défaite » écrit, avec qui a porté le dernier coup et le bilan");
+    const meme = await s.js(`(() => { lastLine = null; run.depart = 2; document.querySelector("#btn-quick").click();
+      return run.mode === "route" && team[0].line === LINES[2] && document.querySelector(".view.on").id === "v-map"; })()`);
+    verifier(meme, "défaite : « même compagnon » relance, même après une partie reprise d'un code");
+    const soin = await s.js(`(() => { team[0].hp = 1; team.push(makeMon(LINES[3], 0, 5)); team[1].hp = 0; run.log.outcome = "win"; nextRoute();
+      return team.every(m => m.hp === m.maxhp); })()`);
+    verifier(soin, "Route suivante : l'équipe repart soignée, K.O. compris");
+    const pratique = await s.js(`(() => { run.practice = true; run.resolved = false; run.duree = 1000; renderEnd();
+      const ok = document.querySelector("#btn-next-route").hidden && document.querySelector("#btn-beyond").hidden;
+      run.practice = false; renderEnd();
+      return ok && !document.querySelector("#btn-next-route").hidden; })()`);
+    verifier(pratique, "entraînement : le bilan n'ouvre ni Route suivante ni mode infini");
+    // Évolution gagnée à l'entraînement : la scène se joue au campement (bug 32).
+    await s.js(`(() => { show("#v-title"); startGame(LINES[1]); const camp = routeMap.rows.flat().find(n => n.kind === "camp"); run.pos = camp.id; potions = 2;
+      team[0].lvl = EVO_AT[0] - 1; team[0].xp = xpNeed(team[0]) - 1; enterCamp("camp");
+      document.querySelector("#camp-team [data-geste=entrainer]").click(); })()`);
+    const scene = await s.js(`!document.querySelector("#scene").hidden && document.querySelector("#v-camp").inert`);
+    await attendre(s, `!document.querySelector("#scene-ok").hidden`, 4000);
+    await s.js(`document.querySelector("#scene-ok").click()`);
+    verifier(scene && await s.js(`document.querySelector("#scene").hidden && team[0].si === 1 && !document.querySelector("#v-camp").inert`),
+      "entraînement : l'évolution se joue au campement, avec sa scène");
+    // Annonce : la flèche ▼ attend A, puis le récit reprend.
+    const annonceOk = await s.js(`(async () => { show("#v-battle"); const p = annonce("Test"); await new Promise(r => setTimeout(r, 1000));
+      const attend = document.querySelector("#msg").classList.contains("attente"); skipText = true; await p;
+      return attend && !document.querySelector("#msg").classList.contains("attente"); })()`);
+    verifier(annonceOk, "combat : un moment qui compte attend A, flèche ▼ à l'appui");
+    // Classement : « Nouveau record » seulement pour une première place.
+    const rang = await s.js(`(() => { show("#v-title"); ajouterScore("infini", {nom:"ZZZ", serie:500, date:1, id:"x"});
+      demanderNom("infini", {serie:2}, "test", () => {}); const t = document.querySelector("#v-nom .h-lcd").textContent;
+      show("#v-title"); return t; })()`);
+    verifier(rang === "Au classement !", "initiales : « Au classement ! » quand le score n'est pas premier [" + rang + "]");
+
     // À propos (D39) : trois entrées, B ramène au menu, l'effacement demande une seconde validation.
     const vue = `document.querySelector(".view.on").id`;
     await s.js(`show("#v-title"); document.querySelector("#btn-apropos").click()`);

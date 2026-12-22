@@ -115,6 +115,8 @@ function startInfini(line){
   say("Les Hautes Herbes n'ont pas de fin. Jusqu'où iras-tu ?", 700).then(() => nextEnemy());
 }
 
+// « K.O. par Ronflak N.7. » : qui a porté le dernier coup.
+const parQui = () => vaincuPar ? "K.O. par "+vaincuPar.nom+(vaincuPar.alpha ? " ALPHA" : "")+" N."+vaincuPar.lvl+". " : "";
 function gameOver(){
   // Une partie perdue ne se reprend pas : seul le dernier campement reste, pour s'entraîner.
   oublierPartie(run.mode);
@@ -125,26 +127,26 @@ function gameOver(){
     run.phase = "end";
     run.log.outcome = "defeat";
     signalRoute("perdue");
-    $("#over-title").textContent = "Fin de la Route";
+    // Défaite dite clairement (D42, bug 8) : même au pied du gardien, ce n'est pas une victoire.
+    $("#over-title").textContent = "Défaite";
     $("#over-score").textContent = rowOf(run.pos)+"/10";
     $("#over-msg").textContent = "rangée atteinte";
-    $("#over-note").textContent = (run.lastCamp ? "" : "Cette fois, la Lisière était trop grande pour toi. ") +
-      (campSnapshot ? "Reviens au campement pour essayer autrement. Ce sera pour t'entraîner." : "");
+    $("#over-note").textContent = parQui() + pluriel(Math.max(0, run.path.length - 1), "étape")+" · "+
+      pluriel(run.log.captures.length, "capture")+" · "+pluriel(run.log.fierce, "rencontre féroce remportée", "rencontres féroces remportées")+
+      (campSnapshot ? ". Le dernier campement reste ouvert pour t'entraîner." : ".");
     $("#btn-lastcamp").textContent = "⛺ S'entraîner depuis le dernier campement";
-    $("#btn-quick").textContent = "↺ Nouvelle Route (même compagnon)";
+    $("#btn-quick").textContent = "↺ Nouvelle Route, même compagnon";
     $("#btn-lastcamp").style.display = campSnapshot ? "" : "none";
     show("#v-over");
     return;
   }
-  $("#over-title").textContent = "Fin de l'aventure";
-  $("#over-note").textContent = "";
-  $("#btn-lastcamp").textContent = "⛺ Reprendre au dernier camp";
-  $("#btn-quick").textContent = "↺ Recommencer (même starter)";
+  $("#over-title").textContent = "Défaite";
+  $("#over-note").textContent = parQui().trim();
+  $("#btn-lastcamp").textContent = "⛺ Reprendre au dernier campement";
+  $("#btn-quick").textContent = "↺ Recommencer, même compagnon";
   $("#btn-lastcamp").style.display = campSnapshot ? "" : "none";
   $("#over-score").textContent = streak;
-  $("#over-msg").textContent = streak<=1 ? "victoire… courage !" :
-    streak<5 ? "victoires — pas mal !" :
-    streak<10 ? "victoires — beau parcours !" : "victoires — légendaire !";
+  $("#over-msg").textContent = streak === 1 ? "victoire d'affilée" : "victoires d'affilée";
   signalInfini();
   if(streak > 0) demanderNom("infini", {serie:streak}, "Série de "+pluriel(streak, "victoire")+". Inscris tes initiales au classement.", () => show("#v-over"));
   else show("#v-over");
@@ -199,7 +201,7 @@ $("#btn-cl-source").onclick = ()=>{ sfx.click(); voirEnLigne = !voirEnLigne; ren
 $("#btn-classement-back").onclick = ()=>{ sfx.click(); show("#v-title"); };
 $("#btn-nom-ok").onclick = ()=>validerNom();
 document.querySelectorAll("#v-nom .lettre").forEach(b => b.onclick = ()=>{ sfx.click(); tournerLettre(b, 1); });
-$("#btn-next-route").onclick = ()=>{ sfx.click(); spendReserve(); nextRoute(); };
+$("#btn-next-route").onclick = async ()=>{ sfx.click(); await spendReserve(); nextRoute(); };
 $("#camp-title-btn").onclick = ()=>{ sfx.click(); show("#v-title"); };
 $("#btn-reroll").onclick = ()=>{ sfx.click(); autreTrio(); };
 $("#btn-pick-back").onclick = ()=>{ sfx.click(); show("#v-title"); };
@@ -207,7 +209,10 @@ $("#btn-dex").onclick = ()=>{ sfx.click(); show("#v-dex"); };
 $("#btn-dex-back").onclick = ()=>{ sfx.click(); show("#v-title"); };
 $("#confirm-non").onclick = ()=>{ sfx.click(); fermerConfirm(); };
 $("#btn-retry").onclick = ()=>{ sfx.click(); show("#v-title"); };
-$("#btn-quick").onclick = ()=>{ sfx.click(); if(lastLine) (run && run.mode === "infini" ? startInfini : startGame)(lastLine); };
+// Même compagnon : celui du départ, retrouvé même quand la partie venait d'un code (bug 10).
+$("#btn-quick").onclick = ()=>{ sfx.click();
+  const ligne = lastLine || (run && Number.isInteger(run.depart) ? LINES[run.depart] : team[0]?.line);
+  if(ligne) (run && run.mode === "infini" ? startInfini : startGame)(ligne); };
 // Reprise au dernier campement. Sur une Route, c'est un entraînement : rien ne s'y débloque.
 $("#btn-lastcamp").onclick = ()=>{
   sfx.click();
@@ -220,12 +225,12 @@ $("#btn-lastcamp").onclick = ()=>{
 // partie infinie déjà enregistrée n'est remplacée qu'à la seconde validation.
 $("#btn-beyond").onclick = ()=>{
   sfx.click();
-  const partir = () => { spendReserve(); oublierPartie("route"); toBeyond(); };
+  const partir = async () => { await spendReserve(); oublierPartie("route"); toBeyond(); };
   const code = lireSauvegarde("infini");
   if(!code){ partir(); return; }
   confirmer("Une partie infinie est déjà enregistrée ("+resumeSauvegarde(code)+"). La remplacer par cette équipe ?", "Remplacer", partir);
 };
-$("#btn-end-title").onclick = ()=>{ sfx.click(); spendReserve(); show("#v-title"); };
+$("#btn-end-title").onclick = async ()=>{ sfx.click(); await spendReserve(); show("#v-title"); };
 // Un clic sur le message ou l'arène passe le texte en cours.
 $("#msg").onclick = $("#arena").onclick = ()=>{ skipText = true; };
 document.addEventListener("keydown", e=>{

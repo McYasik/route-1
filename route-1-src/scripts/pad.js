@@ -9,6 +9,7 @@ const TOUCHES = {ArrowUp:"haut", ArrowDown:"bas", ArrowLeft:"gauche", ArrowRight
 // Calque actif : le panneau de carte s'il est ouvert, le menu de combat en combat, sinon l'écran.
 function calque(){
   if(!$("#confirm").hidden) return $("#confirm");
+  if(!$("#scene").hidden) return $("#scene");
   if(!$("#map-over").hidden) return $("#map-over");
   if($("#v-battle").classList.contains("on")) return $("#actions");
   return document.querySelector(".view.on");
@@ -20,7 +21,7 @@ function choix(){
   // Hors combat et hors panneau, les pilules sous le pavé sont aussi des choix (D40).
   const pilules = c.classList.contains("view") ? [...document.querySelectorAll("#pilules button")] : [];
   // Le bouton Menu, en haut de la console, s'atteint aux flèches depuis tout écran (bug 4).
-  const menu = c.id === "confirm" ? [] : [$("#btn-menu")];
+  const menu = c.id === "confirm" || c.id === "scene" ? [] : [$("#btn-menu")];
   return [...c.querySelectorAll("button, a[href], summary, textarea, input"), ...pilules, ...menu]
     .filter(el => !el.disabled && el.getClientRects().length && !el.closest("[inert]") && !el.inert);
 }
@@ -67,6 +68,7 @@ function deplacer(dir){
 // B : fermer le panneau ouvert, sinon le bouton de retour du calque (data-retour ou « Retour »).
 function retour(){
   if(!$("#confirm").hidden){ sfx.click(); fermerConfirm(); return; }
+  if(!$("#scene").hidden){ if(!$("#scene-ok").hidden) $("#scene-ok").click(); return; }
   if(!$("#map-over").hidden){ closeMapPanel(); return; }
   // Carte : B ramène le curseur sur la première case atteignable (bug 4), utile quand il s'est perdu.
   if($("#v-map").classList.contains("on")){ $("#map .map-node.s-atteignable")?.focus({preventScroll:true}); return; }
@@ -84,6 +86,8 @@ function valider(){
 
 function touche(t){
   if(t === "A" && aVerrouille()) return;
+  // En combat, pendant un récit, A fait défiler le texte (comme Entrée ou un clic).
+  if(t === "A" && busy && $("#v-battle").classList.contains("on")){ skipText = true; return; }
   // Pavé à la souris sur une initiale : mêmes gestes qu'au clavier (voir plus bas).
   const l = document.activeElement;
   if(l?.classList?.contains("lettre")){

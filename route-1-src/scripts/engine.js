@@ -124,6 +124,55 @@ async function say(txt, hold=900){
   for(let t=0; t<hold && !skipText; t+=50) await sleep(Math.min(50, hold-t));
 }
 
+// Moment qui compte (D42) : K.O., capture, niveau, évolution. Le texte s'écrit, puis attend A
+// (ou un clic) avec la flèche ▼ ; au bout de 4 s il passe seul, pour ne bloquer personne.
+async function annonce(txt){
+  await say(txt, 0);
+  skipText = false;
+  const box = $("#msg");
+  box.classList.add("attente");
+  for(let t = 0; t < 4000 && !skipText; t += 50) await sleep(50);
+  box.classList.remove("attente");
+  skipText = false;
+}
+
+// Évolutions gagnées hors combat (entraînement, réserve d'XP) : giveXp les met en file, l'écran
+// qui l'a appelé les joue ensuite, une par une, sur place (D42, bug 32).
+const evolutionsEnAttente = [];
+async function jouerEvolutions(){
+  while(evolutionsEnAttente.length) await sceneEvolution(evolutionsEnAttente.shift());
+}
+function sceneEvolution({from, to, idAvant, idApres}){
+  return new Promise(async fin => {
+    const box = $("#scene"), zone = $("#scene-sprite"), ok = $("#scene-ok"), depuis = document.activeElement;
+    const avant = makeSpriteCanvas(idAvant, 96), apres = makeSpriteCanvas(idApres, 96);
+    zone.classList.remove("fin");
+    zone.replaceChildren(avant);
+    ok.hidden = true;
+    $("#scene-txt").textContent = "Quoi ?! "+from+" est entouré d'une lumière étrange…";
+    document.querySelectorAll(".view.on, #pilules, #btn-menu").forEach(e => e.inert = true);
+    box.hidden = false;
+    sfx.evo();
+    // L'ancienne et la nouvelle forme alternent de plus en plus vite, comme sur console ; sans
+    // animation si le système le demande.
+    if(!matchMedia("(prefers-reduced-motion: reduce)").matches)
+      for(const d of [300, 240, 190, 150, 120, 100, 80, 70, 60, 50]){ await sleep(d); zone.replaceChildren(zone.firstChild === avant ? apres : avant); }
+    else await sleep(600);
+    zone.replaceChildren(apres);
+    zone.classList.add("fin");
+    $("#scene-txt").textContent = from+" évolue en "+to+" !";
+    ok.hidden = false;
+    ok.focus();
+    ok.onclick = () => {
+      sfx.click();
+      box.hidden = true;
+      document.querySelectorAll(".view, #pilules, #btn-menu").forEach(e => e.inert = false);
+      if(depuis?.isConnected) depuis.focus();
+      fin();
+    };
+  });
+}
+
 /* =================== UI COMBAT =================== */
 function hpColor(r){ return r>.5 ? "var(--hp-ok)" : r>.25 ? "var(--hp-mid)" : "var(--hp-low)"; }
 function refreshBars(){

@@ -2,6 +2,8 @@
 let stats = freshStats();
 let unlocked = {};
 let playStart = null, statsReturn = "#v-title", lastLine = null, campSnapshot = null;
+// Dernier adversaire qui a mis l'équipe K.O., pour l'écran de défaite (D42).
+let vaincuPar = null;
 
 function freshStats(){
   return {wins:0, captures:0, alphaWins:0, alphaCaught:0, evolutions:0, stage3:0, survivor:0,
