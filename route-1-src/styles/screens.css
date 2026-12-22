@@ -12,7 +12,7 @@
   box-shadow:0 0 0 4px var(--ink); padding:6px 4px; margin:4px;}
 .fenetre-gb[hidden]{display:none;}
 .menu-texte{display:flex; flex-direction:column; min-width:140px;}
-.menu-texte button{display:block; font-family:inherit; font-size:14px; font-weight:bold; line-height:18px;
+.menu-texte button{display:block; font-family:inherit; font-size:12px; font-weight:bold; line-height:18px;
   text-transform:uppercase; text-align:left; color:var(--ink); background:transparent; border:none;
   padding:2px 8px 2px 22px; position:relative; cursor:pointer;}
 .menu-texte button small{display:block; font-size:11px; line-height:14px; font-weight:normal; text-transform:none;}
@@ -25,14 +25,14 @@
 
 /* ---------- UI LCD GÉNÉRIQUE ---------- */
 .lcd-btn{
-  font-family:inherit; font-size:12px; letter-spacing:1px; font-weight:bold;
+  font-family:inherit; font-size:10px; letter-spacing:0; font-weight:bold;
   background:var(--ink); color:var(--lcd); border:none; border-radius:4px;
-  padding:9px 12px; cursor:pointer; text-transform:uppercase;
+  padding:7px 10px; cursor:pointer; text-transform:uppercase;
   box-shadow:0 3px 0 rgba(0,0,0,.35); transition:transform .06s;
 }
 .lcd-btn:active{transform:translateY(2px); box-shadow:0 1px 0 rgba(0,0,0,.35);}
 .lcd-btn.alt{background:transparent; color:var(--ink); border:2px solid var(--ink); box-shadow:none;}
-.h-lcd{font-size:13px; letter-spacing:3px; text-transform:uppercase; border-bottom:2px solid var(--ink); padding-bottom:6px; margin-bottom:10px;}
+.h-lcd{font-size:13px; letter-spacing:0; text-transform:uppercase; border-bottom:2px solid var(--ink); padding-bottom:6px; margin-bottom:10px;}
 
 /* ---------- CHOIX / DEX ---------- */
 .cards{display:grid; grid-template-columns:repeat(3,1fr); gap:8px;}
@@ -79,13 +79,13 @@
   border-radius:6px; padding:6px 9px; margin-bottom:10px; line-height:1.4;}
 .codearea{width:100%; font-family:inherit; font-size:9.5px; background:rgba(255,255,255,.55);
   border:2px solid var(--ink); border-radius:6px; padding:8px; color:var(--ink);
-  min-height:64px; word-break:break-all; resize:vertical; margin-top:8px;}
+  min-height:48px; word-break:break-all; resize:vertical; margin-top:6px;}
 .loaderr{font-size:10px; color:#8a2a20; min-height:14px; margin-top:6px; font-weight:bold;}
 
 /* ---------- CAMPEMENT ---------- */
 .campnote{font-size:12.5px; background:rgba(88,196,84,.18); border:1.5px dashed var(--ink2);
   border-radius:6px; padding:7px 10px; margin-bottom:10px; line-height:1.4;}
-.h2-lcd{font-size:11px; letter-spacing:2px; text-transform:uppercase; color:var(--ink2);
+.h2-lcd{font-size:10px; letter-spacing:0; text-transform:uppercase; color:var(--ink2);
   margin:10px 0 6px; display:flex; align-items:center; gap:8px;}
 .h2-lcd::after{content:""; flex:1; border-top:1px dashed var(--ink2); opacity:.5;}
 .crow{display:flex; align-items:center; gap:8px; border:2px solid var(--ink); border-radius:6px;
@@ -159,12 +159,12 @@
 /* ---------- À propos (D39) ---------- */
 .menu-gb{display:flex; flex-direction:column; gap:4px; align-items:stretch; margin:4px 10px;}  /* six entrées tiennent dans l'écran */
 .menu-gb .lcd-btn{text-align:left;}
-.page-gb{font-size:11.5px; line-height:1.5;}
+.page-gb{font-size:9px; line-height:1.5;}
 .page-gb p, .page-gb ul{margin:4px 0;}
 .page-gb ul{padding-left:16px;}
 .page-gb a{color:var(--ink); font-weight:bold;}
 .page-gb a:focus-visible{outline:3px solid var(--ink); outline-offset:2px;}
-.credits{display:grid; grid-template-columns:auto 1fr; gap:3px 10px; font-size:10.5px;}
+.credits{display:grid; grid-template-columns:auto 1fr; gap:3px 8px; font-size:9px;}
 .credits dt{font-weight:bold;}
 .credits dd{margin:0;}
 
@@ -223,3 +223,6 @@ span.tx{display:inline-block; min-width:14px; text-align:center; padding:0 2px;}
 .feuillets-nav .lcd-btn{min-width:0; padding:0 10px;}
 .feuillet-num{font-size:11px; font-weight:bold; min-width:34px; text-align:center;}
 .menu-gb .lcd-btn{height:32px; min-height:32px;}  /* six entrées de 32 px tiennent avec le titre et Retour */
+
+/* Défi du jour déjà joué : grisé, comme un choix indisponible ; A dit encore le résultat. */
+.menu-texte button[aria-disabled="true"]{opacity:.45; text-decoration:line-through;}

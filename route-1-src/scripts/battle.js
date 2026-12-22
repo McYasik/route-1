@@ -89,7 +89,7 @@ async function playerAttack(i){
   sfx.atk();
   await anim("#f-player","lunge-r",450);
   let {dmg, eff} = damage(p, m, enemy);
-  if(buffActive("force")) dmg = Math.round(dmg*1.25);
+  if(buffActive("force")) dmg = Math.round(dmg*REGLAGES.bonusForce);
   enemy.hp -= dmg;
   stats.dmgDealt += dmg;
   sfx.hit();
@@ -320,7 +320,7 @@ async function usePotion(){
   potions--;
   const p = player();
   // D47 : en combat, la Potion rend 80 % des PV (60 % hors combat) : elle vaut le tour qu'elle coûte.
-  const heal = Math.round(p.maxhp*0.8);
+  const heal = Math.round(p.maxhp*REGLAGES.potionCombat);
   p.hp = Math.min(p.maxhp, p.hp+heal);
   sfx.heal();
   burst("#f-player","Plante",12);
@@ -346,7 +346,7 @@ async function tryCapture(){
   // Issue tirée d'avance (rules.js) ; l'animation montre les secousses tenues.
   // Dans la brume, la capture est plus facile (×1,25, plafond 0,95 ; CONTENU.md §2.2).
   const chance = captureChance(enemy, buffActive("charme")) * (enemy.evt === "brume" ? 1.25 : 1);
-  const {caught, wobbles} = captureRoll(Math.min(0.95, chance));
+  const {caught, wobbles} = captureRoll(Math.min(REGLAGES.captureMax, chance));
   const escaped = !caught;
   for(let i=0;i<wobbles;i++){
     await sleep(300);
@@ -405,8 +405,8 @@ function spawnPlayer(){
 // Un Alpha : stade 3, PV ×1,6, attaque ×1,25.
 function makeAlpha(line, lvl, si = 2){
   const m = makeMon(line, si, lvl);
-  m.maxhp = Math.round(m.maxhp*1.6); m.hp = m.maxhp;
-  m.atk = Math.round(m.atk*1.25);
+  m.maxhp = Math.round(m.maxhp*REGLAGES.alphaPv); m.hp = m.maxhp;
+  m.atk = Math.round(m.atk*REGLAGES.alphaAttaque);
   m.boss = true;
   return m;
 }
@@ -420,7 +420,7 @@ async function nextEnemy(spec){
     enemy = alpha ? makeAlpha(line, spec.lvl, spec.si) : makeMon(line, spec.si, spec.lvl);
     // D49 (remplace le réglage de D47) : le gardien encaisse plus et frappe moins. Avec ceux de
     // makeAlpha, PV ×2 et attaque ×1 : il ne tue plus d'un coup, mais il dure.
-    if(spec.ctx === "guardian"){ enemy.maxhp = enemy.hp = Math.round(enemy.maxhp * 1.25); enemy.atk = Math.round(enemy.atk * 0.8); }
+    if(spec.ctx === "guardian"){ enemy.maxhp = enemy.hp = Math.round(enemy.maxhp * REGLAGES.gardienPv); enemy.atk = Math.round(enemy.atk * REGLAGES.gardienAttaque); }
     enemy.ctx = spec.ctx;
     enemy.evt = spec.evt || null;   // combat lancé par un événement (nid, brume…)
     stats.seen[stage(enemy).id] = 1;

@@ -24,12 +24,12 @@ function startQuotidien(){
 // Fin du défi, gagné ou perdu : le résultat est gardé pour la journée, la partie effacée.
 function finirQuotidien(gagne){
   const temps = run.duree || ((run.tempsJeu || 0) + (Date.now() - (run.depuis || Date.now())));
-  const r = {jour: run.quotidien, gagne: gagne ? 1 : 0, rangee: gagne ? 10 : rowOf(run.pos), temps: Math.round(temps)};
+  const r = {jour: run.quotidien, gagne: gagne ? 1 : 0, rangee: gagne ? 10 : Math.max(0, rowOf(run.pos) - 1), temps: Math.round(temps)};
   ecrire(CLE_QUOTIDIEN, JSON.stringify(r));
   oublierPartie("quotidien");
   return r;
 }
-const resumeDefi = r => r.gagne ? "gagné en " + fmtTime(r.temps) : "rangée " + r.rangee + "/10";
+const resumeDefi = r => r.gagne ? "gagné en " + fmtTime(r.temps) : "perdu, " + r.rangee + "/10 rangées franchies";
 // A sur « Quotidien » : déjà joué, on le dit ; en cours, on reprend ; sinon on le lance.
 function ouvrirQuotidien(){
   sfx.click();
@@ -45,5 +45,8 @@ function ouvrirQuotidien(){
 // L'entrée du titre dit « Quotidien » tout court (Yasik) ; les aides techniques savent s'il est fait.
 function majQuotidien(){
   const fait = defiDuJour();
-  $("#titre-quotidien").setAttribute("aria-label", "Quotidien" + (fait ? ", fait : " + resumeDefi(fait) : ""));
+  const b = $("#titre-quotidien");
+  b.setAttribute("aria-label", "Quotidien" + (fait ? ", fait : " + resumeDefi(fait) : ""));
+  // Déjà joué : grisé comme un choix indisponible (Yasik), mais atteignable pour lire le résultat.
+  if(fait) b.setAttribute("aria-disabled", "true"); else b.removeAttribute("aria-disabled");
 }

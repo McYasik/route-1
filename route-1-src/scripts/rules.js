@@ -8,15 +8,15 @@
 /* --- Créatures --- */
 function makeMon(line, si, lvl){
   const st = line.stages[si];
-  const maxhp = st.hp + (lvl-1)*4;
+  const maxhp = st.hp + (lvl-1)*REGLAGES.pvParNiveau;
   const moves = line.moves.map(mv=>({...mv}));
   for(const L of (LEARN[line.type]||[])) if(lvl >= L.at) moves.push({n:L.n, p:L.p, t:L.t});
-  return {line, si, lvl, hp:maxhp, maxhp, atk:st.atk + Math.floor((lvl-1)*1.4), xp:0, moves};
+  return {line, si, lvl, hp:maxhp, maxhp, atk:st.atk + Math.floor((lvl-1)*REGLAGES.attaqueParNiveau), xp:0, moves};
 }
 const stage = m => m.line.stages[m.si];
 // La puissance d'une attaque grandit de 8 par stade d'évolution.
 const moveOf = (m,i) => { const mv = m.moves[i]; return {n:mv.n, t:mv.t, p:mv.p + m.si*8}; };
-const xpNeed = m => m.lvl*32;
+const xpNeed = m => m.lvl*REGLAGES.xpParNiveau;
 const stageForLvl = lvl => lvl>=EVO_AT[1] ? 2 : lvl>=EVO_AT[0] ? 1 : 0;
 
 /* --- Dégâts --- */
@@ -26,11 +26,11 @@ function effMult(att, def){ return (EFF[att] && EFF[att][def]) || 1; }
 // L'ancien facteur (1 + 0,11 par niveau de l'attaquant) s'ajoutait à l'attaque qui grandit déjà :
 // au N.9 un coup super efficace tuait d'un coup. Désormais, à niveau égal, un coup neutre enlève
 // de 23 à 37 % des PV, un super efficace de 46 à 75 % ; chaque niveau d'écart pèse 5 %.
-const ECART_NIV = 0.05, FORCE_COUP = 1.2;
+// Chiffres dans reglages.js.
 function damage(attacker, move, defender, rnd=Math.random){
-  const ecart = Math.max(0.75, Math.min(1.35, 1 + ECART_NIV * (attacker.lvl - defender.lvl)));
+  const ecart = Math.max(REGLAGES.ecartMin, Math.min(REGLAGES.ecartMax, 1 + REGLAGES.ecartNiveau * (attacker.lvl - defender.lvl)));
   const eff = effMult(move.t, defender.line.type);
-  const base = attacker.atk * move.p / 58 * FORCE_COUP * ecart * eff * (0.85+rnd()*0.3);
+  const base = attacker.atk * move.p / 58 * REGLAGES.forceCoup * ecart * eff * (0.85+rnd()*0.3);
   return {dmg:Math.max(1, Math.round(base)), eff};
 }
 
@@ -46,8 +46,8 @@ function rollStatus(target, moveType, rnd=Math.random){
 
 /* --- Capture --- */
 function captureChance(target, charme){
-  const chance = Math.min(0.95, 0.22 + 0.68*(1 - target.hp/target.maxhp) + (charme ? 0.2 : 0));
-  return target.boss ? chance*0.45 : chance;
+  const chance = Math.min(REGLAGES.captureMax, REGLAGES.captureBase + REGLAGES.capturePv*(1 - target.hp/target.maxhp) + (charme ? REGLAGES.captureCharme : 0));
+  return target.boss ? chance*REGLAGES.captureAlpha : chance;
 }
 // Trois secousses, chacune tenue avec la probabilité chance^(1/3) : la capture réussit avec la
 // probabilité `chance`. Renvoie l'issue et le nombre de secousses à montrer avant l'éventuelle
@@ -61,13 +61,13 @@ function captureRoll(chance, rnd=Math.random){
 
 /* --- Expérience, niveaux, évolution --- */
 function xpGain(defeated, encens){
-  return Math.round((defeated.lvl*20 + 14) * (encens ? 1.5 : 1) * (defeated.boss ? 1.6 : 1));
+  return Math.round((defeated.lvl*20 + 14) * (encens ? 1.5 : 1) * (defeated.boss ? REGLAGES.xpAlpha : 1));
 }
 // Une montée de niveau : +4 PV max, +1 attaque, et 35 % des PV max rendus.
 function levelUp(m){
   m.lvl++;
-  m.maxhp += 4; m.atk += 1;
-  m.hp = Math.min(m.maxhp, m.hp + Math.round(m.maxhp*0.35));
+  m.maxhp += REGLAGES.pvParNiveau; m.atk += 1;
+  m.hp = Math.min(m.maxhp, m.hp + Math.round(m.maxhp*REGLAGES.soinMonteeNiveau));
 }
 const canEvolve = m => m.si < 2 && m.lvl >= EVO_AT[m.si];
 // Un stade de plus : PV max et attaque recalculés sur le nouveau stade, le gain de PV max s'ajoute
@@ -75,10 +75,10 @@ const canEvolve = m => m.si < 2 && m.lvl >= EVO_AT[m.si];
 function evolve(m){
   m.si++;
   const st = stage(m);
-  const newMax = st.hp + (m.lvl-1)*4;
+  const newMax = st.hp + (m.lvl-1)*REGLAGES.pvParNiveau;
   m.hp = Math.min(newMax, m.hp + (newMax - m.maxhp));
   m.maxhp = newMax;
-  m.atk = st.atk + Math.floor((m.lvl-1)*1.4);
+  m.atk = st.atk + Math.floor((m.lvl-1)*REGLAGES.attaqueParNiveau);
 }
 // Ajoute de l'XP et applique tout ce qui en découle, sans rien afficher. Sert aux membres de
 // soutien (et à la simulation) ; la créature active passe par battle.js, qui raconte chaque étape.

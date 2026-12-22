@@ -79,6 +79,8 @@ try{
   await js(`run.tempsJeu = 600000; endRoute("win"); 1`);   // 10 min de jeu réel (D44)
   await pause(400);
   verifier(cles(mesures, "route").some(k => k.includes("/route/gagnee/10/0/")), "Route gagnée : issue, palier, gardien, équipe");
+  // Bilan d'abord : « Inscrire mes initiales » mène à la saisie.
+  await js(`[...document.querySelectorAll(".view.on button")].find(b => b.textContent.startsWith("Inscrire"))?.click(); 1`);
   verifier(await js(`document.querySelector(".view.on").id`) === "v-nom", "un score entre au classement en ligne vide : initiales demandées");
   await js(`document.querySelector("#btn-nom-ok").click(); 1`);
   await pause(600);

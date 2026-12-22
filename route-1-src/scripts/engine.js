@@ -58,7 +58,7 @@ let team = [], box = [], active = 0, enemy = null, streak = 0;
 let capsules = 4, potions = 3, rappels = 1, busy = false;
 let buffs = {force:0, garde:0, charme:0, encens:0};
 let camps = 0, bossPending = false;
-const CAMP_EVERY = 3;
+const CAMP_EVERY = REGLAGES.campementTous;
 // Partie en cours sur une Route (ARCHITECTURE.md 3.4). null hors partie ; mode "infini" dans
 // l'Au-delà et pour les vieux codes v1.
 let run = null;
@@ -94,7 +94,20 @@ const player = () => team[active];
 // Écrans du menu de la console, hors partie (D40).
 const VUES_MENU = ["#v-title", "#v-apropos", "#v-projet", "#v-donnees", "#v-commandes", "#v-types", "#v-credits",
   "#v-dex", "#v-classement", "#v-load"];
-function show(viewId){
+// Dernier choix sous le curseur dans chaque écran : un retour y ramène le curseur (Yasik, bug de
+// focus au retour des menus), au lieu du titre de l'écran ou du premier choix.
+const focusVue = {};
+// Un clic sur un bouton de retour (data-retour, data-vers), au doigt, à la souris ou par B, marque
+// le prochain changement d'écran comme un retour : sans toucher à chaque bouton un par un.
+let retourEnCours = false;
+document.addEventListener("click", e => {
+  if(!e.target.closest?.("[data-retour], [data-vers]")) return;
+  retourEnCours = true; setTimeout(() => { retourEnCours = false; }, 0);
+}, true);
+function show(viewId, opts = {}){
+  if(retourEnCours) opts = Object.assign({retour:true}, opts);
+  const avant = document.querySelector(".view.on");
+  if(avant && document.activeElement && document.activeElement !== document.body) focusVue["#" + avant.id] = document.activeElement;
   fermerConfirm(false);
   if($("#eq-combat")) fermerEquipe();
   if($("#v-battle").classList.contains("on") && viewId !== "#v-battle") verrouillerA();
@@ -111,13 +124,21 @@ function show(viewId){
   if(viewId === "#v-title") retourJeu = null;
   document.querySelectorAll("#pilules button").forEach(b => b.disabled = ["#v-nom", "#v-pick"].includes(viewId));
   if(viewId === "#v-title" && typeof majTitre === "function") majTitre();
-  // Titre : le curseur est posé d'emblée sur Route (bug 18). Pas de titre d'écran à annoncer.
+  // Retour : le curseur revient sur le choix qui a ouvert l'écran quitté, s'il est encore visible.
+  const garde = opts.retour && focusVue[viewId];
+  if(garde && garde.isConnected && garde.offsetParent && !garde.disabled){ garde.focus({preventScroll:true}); return; }
+  // Titre : le curseur est posé d'emblée sur Route (bug 18).
   if(viewId === "#v-title"){ $("#titre-route").focus({preventScroll:true}); return; }
-  // Changement d'écran : le focus va au titre de l'écran (WCAG 2.4.3), sauf en combat où les
-  // boutons d'action le prennent dès qu'ils apparaissent.
+  // Changement d'écran : comme sur console, le curseur va au premier choix (Q9 vague 2 : le titre
+  // gris sur gris ne se voyait pas) ; le titre de l'écran est annoncé aux lecteurs d'écran. Sans
+  // choix, le titre prend le focus (WCAG 2.4.3). En combat, les boutons d'action le prennent.
   if(viewId !== "#v-battle"){
-    const h = $(viewId).querySelector(".h-lcd");
-    if(h){ if(!h.hasAttribute("tabindex")) h.tabIndex = -1; h.focus({preventScroll:true}); }
+    const v = $(viewId), h = v.querySelector(".h-lcd");
+    const premier = [...v.querySelectorAll("button, a[href], textarea, [tabindex='0']")]
+      .find(e => !e.disabled && e.offsetParent && !e.closest("[hidden]") && !e.classList.contains("btn-prec"));
+    if(h) $("#ecran-sr").textContent = h.textContent;
+    if(premier) premier.focus({preventScroll:true});
+    else if(h){ if(!h.hasAttribute("tabindex")) h.tabIndex = -1; h.focus({preventScroll:true}); }
   }
 }
 // Confirmation (D42) : un second choix avant toute action qui détruit ou remplace. Derrière, l'écran
@@ -139,7 +160,7 @@ function ouvrirPage(){
 function fermerPage(){
   const vers = retourJeu;
   retourJeu = null;
-  if(!vers){ show("#v-title"); return; }
+  if(!vers){ show("#v-title", {retour:true}); return; }
   show(vers);
   // Le curseur revient là où l'on jouait.
   const cible = vers === "#v-battle" ? $("#actions button:not(:disabled)")
@@ -303,8 +324,8 @@ const BONUS = [["force", "Force"], ["garde", "Garde"], ["charme", "Charme"], ["e
 function buffsIcones(){
   const actifs = BONUS.filter(([k]) => buffActive(k));
   if(!actifs.length) return "";
-  const duree = k => inRoute() && run.routeBuffs[k] ? "R" : String(buffs[k]);
-  const lu = "Bonus : " + actifs.map(([k, n]) => n + ", " + (duree(k) === "R" ? "toute la Route" : duree(k) + " combat" + (buffs[k] > 1 ? "s" : ""))).join(" ; ");
+  const duree = k => inRoute() && run.routeBuffs[k] ? "∞" : String(buffs[k]);
+  const lu = "Bonus : " + actifs.map(([k, n]) => n + ", " + (duree(k) === "∞" ? "toute la Route" : duree(k) + " combat" + (buffs[k] > 1 ? "s" : ""))).join(" ; ");
   return '<span class="sr-only">'+lu+'</span>' + BONUS.map(([k]) => '<span class="bonus" aria-hidden="true">' +
     (buffActive(k) ? ico(k) + '<b>' + duree(k) + '</b>' : '') + '</span>').join("");
 }

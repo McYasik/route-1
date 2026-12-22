@@ -141,6 +141,7 @@ function startInfini(line){
 
 // « K.O. par Ronflak N.7. » : qui a porté le dernier coup.
 const parQui = () => vaincuPar ? "K.O. par "+vaincuPar.nom+(vaincuPar.alpha ? " ALPHA" : "")+" N."+vaincuPar.lvl+". " : "";
+const OVER_BTNS = ["#btn-lastcamp", "#btn-quick", "#btn-over-stats", "#btn-retry"];
 function gameOver(){
   // Une partie perdue ne se reprend pas : seul le dernier campement reste, pour s'entraîner.
   oublierPartie(emplacement());
@@ -153,11 +154,14 @@ function gameOver(){
     signalRoute("perdue");
     // Défaite dite clairement (D42, bug 8) : même au pied du gardien, ce n'est pas une victoire.
     $("#over-title").textContent = "Défaite";
-    $("#over-score").textContent = rowOf(run.pos)+"/10";
-    $("#over-msg").textContent = "rangée atteinte";
+    // La case où l'on tombe n'est pas franchie : 9/10 au pied du gardien, pas 10/10 (Yasik).
+    const total = routeMap.rows.length - 1, franchies = Math.max(0, rowOf(run.pos) - 1);
+    $("#over-score").textContent = franchies+"/"+total;
+    $("#over-msg").textContent = run.quotidien ? "défi du jour perdu" : "rangées franchies";
     $("#over-note").textContent = parQui() + pluriel(Math.max(0, run.path.length - 1), "étape")+" · "+
       pluriel(run.log.captures.length, "capture")+" · "+pluriel(run.log.fierce, "rencontre féroce remportée", "rencontres féroces remportées")+
-      (campSnapshot ? ". Le dernier campement reste ouvert pour t'entraîner." : ".");
+      (run.quotidien ? ". Une seule tentative par jour : reviens demain."
+        : campSnapshot ? ". Le dernier campement reste ouvert pour t'entraîner." : ".");
     $("#btn-lastcamp").textContent = "⛺ S'entraîner depuis le dernier campement";
     $("#btn-quick").textContent = "↺ Nouvelle Route, même compagnon";
     $("#btn-lastcamp").style.display = campSnapshot ? "" : "none";
@@ -165,7 +169,7 @@ function gameOver(){
     if(run.quotidien){
       $("#btn-lastcamp").style.display = $("#btn-quick").style.display = "none";
       const r = finirQuotidien(false);
-      if(!run.importe){ demanderNom("quotidien", r, "Défi du jour : rangée "+r.rangee+"/10. Inscris tes initiales.", () => show("#v-over")); return; }
+      if(!run.importe){ bilanPuisNom("#v-over", OVER_BTNS, "quotidien", r, "Défi du jour perdu : "+r.rangee+"/"+total+" rangées franchies. Inscris tes initiales.", () => show("#v-over")); return; }
     }else $("#btn-quick").style.display = "";
     show("#v-over");
     return;
@@ -179,7 +183,7 @@ function gameOver(){
   $("#over-msg").textContent = streak === 1 ? "victoire d'affilée" : "victoires d'affilée";
   signalInfini();
   // Une série reprise en cours depuis un code ne classe pas (D44, Q4).
-  if(streak > 0 && !run.importe) demanderNom("infini", {serie:streak}, "Série de "+pluriel(streak, "victoire")+". Inscris tes initiales au classement.", () => show("#v-over"));
+  if(streak > 0 && !run.importe) bilanPuisNom("#v-over", OVER_BTNS, "infini", {serie:streak}, "Série de "+pluriel(streak, "victoire")+". Inscris tes initiales au classement.", () => show("#v-over"));
   else show("#v-over");
 }
 
@@ -226,7 +230,7 @@ $("#btn-ap-types").onclick = ()=>{ sfx.click(); show("#v-types"); };
     types.map(d => { const m = effMult(a, d);
       return m > 1 ? '<td class="tx x2">2</td>' : m < 1 ? '<td class="tx x05">½</td>' : '<td><span class="sr-only">normal</span></td>'; }).join("")+'</tr>').join("");
 })();
-document.querySelectorAll("[data-vers]").forEach(b => b.onclick = ()=>{ sfx.click(); show(b.dataset.vers); });
+document.querySelectorAll("[data-vers]").forEach(b => b.onclick = ()=>{ sfx.click(); show(b.dataset.vers, {retour:true}); });
 // Effacer ses données : parties, classement, initiales ; seconde validation demandée.
 let effacerOk = 0;
 $("#btn-effacer").onclick = ()=>{

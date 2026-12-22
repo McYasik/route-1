@@ -38,12 +38,13 @@ const ROUTES = {
     // qu'au campement : d'où un départ plus haut, des sauvages plus bas, l'XP doublée, et des
     // premières rangées sans contre-type du compagnon de départ.
     // Niveau de base d'un combat sauvage selon la rangée (+0 ou +1 au tirage, +3 pour une féroce).
-    niveau: row => 2 + Math.floor(row / 2),
-    niveauGardien: 8,
-    gardienStade: 1,      // deuxième stade de sa lignée, en Alpha (PV ×1,6, attaque ×1,25)
-    niveauDepart: 6,      // niveau du compagnon de départ
-    xpRoute: 2,           // multiplicateur d'XP des combats de la Route
-    rangsProteges: 2,     // rangées sans sauvage d'un type qui bat le compagnon de départ
+    // Les chiffres viennent de reglages.js.
+    niveau: row => REGLAGES.sauvageBase + Math.floor(row / REGLAGES.sauvagePente),
+    niveauGardien: REGLAGES.niveauGardien,
+    gardienStade: REGLAGES.gardienStade,
+    niveauDepart: REGLAGES.niveauDepart,
+    xpRoute: REGLAGES.xpRoute,
+    rangsProteges: REGLAGES.rangsProteges,
     // Poids relatifs de tirage des natures (CONTENU.md §1), selon la rangée.
     poids(row){
       if(row <= 4) return {wild:55, fierce: row <= 2 ? 0 : 8, event:20, npc:10, loot:7, camp:0};

@@ -1,0 +1,7 @@
+Early GameBoy, par LDEJRuff (2012), créée avec FontStruct.
+Licence : Creative Commons Attribution - Partage dans les mêmes conditions (CC BY-SA).
+Source : https://www.dafont.com/early-gameboy.font
+
+EarlyGameBoyFR.ttf est une adaptation pour Route 1 : lettres accentuées du français, Œ, « », …, ·,
+tirets et espaces insécables ajoutés sur la grille d'origine (outils/ dans les sources de Route 1 :
+script accents.py). Elle est diffusée sous la même licence CC BY-SA.

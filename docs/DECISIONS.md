@@ -521,3 +521,23 @@ Le Quotidien prendra la troisième ligne du menu quand il existera.
 - **Barres de défilement** : épaisses, carrées, à l'encre, sur une glissière en pointillés
   (Chrome, Safari) ; Firefox ne prend que les couleurs.
 - **Titre** : « Quotidien » tout court, sans compagnon annoncé (Yasik).
+
+## D52. Retours de Yasik sur la vague 2 (2026-12-22)
+
+- **Défaite** : le score dit les rangées **franchies** (la case où l'on tombe ne compte pas : 9/10
+  au pied du gardien, plus 10/10). Le Quotidien perdu le dit (« défi du jour perdu ») et ne parle
+  plus du dernier campement.
+- **Bilan d'abord, initiales ensuite** : défaite (Route, Quotidien, Infini) et fin de Route
+  montrent leur bilan ; « Inscrire mes initiales » remplace les boutons de suite, mène à la
+  saisie, puis revient au bilan complet.
+- **Quotidien déjà joué** : grisé et barré au titre ; A dit encore le résultat.
+- **Police de l'écran** : Early GameBoy (LDEJRuff, CC BY-SA), complétée des accents français et
+  de / + % = (`outils/police-accents.py`), sur l'écran, la boîte de message et le menu de combat.
+  Sans gras imité (il élargissait les lettres et débordait du menu titre). Pixelify Sans reste
+  sur la coque, sans ligatures (« fi » cassé).
+- **Réglages** : `scripts/reglages.js` rassemble tous les chiffres d'équilibrage (créatures,
+  combat, capture, objets, Alpha, Route, infini), à modifier à la main puis recharger
+  `index.html`. La simulation le lit par défaut.
+- **Bonus** : « ∞ » au lieu de « R » pour un bonus valable toute la Route.
+- **Curseur** : à l'arrivée sur un écran, il va au premier choix (le titre de l'écran est annoncé
+  aux lecteurs d'écran) ; un retour le ramène sur le choix qui avait ouvert l'écran.

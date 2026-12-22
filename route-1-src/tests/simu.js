@@ -4,16 +4,16 @@
 // et tous les indicateurs d'ARCHITECTURE.md §8 arrivent au lot 3.
 // Usage, depuis route-1-src : node tests/simu.js [base pente gardien]
 //   sans argument : les niveaux de routes-data.js ; avec : niveau = base + rangée × pente.
-// Variables d'environnement facultatives : N (Routes par départ, 600), XP (multiplicateur d'XP),
-// GHP et GATK (multiplicateurs de l'Alpha, 1,6 et 1,25 dans le jeu), GSI (stade du gardien, 2 par
-// défaut), DEPART (niveau du compagnon, 5), PROTEGE (rangées sans contre-type du départ), SOIN
-// (part des PV rendue après chaque victoire), TRACE (affiche l'équipe qui arrive au gardien).
-// POT : part des PV rendue par une Potion en combat (0,6 ; 0,8 dans le jeu depuis D47).
-// Réglages du jeu (D32, D49) : DEPART=6 XP=2 GSI=1 PROTEGE=2 GHP=2 GATK=1 POT=.8
+// Par défaut, la simulation lit scripts/reglages.js : elle suit les réglages du jeu.
+// Variables d'environnement facultatives, pour essayer une valeur sans toucher au fichier :
+// N (Routes par départ, 600), XP (multiplicateur d'XP), GHP et GATK (multiplicateurs totaux du
+// gardien), GSI (stade du gardien), DEPART (niveau du compagnon), PROTEGE (rangées sans
+// contre-type du départ), POT (part des PV rendue par une Potion en combat), SOIN (part des PV
+// rendue après chaque victoire), TRACE (affiche l'équipe qui arrive au gardien).
 const fs = require("fs"), vm = require("vm"), path = require("path");
 const ctx = vm.createContext({console, Math});
-for(const s of ["data.js", "rules.js", "rng.js", "routes-data.js", "route.js"]) vm.runInContext(fs.readFileSync(path.join(__dirname, "..", "scripts", s), "utf8"), ctx);
-const G = vm.runInContext("({LINES, ROUTES, makeMon, moveOf, damage, effMult, applyXp, xpGain, captureChance, stageForLvl, genRoute, nodeById, ROUTE_GEN})", ctx);
+for(const s of ["reglages.js", "data.js", "rules.js", "rng.js", "routes-data.js", "route.js"]) vm.runInContext(fs.readFileSync(path.join(__dirname, "..", "scripts", s), "utf8"), ctx);
+const G = vm.runInContext("({REGLAGES, LINES, ROUTES, makeMon, moveOf, damage, effMult, applyXp, xpGain, captureChance, stageForLvl, genRoute, nodeById, ROUTE_GEN})", ctx);
 if(process.argv[2] !== undefined){
   const [base, pente, garde] = process.argv.slice(2, 5).map(Number);
   G.ROUTES.lisiere.niveau = r => base + Math.floor(r * pente);
@@ -23,7 +23,7 @@ const reglage = `niveaux ${[1, 4, 5, 8].map(r => "R" + r + " " + G.ROUTES.lisier
 const best = (a, d) => a.moves.map((_, i) => G.moveOf(a, i)).sort((x, y) => G.effMult(y.t, d.line.type) * y.p - G.effMult(x.t, d.line.type) * x.p);
 function route(starter, seed){
   const map = G.genRoute("lisiere", seed, G.ROUTE_GEN);
-  const S = {team:[G.makeMon(G.LINES[starter], 0, Number(process.env.DEPART || 5))], caps:4, pot:3, rap:1, wins:0};
+  const S = {team:[G.makeMon(G.LINES[starter], 0, Number(process.env.DEPART || G.REGLAGES.niveauDepart))], caps:4, pot:3, rap:1, wins:0};
   const alive = () => S.team.filter(m => m.hp > 0);
   const forme = () => S.team.reduce((a, m) => a + Math.max(0, m.hp), 0) / S.team.reduce((a, m) => a + m.maxhp, 0);
   function combat(e, guardian){
@@ -31,14 +31,14 @@ function route(starter, seed){
       // Le robot met en tête la créature qui frappe le plus fort ce type, comme un joueur attentif.
       const score = m => G.effMult(best(m, e)[0].t, e.line.type) * best(m, e)[0].p;
       let p = alive().sort((x, y) => score(y) - score(x))[0]; if(!p) return false;
-      if(p.hp / p.maxhp < .35 && S.pot > 0){ S.pot--; p.hp = Math.min(p.maxhp, p.hp + Math.round(p.maxhp * Number(process.env.POT || .6))); }
+      if(p.hp / p.maxhp < .35 && S.pot > 0){ S.pot--; p.hp = Math.min(p.maxhp, p.hp + Math.round(p.maxhp * Number(process.env.POT || G.REGLAGES.potionCombat))); }
       else if(!guardian && S.team.length < 3 && S.caps > 0 && e.hp / e.maxhp < .5){
         S.caps--; if(Math.random() < G.captureChance(e, false)){ e.hp = Math.max(1, Math.round(e.maxhp * .5)); S.team.push(e); S.wins++; return true; }
       }else{
         e.hp -= G.damage(p, best(p, e)[0], e).dmg;
         if(e.hp <= 0){
           S.wins++; S.caps = Math.min(6, S.caps + 1); if(S.wins % 2 === 0) S.pot = Math.min(5, S.pot + 1);
-          const g = Math.round(G.xpGain(e, false) * Number(process.env.XP || 1)); G.applyXp(p, g); for(const m of alive()) if(m !== p) G.applyXp(m, Math.round(g * .5));
+          const g = Math.round(G.xpGain(e, false) * Number(process.env.XP || G.REGLAGES.xpRoute)); G.applyXp(p, g); for(const m of alive()) if(m !== p) G.applyXp(m, Math.round(g * .5));
           return true;
         }
       }
@@ -59,7 +59,7 @@ function route(starter, seed){
     else if(pos.kind === "wild" || pos.kind === "fierce"){
       const si = pos.kind === "wild" ? G.stageForLvl(pos.lvl) : Math.min(2, G.stageForLvl(pos.lvl) + 1);
       // PROTEGE=n : sur les n premières rangées, aucun sauvage d'un type qui bat le départ.
-      if(pos.row <= Number(process.env.PROTEGE || 0) && G.effMult(G.LINES[pos.line].moves[0].t, G.LINES[starter].type) > 1)
+      if(pos.row <= Number(process.env.PROTEGE ?? G.REGLAGES.rangsProteges) && G.effMult(G.LINES[pos.line].moves[0].t, G.LINES[starter].type) > 1)
         pos = {...pos, line: G.LINES.findIndex((l, i) => i !== map.guardian.line && G.effMult(l.moves[0].t, G.LINES[starter].type) <= 1)};
       if(!combat(G.makeMon(G.LINES[pos.line], si, pos.lvl), false)) return {win:0, row:pos.row, lvl:Math.max(...S.team.map(m => m.lvl))};
       if(pos.kind === "fierce") S.pot = Math.min(5, S.pot + 1);
@@ -71,7 +71,7 @@ function route(starter, seed){
   }
   const lvl = Math.max(...S.team.map(m => m.lvl));
   // GSI : stade du gardien (2 = troisième stade, comme dans le jeu ; 1 = deuxième stade).
-  const a = G.makeMon(G.LINES[map.guardian.line], Number(process.env.GSI ?? 2), map.guardian.lvl); a.maxhp = Math.round(a.maxhp * Number(process.env.GHP || 1.6)); a.hp = a.maxhp; a.atk = Math.round(a.atk * Number(process.env.GATK || 1.25)); a.boss = true;
+  const a = G.makeMon(G.LINES[map.guardian.line], Number(process.env.GSI ?? G.REGLAGES.gardienStade), map.guardian.lvl); a.maxhp = Math.round(a.maxhp * Number(process.env.GHP || G.REGLAGES.alphaPv * G.REGLAGES.gardienPv)); a.hp = a.maxhp; a.atk = Math.round(a.atk * Number(process.env.GATK || G.REGLAGES.alphaAttaque * G.REGLAGES.gardienAttaque)); a.boss = true;
   if(process.env.TRACE) console.log("équipe au gardien", S.team.map(m => m.line.type + " N." + m.lvl + " " + m.hp + "/" + m.maxhp).join(", "), "pot", S.pot);
   return {win: combat(a, true) ? 1 : 0, row:10, lvl};
 }

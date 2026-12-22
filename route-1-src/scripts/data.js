@@ -95,7 +95,7 @@ const EFF = {
 };
 
 /* =================== LIGNÉES (3 stades chacune) =================== */
-const EVO_AT = [9, 15]; // niveau d'évolution stade 1→2 puis 2→3
+const EVO_AT = REGLAGES.evolution; // niveau d'évolution stade 1→2 puis 2→3 (reglages.js)
 function S(id,name,hp,atk,desc){return {id,name,hp,atk,desc};}
 const LINES = [
  {type:"Son", starter:true, ghost:false,
@@ -185,7 +185,7 @@ const ITEMS = {
   encens:{label:"un Encens XP", desc:"+50% XP"},
 };
 function rollDrop(){
-  if(Math.random() > 0.6) return null;   // 60% de chance de drop
+  if(Math.random() > REGLAGES.chanceButin) return null;   // chance de butin (reglages.js)
   const r = Math.random();
   if(r<0.32) return "potion";
   if(r<0.47) return "rappel";
@@ -211,7 +211,7 @@ async function giveDrop(key){
 function tickBuffs(){ for(const k in buffs) if(buffs[k]>0) buffs[k]--; }
 
 /* =================== ÉTATS (brûlure, gel, paralysie, poison) =================== */
-const STATUS_CHANCE = 0.07; // ~7% sur les attaques élémentaires concernées
+const STATUS_CHANCE = REGLAGES.chanceEtat; // sur les attaques élémentaires concernées (reglages.js)
 const STATUS = {
  assourdi:{tag:"ASSOURDI", c:"#a85010", onset:" est assourdi !",  dot:0.06},
  poison:{tag:"POISON", c:"#b048b8", onset:" est empoisonné !",  dot:0.08},

@@ -220,7 +220,7 @@ function giveXp(m, gain){
 const peutEntrainer = () => inRoute() && nodeById(routeMap, run.pos)?.kind === "camp";
 // D47 : l'entraînement ne coûte plus de Potion (elles servent à soigner) ; une séance par
 // campement, pour une seule créature, qui gagne un demi-niveau. Pas de bonus de palier.
-const xpEntrainement = m => Math.round(xpNeed(m) / 2);
+const xpEntrainement = m => Math.round(xpNeed(m) * REGLAGES.entrainement);
 const dejaEntraine = () => !!run && run.entraine === run.pos;
 // kind : "camp" ou "vigil" sur une Route, absent dans l'Au-delà.
 function enterCamp(kind){
@@ -369,7 +369,7 @@ function soigner(m, objet){
   if(objet === "potion" && potionUtile(m)){
     potions--;
     const avant = m.hp;
-    m.hp = Math.min(m.maxhp, m.hp + Math.round(m.maxhp*0.6));
+    m.hp = Math.min(m.maxhp, m.hp + Math.round(m.maxhp*REGLAGES.potionHorsCombat));
     sfx.heal();
     return stage(m).name+" récupère "+(m.hp - avant)+" PV. Il reste "+pluriel(potions, "Potion")+".";
   }

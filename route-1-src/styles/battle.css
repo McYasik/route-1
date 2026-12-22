@@ -113,7 +113,7 @@
 #mute{background:none; border:1px solid #3a4370; color:#7a83b8; border-radius:4px; font-family:inherit; font-size:9px; letter-spacing:2px; padding:4px 8px; cursor:pointer;}
 
 #v-over.on{display:flex; flex-direction:column; align-items:center; justify-content:center; gap:7px; text-align:center;}
-.bigscore{font-size:30px; font-weight:bold; letter-spacing:4px;}
+.bigscore{font-size:24px; font-weight:bold; letter-spacing:0;}
 
 /* ---------- Pavé de console (hors combat) ---------- */
 .pad{height:100%; display:grid; grid-template-columns:auto 1fr auto; grid-template-rows:1fr auto;

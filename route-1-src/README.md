@@ -45,7 +45,12 @@ architecture détaillée : `../docs/ARCHITECTURE.md`.
 - `scripts/sauvegarde.js` : sauvegarde automatique (stockage du navigateur), reprise, bouton Menu,
   classement local et saisie des initiales.
 - `scripts/en-ligne.js` : sur Netlify seulement, mesure anonyme et classement en ligne (D41).
-- `fonts/` : Pixelify Sans et sa licence SIL OFL (D51), embarquée par le build comme les images.
+- `scripts/reglages.js` : **tous les chiffres d'équilibrage**, à modifier à la main pour tester
+  (recharger `index.html` ; `node build.js` pour le tout-en-un). Chargé en premier, lu aussi par
+  la simulation (D52).
+- `outils/police-accents.py` : ajoute les accents français à Early GameBoy (D52).
+- `fonts/` : Early GameBoy FR (écran, CC BY-SA) et Pixelify Sans (coque, SIL OFL), avec leurs licences,
+  embarquées par le build comme les images (D51, D52).
 - `scripts/quotidien.js` : défi du jour (D50) : graine de la date, compagnon imposé, une tentative.
 - `scripts/pad.js` : clavier façon console (flèches, A, B), pavé cliquable, pilules du bas.
 - `scripts/main.js` : construction des écrans, boutons, démarrage d'une partie.
@@ -109,12 +114,11 @@ Depuis `route-1-src`, sans dépendance (Node 22 ou plus, Chrome pour le bout en 
 
 ## Réglages rapides
 
-- `routes-data.js`, `ROUTES.lisiere` : `niveau(row)`, `niveauGardien`, `gardienStade`,
-  `niveauDepart`, `xpRoute`, `rangsProteges`, poids des étapes.
-- `route.js` : `PALIER_NIV`, les niveaux ajoutés par Route suivante.
-- `camp.js` : `xpEntrainement`, l'XP d'une Potion d'entraînement.
-- `engine.js` : `CAMP_EVERY`, la fréquence des campements du mode infini.
-- `data.js` : `STATUS_CHANCE` (probabilité des états) et `EVO_AT` (niveaux d'évolution).
+Tout est dans `scripts/reglages.js` (D52) : PV et attaque par niveau, XP, évolutions, dégâts,
+capture, Potions, Alpha et gardien, niveaux de la Route, palier de la Route suivante,
+entraînement, campements de l'infini. Changer une valeur, recharger `index.html`. Mesurer avant de
+jouer : `N=300 node tests/simu.js`. Restent dans `routes-data.js` les poids de tirage des étapes
+et les lignées de chaque zone.
 
 Après un changement de la génération de carte, augmenter `ROUTE_GEN` : les anciens codes de Route
 sont alors refusés proprement au lieu de redonner une autre carte.

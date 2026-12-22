@@ -219,6 +219,21 @@ function demanderNom(liste, entree, texte, ensuite){
   show("#v-nom");
   document.querySelector("#v-nom .lettre").focus();
 }
+// Bilan d'abord, initiales ensuite (Yasik) : l'écran de fin s'affiche, ses boutons de suite sont
+// remplacés par « Inscrire mes initiales », qui mène à la saisie puis revient au bilan complet.
+// Sans place au classement, le bilan s'affiche tel quel.
+function bilanPuisNom(vue, boutons, liste, entree, texte, afficher){
+  afficher();
+  if(run && run.practice || !(entreAuClassement(liste, entree) || entreEnLigne(liste, entree))) return;
+  const caches = boutons.map(s => $(s)).filter(b => b && b.style.display !== "none");
+  caches.forEach(b => { b.style.display = "none"; });
+  const b = document.createElement("button");
+  b.className = "lcd-btn"; b.textContent = "Inscrire mes initiales ▼";
+  caches[0] ? caches[0].before(b) : $(vue).appendChild(b);
+  b.onclick = () => { sfx.click(); b.remove();
+    demanderNom(liste, entree, texte, () => { caches.forEach(x => { x.style.display = ""; }); afficher(); }); };
+  b.focus();
+}
 function majLettre(b, l){
   b.textContent = l;
   b.setAttribute("aria-label", "Lettre "+(Number(b.dataset.i) + 1)+" : "+l);

@@ -386,14 +386,15 @@ function endRoute(outcome){
   if(run.quotidien){
     const r = finirQuotidien(true);
     if(run.importe){ renderEnd(); return; }
-    demanderNom("quotidien", r, "Défi du jour gagné en "+fmtTime(r.temps)+". Inscris tes initiales.", renderEnd);
+    bilanPuisNom("#v-route-end", END_BTNS, "quotidien", r, "Défi du jour gagné en "+fmtTime(r.temps)+". Inscris tes initiales.", renderEnd);
     return;
   }
   if(run.importe){ renderEnd(); return; }
-  demanderNom("routes", {routes:(run.palier || 0) + 1, temps:run.duree},
+  bilanPuisNom("#v-route-end", END_BTNS, "routes", {routes:(run.palier || 0) + 1, temps:run.duree},
     "Route franchie en "+fmtTime(run.duree)+". Inscris tes initiales au classement.", renderEnd);
 }
 
+const END_BTNS = ["#btn-next-route", "#btn-beyond", "#btn-end-title"];
 // Bilan de fin de Route, réaffiché aussi à la reprise d'une partie enregistrée à ce moment-là.
 function renderEnd(){
   busy = true;

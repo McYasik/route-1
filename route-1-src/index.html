@@ -217,7 +217,7 @@
           <dt>Capsule</dt><dd>capture ; plus la cible est affaiblie, mieux ça marche</dd>
           <dt>Potion</dt><dd>rend des PV</dd>
           <dt>Rappel</dt><dd>réanime une créature K.O.</dd>
-          <dt>Bonus</dt><dd>Force, Garde, Charme, Encens : le chiffre dit les combats restants, R toute la Route</dd>
+          <dt>Bonus</dt><dd>Force, Garde, Charme, Encens : le chiffre dit les combats restants, ∞ dure toute la Route</dd>
           <dt>États</dt><dd>Assourdi et Poison rongent les PV ; Gelé et Paralysé font perdre des tours</dd>
           <dt>Série</dt><dd>victoires d'affilée</dd>
         </dl>
@@ -265,7 +265,7 @@
           <dt>Code</dt><dd>Réalisation IA, sous la direction humaine</dd>
           <dt>Images</dt><dd>Génération par IA, sur choix humains.</dd>
           <dt>Sons</dt><dd>synthèse sonore du navigateur (WebAudio)</dd>
-          <dt>Police</dt><dd>Pixelify Sans, © The Pixelify Sans Project Authors, licence SIL OFL 1.1</dd>
+          <dt>Polices</dt><dd>Early GameBoy (LDEJRuff, CC BY-SA, accents ajoutés), Pixelify Sans (SIL OFL 1.1)</dd>
         </dl>
         <h3 class="h2-lcd">Contact</h3>
         <p><a href="mailto:contact.route-1@mcyasik.fr">contact.route-1@mcyasik.fr</a></p>
@@ -441,6 +441,8 @@
   <!-- Panneau sous l'écran, toujours présent (la console ne change jamais de taille) : texte et
        menu en combat, pavé de console ailleurs. Le pavé double le clavier pour la souris ; il est
        caché aux lecteurs d'écran, qui ont déjà les vrais boutons de l'écran. -->
+  <!-- Nom de l'écran affiché, lu par les lecteurs d'écran : le curseur va au premier choix. -->
+  <p class="sr-only" id="ecran-sr" aria-live="polite"></p>
   <div class="panel" id="panel">
     <div class="combat-ui" id="combat-ui">
       <div class="msgbox" id="msg" aria-hidden="true">…</div>
@@ -479,6 +481,7 @@
 </div>
 
 <img class="sentier pix" src="images/sentier-nuit.png" width="379" height="170" alt="">
+<script src="scripts/reglages.js"></script>
 <script src="scripts/data.js"></script>
 <script src="scripts/sprites.js"></script>
 <script src="scripts/audio.js"></script>

@@ -134,7 +134,14 @@ async function route(s){
   let codeCamp = null, posCamp = null, entrainement = null;
   for(let i = 0; i < 6000; i++){
     const v = await vue();
-    if(v === "v-over" || v === "v-route-end") break;
+    if(v === "v-over" || v === "v-route-end"){
+      // Bilan d'abord, initiales ensuite : « Inscrire mes initiales » mène à la saisie, validée
+      // telle quelle, puis revient au bilan complet.
+      if(await s.js(`(() => { const b = [...document.querySelectorAll(".view.on button")].find(x => x.textContent.startsWith("Inscrire")); if(b) b.click(); return !!b; })()`)){
+        await s.js(`document.querySelector("#btn-nom-ok").click()`); await pause(30);
+      }
+      break;
+    }
     // D37 : record → initiales, validées telles quelles.
     if(v === "v-nom"){ await s.js(`document.querySelector("#btn-nom-ok").click()`); await pause(30); continue; }
     if(v === "v-map"){ if(!(await s.js("busy"))) natures.push(await s.js(CHOIX_CARTE)); await pause(30); continue; }
@@ -620,7 +627,8 @@ try{
       ajouterScore("quotidien", {...r, nom: "DEF", id: 1}); renderClassement();
       const classe = document.querySelector("#cl-quotidien").textContent.includes("DEF");
       show("#v-title"); majTitre(); const avant = run; ouvrirQuotidien(); const refuse = run === avant && document.querySelector("#v-title").classList.contains("on") && document.querySelector("#title-save").textContent.includes("demain");
-      const fait = document.querySelector("#titre-quotidien").getAttribute("aria-label").includes("fait");
+      const fait = document.querySelector("#titre-quotidien").getAttribute("aria-label").includes("fait")
+        && document.querySelector("#titre-quotidien").getAttribute("aria-disabled") === "true";
       return [memes, separe, note, classe, refuse, fait, routeSauvee].join(); })()`);
     verifier(defi === "true,true,true,true,true,true,true", "défi du jour : même départ et mêmes dés, sauvegarde à part, noté, classé, une seule tentative [" + defi + "]");
     // Étape 7 : le Monstridex montre l'inconnu en silhouette sans nom, compte les vues et les obtenues
@@ -634,6 +642,15 @@ try{
         && document.querySelector("#dex-compte").textContent === "Vus 1 / 27 · Obtenus 1 / 27" && !!stats.caught[LINES[0].stages[0].id];
       await document.fonts.ready; return ok && document.fonts.check('12px "Pixelify Sans"'); })()`);
     verifier(dex, "Monstridex : silhouette sans nom pour l'inconnu, vus et obtenus comptés ; police pixel chargée");
+    // Retour des menus (Yasik) : le curseur revient sur le choix qui a ouvert l'écran ; à l'arrivée
+    // sur un écran, il est sur le premier choix, pas sur le titre.
+    const retourFocus = await s.js(`(() => { show("#v-title"); document.querySelector("#btn-load").focus(); document.querySelector("#btn-load").click();
+      const premier = document.activeElement.tagName === "BUTTON" || document.activeElement.tagName === "TEXTAREA";
+      document.querySelector("#btn-load-back").click(); const r1 = document.activeElement.id === "btn-load";
+      document.querySelector("#btn-apropos").click(); document.querySelector("#btn-ap-types").focus(); document.querySelector("#btn-ap-types").click();
+      document.querySelector("#v-types [data-vers]").click(); const r2 = document.activeElement.id === "btn-ap-types";
+      show("#v-title"); return [premier, r1, r2].join(); })()`);
+    verifier(retourFocus === "true,true,true", "retour des menus : curseur sur le choix d'origine ; premier choix à l'arrivée [" + retourFocus + "]");
     // Feuillets : ▼ passe à la page suivante, le numéro suit, et rouvrir l'écran repart de la première.
     verifier(await s.js(`(() => { show("#v-modes"); const v = document.querySelector("#v-modes");
       v.querySelector(".btn-suite").click(); const deux = v.querySelector(".feuillet-num").textContent === "2 / 3" && v.querySelectorAll(".feuillet")[1].hidden === false;
@@ -686,7 +703,7 @@ try{
     await s.js(`document.querySelector("#btn-effacer").click()`);
     const efface = await s.js(`scores().infini.length === 0 && !lireSauvegarde("route") && !lireSauvegarde("infini")`);
     verifier(menuAp && projet && retourB && garde && efface,
-      "À propos : menu à six entrées, B ramène au menu, effacement des données après seconde validation");
+      "À propos : menu à six entrées, B ramène au menu, effacement des données après seconde validation [" + [menuAp, projet, retourB, garde, efface] + "]");
 
     // Le code v1 de référence se charge dans l'Au-delà.
     const v1 = await chargerCode(s, CODE_V1);

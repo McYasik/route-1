@@ -2,6 +2,10 @@
    embarquée dans le fichier. Les symboles qu'elle n'a pas (◉ ▼ ▲ →) viennent de la police suivante. */
 @font-face{font-family:"Pixelify Sans"; src:url("../fonts/PixelifySans.ttf") format("truetype");
   font-weight:400 700; font-display:block;}
+/* Police de l'écran (demande de Yasik) : Early GameBoy de LDEJRuff, CC BY-SA, complétée des accents
+   français (fonts/LICENCE-EarlyGameBoy.txt). Tout en capitales, chasse fixe d'un cadratin : les
+   tailles de l'écran sont réduites d'autant et l'écart entre lettres resserré d'un pixel. */
+@font-face{font-family:"Early GameBoy FR"; src:url("../fonts/EarlyGameBoyFR.ttf") format("truetype"); font-display:block;}
 :root{
   --shell:#1c2138; --shell2:#262d52; --shell3:#141830;
   --accent:#ff6b5e; --accent2:#ffd14f;
@@ -14,6 +18,8 @@ body{
   /* Fond indigo dessiné, ses touffes d'herbe en bas de page. */
   background:#16172d url(../images/fond-console.png) center bottom / 100% auto no-repeat fixed;
   font-family:"Pixelify Sans", "Courier New", ui-monospace, monospace;
+  /* Pixelify Sans lie « fi » et « fl » en glyphes que la police dessine mal (Nadia). */
+  font-variant-ligatures:none;
   /* La page ne défile pas (D42) : la console est mise à l'échelle de la fenêtre (ajusterConsole). */
   display:flex; flex-direction:column; align-items:center; justify-content:center;
   padding:8px; overflow:hidden;
@@ -42,6 +48,13 @@ body{
 
 /* ---------- ÉCRAN LCD ---------- */
 .bezel{background:var(--shell3); border-radius:14px; padding:12px; box-shadow:inset 0 3px 10px rgba(0,0,0,.7);}
+/* La boîte de message et le menu de combat font partie de l'écran : même police. */
+.screen, .msgbox, .actions{
+  font-family:"Early GameBoy FR", "Pixelify Sans", monospace; letter-spacing:-.125em; word-spacing:.25em;
+  /* La police n'a pas de gras : un gras imité élargit et bave les lettres. */
+  font-synthesis:none;}
+/* Une seule chasse à l'écran : les espacements pensés pour l'ancienne police ne s'appliquent plus. */
+:is(.screen, .msgbox, .actions) *{letter-spacing:inherit;}
 .screen{
   position:relative; background:var(--lcd);
   background-image:linear-gradient(180deg, #f0ecd6 0%, var(--lcd) 30%, var(--lcd2) 100%);
