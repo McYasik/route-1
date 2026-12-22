@@ -527,6 +527,10 @@ try{
       return !!e && e.getAttribute("aria-label") === "type Eau" && !!p && document.querySelectorAll("#types-body tr").length === 9
         && document.querySelector("#types-body").textContent.includes("Plante"); })()`);
     verifier(types, "types : icône lue par les aides techniques en combat, table des 9 types dans À propos");
+    // La page elle-même ne défile pas : la console est à l'échelle de la fenêtre (D42).
+    verifier(await s.js(`(() => { ajusterConsole(); return document.documentElement.scrollHeight <= innerHeight
+      && document.documentElement.scrollWidth <= innerWidth && !document.body.classList.contains("trop-petit"); })()`),
+      "page : la console tient dans la fenêtre, la page ne défile pas");
     // Écrans fixes (D42) : un écran simple tient dans l'écran de la console, sans défilement.
     const debordent = await s.js(`(() => { const out = [];
       for(const id of ["#v-title", "#v-apropos", "#v-commandes", "#v-types", "#v-credits", "#v-pick", "#v-classement", "#v-nom"]){

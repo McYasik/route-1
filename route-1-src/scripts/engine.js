@@ -156,6 +156,24 @@ const rowOf = id => Number((/^r(\d+)/.exec(id || "") || [0, 0])[1]);
 
 /* =================== MESSAGES =================== */
 const sleep = ms => new Promise(r=>setTimeout(r,ms));
+
+// Console à l'échelle de la fenêtre (D42) : comme une vraie console, elle se voit en entier, sans
+// faire défiler la page. Échelle de 0,8 à 1,6. En dessous de 0,8 (petite fenêtre, ou texte agrandi
+// par le navigateur), on ne réduit plus : la page défile, pour ne pas annuler l'agrandissement
+// demandé par la personne (WCAG 1.4.4).
+function ajusterConsole(){
+  const c = document.querySelector(".console");
+  if(!c || !c.style) return;
+  c.style.zoom = 1;
+  const h = c.offsetHeight, w = c.offsetWidth;
+  const s = Math.min(1.6, (innerHeight - 16) / h, (innerWidth - 16) / w);
+  c.style.zoom = Math.max(0.8, s);
+  document.body.classList.toggle("trop-petit", s < 0.8);
+}
+if(typeof addEventListener === "function" && typeof innerHeight === "number"){
+  addEventListener("resize", ajusterConsole);
+  addEventListener("load", ajusterConsole);
+}
 // Un clic sur le message ou l'arène passe le texte en cours : il s'affiche en entier et l'attente
 // qui suit s'arrête. Les parties raccourcissent sans rien retirer.
 let skipText = false;
