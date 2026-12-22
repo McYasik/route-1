@@ -26,7 +26,7 @@ comprises, à partager tel quel. Le contact est dans « À propos ».
   niveau et le contenu se découvrent en y entrant.
 - **Les étapes** : combats sauvages, rencontres féroces (plus coriaces, mieux récompensées),
   événements, PNJ, coffres, un campement en milieu de Route et la Veillée avant le gardien.
-- **Le campement** : soin complet, Potions et Rappels, entraînement (1 Potion pour 150 XP),
+- **Le campement** : soin complet, Potions et Rappels, entraînement « Allez, on s'entraîne ! » (une créature par campement, un demi-niveau),
   organisation de l'équipe et de la Boîte. La Veillée ne soigne qu'à moitié : c'est le sac qui
   fait la différence avant le gardien.
 - **La fin** : la moitié de l'XP gagnée revient en réserve, à répartir entre toutes les créatures,
