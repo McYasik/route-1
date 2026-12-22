@@ -364,3 +364,41 @@ XP ni capsule, la Boîte ne s'échange qu'au campement, et le code de sauvegarde
 - **Écarté pour l'instant** : parties rejouables côté serveur (graine du combat et liste
   d'actions), seule vraie protection contre la triche, mais un chantier à part.
 - La page Accessibilité et données décrit la mesure et le classement public.
+
+## D42. Retours de la première vague de testeurs (2026-12-22)
+
+Sept profils, 49 parties, note moyenne 6,1/10. La synthèse annotée par Yasik reste hors dépôt
+(`retours/`, archivée ensuite dans `custom_archives`). Décisions qui en sortent :
+
+- **Lisibilité** : le type de chaque créature s'affiche par une icône, en combat et au campement ;
+  « super efficace » et « pas très efficace » sont annoncés ; une table des types va dans
+  À propos. La carte reste cachée (D27), mais ses sentiers se croisent moins et les cases encore
+  atteignables s'éclairent au curseur, sans survol.
+- **Une case entamée l'est pour de bon** : la partie s'enregistre à l'entrée d'une case. À la
+  reprise, même adversaire ou même butin. Le bouton Menu ne sert plus à fuir ni à retirer.
+- **Rythme** : seuls les moments qui comptent ont leur scène (capture, K.O., évolution, avec
+  retour visuel et sonore) ; le reste défile sans attendre A. Une évolution gagnée au campement
+  se joue au campement. A est bloqué 0,3 s après une victoire. Les actions qui détruisent
+  (relâcher, remplacer une partie) demandent une confirmation nommée ; le curseur reste sur la
+  créature concernée. On ne prend pas les joueurs pour des enfants : pas de surexplication.
+- **Défaite** : un écran comme celui de la victoire, « Défaite » écrit clairement, avec ses
+  statistiques (captures, etc.).
+- **Sauvegarde** : le code emporte tout, parties, statistiques, succès et Monstridex. L'importer
+  écrase tout, après une confirmation qui le dit. Une partie reprise **en cours de Route** depuis
+  un code ne classe plus ; une Route commencée de zéro après un import classe normalement. Le
+  chrono compte le temps de jeu réel.
+- **Vocabulaire** : tout en français, sauf « Alpha ». Ni explication à la première rencontre ni
+  introduction de mode : un lexique et quelques lignes par mode dans À propos.
+- **Contenu** : les scènes « bientôt » sont écrites d'après CONTENU ; rien ne s'affiche
+  « bientôt ».
+- **Équilibrage** : vieille école, dur sans excès. Gardien Alpha à 75 % de sa puissance
+  actuelle. Potion en combat à 80 % des PV (le campement ne change pas). L'entraînement ne coûte
+  plus de Potion : « Allez, on s'entraîne », une séance par campement (pas à la Veillée), une
+  créature, XP fixe d'environ un demi-niveau, sans bonus de palier. En Route suivante, les
+  sauvages montent plus vite que l'XP. Mode infini : pas de type défavorable sur les 2 premiers
+  combats.
+- **Monstridex** : silhouettes tant qu'une créature n'est pas vue ; vues et captures gardées
+  d'une partie à l'autre.
+- **Esthétique** : ni emoji en couleur ; barres de défilement visibles, épaisses, en blocs, aux
+  couleurs de l'écran ; une police pixel libre, intégrée au fichier (aucun serveur extérieur).
+- **Plus tard** : un format quotidien, même graine pour tous, avec son classement.
