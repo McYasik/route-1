@@ -157,7 +157,7 @@ const rowOf = id => Number((/^r(\d+)/.exec(id || "") || [0, 0])[1]);
 /* =================== MESSAGES =================== */
 const sleep = ms => new Promise(r=>setTimeout(r,ms));
 
-// Console à l'échelle de la fenêtre (D42) : elle occupe 70 % de la hauteur, centrée, comme une
+// Console à l'échelle de la fenêtre (D42) : elle occupe 85 % de la hauteur, centrée, comme une
 // console tenue devant soi, sans jamais dépasser 92 % de la largeur. En dessous de l'échelle 0,8
 // (petite fenêtre, ou texte agrandi par le navigateur), on ne réduit plus : la page défile, pour ne
 // pas annuler l'agrandissement demandé par la personne (WCAG 1.4.4).
@@ -166,7 +166,7 @@ function ajusterConsole(){
   if(!c || !c.style) return;
   c.style.zoom = 1;
   const h = c.offsetHeight, w = c.offsetWidth;
-  const s = Math.min(innerHeight * 0.7 / h, innerWidth * 0.92 / w);
+  const s = Math.min(innerHeight * 0.85 / h, innerWidth * 0.92 / w);
   const z = Math.max(0.8, s);
   c.style.zoom = z;
   // La page ne défile que si la console, même à 0,8, ne tient pas dans la fenêtre.
