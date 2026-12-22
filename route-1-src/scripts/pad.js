@@ -92,6 +92,8 @@ function touche(t){
   if(t === "A" && busy && $("#v-battle").classList.contains("on")){ skipText = true; return; }
   // Pavé à la souris sur une initiale : mêmes gestes qu'au clavier (voir plus bas).
   const l = document.activeElement;
+  // Options : ◀ ▶ changent la police (Yasik) ; ▲ ▼ restent des déplacements.
+  if(l?.id === "opt-police" && (t === "gauche" || t === "droite")){ changerPolice(t === "droite" ? 1 : -1); return; }
   if(l?.classList?.contains("lettre")){
     const toutes = [...document.querySelectorAll("#v-nom .lettre")], i = toutes.indexOf(l);
     if(t === "haut" || t === "bas") tournerLettre(l, t === "haut" ? 1 : -1);
@@ -126,6 +128,9 @@ if(typeof document.addEventListener === "function"){
     if((e.key === "Enter" || e.key === " ") && !choix().includes(document.activeElement)){
       if(!$("#v-battle").classList.contains("on") || !busy){ e.preventDefault(); valider(); }
       return;
+    }
+    if(e.target.id === "opt-police" && (e.key === "ArrowLeft" || e.key === "ArrowRight")){
+      e.preventDefault(); changerPolice(e.key === "ArrowRight" ? 1 : -1); return;
     }
     // Initiales : sur une lettre, ▲ ▼ la font tourner, une lettre tapée s'écrit et passe à la
     // suivante, Entrée valide (Z et X sont des lettres ici, pas A et B).

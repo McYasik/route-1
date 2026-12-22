@@ -642,6 +642,17 @@ try{
         && document.querySelector("#dex-compte").textContent === "Vus 1 / 27 · Obtenus 1 / 27" && !!stats.caught[LINES[0].stages[0].id];
       await document.fonts.ready; return ok && document.fonts.check('12px "Pixelify Sans"'); })()`);
     verifier(dex, "Monstridex : silhouette sans nom pour l'inconnu, vus et obtenus comptés ; police pixel chargée");
+    // Options : ◀ ▶ changent la police de l'écran, gardée dans le navigateur ; B ramène au titre.
+    await s.js(`(() => { show("#v-title"); document.querySelector("#btn-options").focus(); document.querySelector("#btn-options").click(); })()`);
+    const avantPolice = await s.js(`getComputedStyle(document.querySelector(".screen")).fontFamily`);
+    await s.cdp("Input.dispatchKeyEvent", {type:"keyDown", key:"ArrowRight", code:"ArrowRight", windowsVirtualKeyCode:39});
+    await s.cdp("Input.dispatchKeyEvent", {type:"keyUp", key:"ArrowRight", code:"ArrowRight", windowsVirtualKeyCode:39});
+    const options = await s.js(`(() => { const f = getComputedStyle(document.querySelector(".screen")).fontFamily;
+      const ok = document.activeElement.id === "opt-police" && localStorage.getItem("route1.police") === "gbboot" && f.includes("GB Boot")
+        && document.querySelector("#opt-police .opt-val").textContent === "GB Boot";
+      changerPolice(-1); document.querySelector("#btn-options-back").click();
+      return ok && document.activeElement.id === "btn-options" && localStorage.getItem("route1.police") === "early"; })()`);
+    verifier(options && avantPolice.includes("Early"), "options : ▶ change la police de l'écran, gardée ; Retour revient sur Options");
     // Retour des menus (Yasik) : le curseur revient sur le choix qui a ouvert l'écran ; à l'arrivée
     // sur un écran, il est sur le premier choix, pas sur le titre.
     const retourFocus = await s.js(`(() => { show("#v-title"); document.querySelector("#btn-load").focus(); document.querySelector("#btn-load").click();

@@ -48,9 +48,10 @@ architecture détaillée : `../docs/ARCHITECTURE.md`.
 - `scripts/reglages.js` : **tous les chiffres d'équilibrage**, à modifier à la main pour tester
   (recharger `index.html` ; `node build.js` pour le tout-en-un). Chargé en premier, lu aussi par
   la simulation (D52).
-- `outils/police-accents.py` : ajoute les accents français à Early GameBoy (D52).
-- `fonts/` : Early GameBoy FR (écran, CC BY-SA) et Pixelify Sans (coque, SIL OFL), avec leurs licences,
-  embarquées par le build comme les images (D51, D52).
+- `outils/police-accents.py` : ajoute les accents français à une police pixel (D52, D53).
+- `fonts/` : polices d'écran au choix (Early GameBoy FR, GB Boot FR, Raster Forge FR) et Pixelify
+  Sans (coque), licences dans `fonts/LICENCES.md`, embarquées par le build (D51 à D53).
+- `scripts/options.js` : écran Options, le choix de la police de l'écran (D53).
 - `scripts/quotidien.js` : défi du jour (D50) : graine de la date, compagnon imposé, une tentative.
 - `scripts/pad.js` : clavier façon console (flèches, A, B), pavé cliquable, pilules du bas.
 - `scripts/main.js` : construction des écrans, boutons, démarrage d'une partie.

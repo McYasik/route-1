@@ -541,3 +541,17 @@ Le Quotidien prendra la troisième ligne du menu quand il existera.
 - **Bonus** : « ∞ » au lieu de « R » pour un bonus valable toute la Route.
 - **Curseur** : à l'arrivée sur un écran, il va au premier choix (le titre de l'écran est annoncé
   aux lecteurs d'écran) ; un retour le ramène sur le choix qui avait ouvert l'écran.
+
+## D53. Options : la police de l'écran au choix (2026-12-22, demandé par Yasik)
+
+- **Décision** : une entrée « Options » au titre, un seul réglage : la police de l'écran. ◀ ▶
+  (ou un clic) passent d'une police à l'autre, avec un aperçu ; le choix est gardé dans le
+  navigateur et effacé avec les données. Quatre polices : Early GameBoy (par défaut), GB Boot,
+  Raster Forge, et la police du navigateur d'avant.
+- **Accents** : `outils/police-accents.py` dessine les lettres accentuées sur la grille de pixels
+  de chaque police (GB Boot avait des accents vides, Raster Forge n'en avait pas).
+- **Écarté : Pokémon GB.** Police gratuite mais faite d'après la police d'un jeu Nintendo, sous un
+  nom déposé, dans un dépôt public : risque de droits, et elle rapprocherait Route 1 d'un jeu
+  existant précis. À réintroduire seulement si Yasik le décide en connaissance de cause.
+- **Licences** : `fonts/LICENCES.md`. GB Boot interdit l'usage commercial sans accord de
+  l'auteur : à revoir si Route 1 devenait payant.

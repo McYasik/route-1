@@ -226,3 +226,9 @@ span.tx{display:inline-block; min-width:14px; text-align:center; padding:0 2px;}
 
 /* Défi du jour déjà joué : grisé, comme un choix indisponible ; A dit encore le résultat. */
 .menu-texte button[aria-disabled="true"]{opacity:.45; text-decoration:line-through;}
+
+/* Options : une ligne par réglage, le nom à gauche, ◀ valeur ▶ à droite, en négatif sous le curseur. */
+.opt-ligne{display:flex; justify-content:space-between; align-items:center; width:100%; font-family:inherit;
+  font-size:11px; color:var(--ink); background:transparent; border:2px solid var(--ink); padding:8px 10px; cursor:pointer;}
+.opt-ligne:focus-visible{outline:none; background:var(--ink); color:var(--lcd);}
+.opt-apercu{border:2px dashed var(--ink2); padding:8px; margin-top:10px; font-size:10px; line-height:1.6;}

@@ -6,6 +6,9 @@
    français (fonts/LICENCE-EarlyGameBoy.txt). Tout en capitales, chasse fixe d'un cadratin : les
    tailles de l'écran sont réduites d'autant et l'écart entre lettres resserré d'un pixel. */
 @font-face{font-family:"Early GameBoy FR"; src:url("../fonts/EarlyGameBoyFR.ttf") format("truetype"); font-display:block;}
+/* Autres polices d'écran au choix (écran Options), licences dans fonts/LICENCES.md. */
+@font-face{font-family:"GB Boot FR"; src:url("../fonts/GBBootFR.ttf") format("truetype"); font-display:block;}
+@font-face{font-family:"Raster Forge FR"; src:url("../fonts/RasterForgeFR.ttf") format("truetype"); font-display:block;}
 :root{
   --shell:#1c2138; --shell2:#262d52; --shell3:#141830;
   --accent:#ff6b5e; --accent2:#ffd14f;
@@ -50,7 +53,7 @@ body{
 .bezel{background:var(--shell3); border-radius:14px; padding:12px; box-shadow:inset 0 3px 10px rgba(0,0,0,.7);}
 /* La boîte de message et le menu de combat font partie de l'écran : même police. */
 .screen, .msgbox, .actions{
-  font-family:"Early GameBoy FR", "Pixelify Sans", monospace; letter-spacing:-.125em; word-spacing:.25em;
+  font-family:var(--police-ecran, "Early GameBoy FR"), "Pixelify Sans", monospace; letter-spacing:var(--police-serre, -.125em); word-spacing:.25em;
   /* La police n'a pas de gras : un gras imité élargit et bave les lettres. */
   font-synthesis:none;}
 /* Une seule chasse à l'écran : les espacements pensés pour l'ancienne police ne s'appliquent plus. */

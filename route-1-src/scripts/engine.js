@@ -93,14 +93,15 @@ const player = () => team[active];
 /* =================== ÉCRANS =================== */
 // Écrans du menu de la console, hors partie (D40).
 const VUES_MENU = ["#v-title", "#v-apropos", "#v-projet", "#v-donnees", "#v-commandes", "#v-types", "#v-credits",
-  "#v-dex", "#v-classement", "#v-load"];
+  "#v-dex", "#v-classement", "#v-load", "#v-options"];
 // Dernier choix sous le curseur dans chaque écran : un retour y ramène le curseur (Yasik, bug de
 // focus au retour des menus), au lieu du titre de l'écran ou du premier choix.
 const focusVue = {};
 // Un clic sur un bouton de retour (data-retour, data-vers), au doigt, à la souris ou par B, marque
 // le prochain changement d'écran comme un retour : sans toucher à chaque bouton un par un.
 let retourEnCours = false;
-document.addEventListener("click", e => {
+// (Le banc d'essai sous Node n'a pas de document complet : rien à écouter.)
+if(typeof document.addEventListener === "function") document.addEventListener("click", e => {
   if(!e.target.closest?.("[data-retour], [data-vers]")) return;
   retourEnCours = true; setTimeout(() => { retourEnCours = false; }, 0);
 }, true);

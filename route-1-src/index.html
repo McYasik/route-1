@@ -36,6 +36,7 @@
             <button id="titre-quotidien">Quotidien</button>
             <button id="btn-load">Sauvegarde</button>
             <button id="btn-stats">Succès</button>
+            <button id="btn-options">Options</button>
           </nav>
           <div class="fenetre-gb menu-texte sous-menu" id="sous-route" hidden role="group" aria-label="Route">
             <button id="btn-reprendre-route">Continuer<small></small></button>
@@ -76,6 +77,16 @@
       </div>
 
       <!-- CHARGER UNE PARTIE -->
+      <!-- OPTIONS : un seul réglage, la police de l'écran ; ◀ ▶ la changent. -->
+      <div class="view page-gb" id="v-options">
+        <h2 class="h-lcd" tabindex="-1">Options</h2>
+        <button class="opt-ligne" id="opt-police"><span class="opt-nom">Police</span>
+          <span class="opt-choix" aria-hidden="true">◀ <span class="opt-val"></span> ▶</span></button>
+        <p class="sr-only" id="opt-live" aria-live="polite"></p>
+        <p class="opt-apercu" aria-hidden="true">Un Échoquille sauvage apparaît ! (N.4)<br>C'est super efficace ! 62 / 62 PV</p>
+        <div class="center-row"><button class="lcd-btn alt" id="btn-options-back" data-retour>Retour</button></div>
+      </div>
+
       <div class="view" id="v-load">
         <h2 class="h-lcd" tabindex="-1">Sauvegarde</h2>
         <!-- Écran trop long pour une console : deux feuillets, ▼ passe au suivant (D46). -->
@@ -498,6 +509,7 @@
 <script src="scripts/sauvegarde.js"></script>
 <script src="scripts/en-ligne.js"></script>
 <script src="scripts/quotidien.js"></script>
+<script src="scripts/options.js"></script>
 <script src="scripts/pad.js"></script>
 <script src="scripts/main.js"></script>
 </body>

@@ -171,6 +171,10 @@ function effacerDonnees(){
   effacer(CLE_SCORES);
   effacer(CLE_NOM);
   effacer(CLE_PROFIL);
+  effacer("route1.quotidien");
+  // Le choix de police aussi : après effacement, plus rien de ce navigateur n'est gardé.
+  effacer("route1.police");
+  if(typeof appliquerPolice === "function") appliquerPolice(POLICES[0]);
   appliquerProfil({});
 }
 

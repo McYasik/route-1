@@ -58,9 +58,10 @@ Dessous, trois boutons façon Start / Select ouvrent le **Monstridex**, le **Cla
 **À propos** depuis le titre ; ils sont grisés pendant une partie. Le bouton **Menu**, en haut de
 la console, ramène au titre de partout, combat compris. Le détail est dans À propos, Commandes.
 
-Le titre est un menu de console : le logo, une fenêtre Route, Infini, Sauvegarde, Succès, et un
-curseur ▶. A sur un mode qui a une partie ouvre Continuer (avec son résumé) et Nouvelle ; sans
-partie, A lance directement une nouvelle. B referme.
+Le titre est un menu de console : le logo, une fenêtre Route, Infini, Quotidien, Sauvegarde,
+Succès, Options, et un curseur ▶. A sur un mode qui a une partie ouvre Continuer (avec son résumé)
+et Nouvelle ; sans partie, A lance directement une nouvelle. B referme. Le Quotidien déjà joué est
+grisé. Options : ◀ ▶ changent la police de l'écran (quatre au choix).
 
 ## Sauvegarde et classement
 

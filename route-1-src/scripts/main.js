@@ -285,6 +285,10 @@ document.addEventListener("keydown", e=>{
   }
 });
 $("#btn-stats").onclick = ()=>{ sfx.click(); openStats("#v-title"); };
+$("#btn-options").onclick = ()=>{ sfx.click(); show("#v-options"); };
+$("#btn-options-back").onclick = ()=>{ sfx.click(); show("#v-title"); };
+// À la souris ou au doigt, un clic sur la ligne passe à la police suivante.
+$("#opt-police").onclick = ()=>changerPolice(1);
 $("#btn-camp-stats").onclick = ()=>{ sfx.click(); openStats("#v-camp"); };
 $("#btn-over-stats").onclick = ()=>{ sfx.click(); openStats("#v-over"); };
 $("#btn-stats-back").onclick = ()=>{ sfx.click(); show(statsReturn); };
