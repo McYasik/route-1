@@ -159,18 +159,16 @@ loadSheets().then(()=>{
   buildTitle(); buildPick(); buildDex();
 });
 // Deux modes dès le titre (D35) : une Route, ou le mode infini d'origine. Même choix du compagnon.
-let modeChoisi = "route", remplacerOk = 0;
-// Une partie enregistrée n'est remplacée qu'après une seconde validation.
+let modeChoisi = "route";
+// Une partie enregistrée n'est remplacée qu'après confirmation (D42). L'ancienne fenêtre de
+// 6 secondes avec un message en bas d'écran passait inaperçue (bug 3).
 function nouvellePartie(mode){
   sfx.click();
-  if(lireSauvegarde(mode) && Date.now() - remplacerOk > 6000){
-    remplacerOk = Date.now();
-    $("#title-save").textContent = (mode === "route" ? "Une Route" : "Une partie infinie")+" est en cours : « Continuer » la retrouve. Valide encore pour la remplacer.";
-    return;
-  }
-  remplacerOk = 0;
-  modeChoisi = mode;
-  show("#v-pick");
+  const lancer = () => { modeChoisi = mode; show("#v-pick"); };
+  const code = lireSauvegarde(mode);
+  if(!code){ lancer(); return; }
+  confirmer("Une partie est déjà en cours ("+resumeSauvegarde(code)+"). La remplacer par une nouvelle ?",
+    "Remplacer", lancer);
 }
 $("#btn-start").onclick = ()=>nouvellePartie("route");
 $("#btn-infini").onclick = ()=>nouvellePartie("infini");
@@ -207,6 +205,7 @@ $("#btn-reroll").onclick = ()=>{ sfx.click(); autreTrio(); };
 $("#btn-pick-back").onclick = ()=>{ sfx.click(); show("#v-title"); };
 $("#btn-dex").onclick = ()=>{ sfx.click(); show("#v-dex"); };
 $("#btn-dex-back").onclick = ()=>{ sfx.click(); show("#v-title"); };
+$("#confirm-non").onclick = ()=>{ sfx.click(); fermerConfirm(); };
 $("#btn-retry").onclick = ()=>{ sfx.click(); show("#v-title"); };
 $("#btn-quick").onclick = ()=>{ sfx.click(); if(lastLine) (run && run.mode === "infini" ? startInfini : startGame)(lastLine); };
 // Reprise au dernier campement. Sur une Route, c'est un entraînement : rien ne s'y débloque.
@@ -219,18 +218,12 @@ $("#btn-lastcamp").onclick = ()=>{
 };
 // L'équipe de la Route passe dans l'infini (D38) : la Route est finie, sa sauvegarde s'efface ; une
 // partie infinie déjà enregistrée n'est remplacée qu'à la seconde validation.
-let remplacerInfini = 0;
 $("#btn-beyond").onclick = ()=>{
   sfx.click();
-  if(lireSauvegarde("infini") && Date.now() - remplacerInfini > 6000){
-    remplacerInfini = Date.now();
-    $("#end-msg").textContent = "Une partie infinie est déjà enregistrée : valide encore pour la remplacer par cette équipe.";
-    return;
-  }
-  remplacerInfini = 0;
-  spendReserve();
-  oublierPartie("route");
-  toBeyond();
+  const partir = () => { spendReserve(); oublierPartie("route"); toBeyond(); };
+  const code = lireSauvegarde("infini");
+  if(!code){ partir(); return; }
+  confirmer("Une partie infinie est déjà enregistrée ("+resumeSauvegarde(code)+"). La remplacer par cette équipe ?", "Remplacer", partir);
 };
 $("#btn-end-title").onclick = ()=>{ sfx.click(); spendReserve(); show("#v-title"); };
 // Un clic sur le message ou l'arène passe le texte en cours.

@@ -406,6 +406,7 @@ function makeAlpha(line, lvl, si = 2){
 // Adversaire suivant. Avec spec = {line, lvl, si, ctx} (étape de Route), cet adversaire-là ; sans
 // spec, le tirage de l'Au-delà.
 async function nextEnemy(spec){
+  verrouillerA();
   if(spec){
     const line = LINES[spec.line];
     enemy = spec.ctx === "guardian" ? makeAlpha(line, spec.lvl, spec.si) : makeMon(line, spec.si, spec.lvl);

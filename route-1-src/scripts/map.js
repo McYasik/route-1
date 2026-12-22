@@ -461,7 +461,9 @@ $("#map-down").onclick = () => { sfx.click(); cadrer(mapVue - (VUE_RANGS - 1)); 
 $("#map-help-btn").onclick = e => { sfx.click(); openMapPanel("aide", e.currentTarget); };
 $("#map-team-btn").onclick = e => { sfx.click(); openMapPanel("equipe", e.currentTarget); };
 $("#map-over-close").onclick = () => closeMapPanel();
-$("#map-over").addEventListener("keydown", e => { if(e.key === "Escape"){ e.preventDefault(); closeMapPanel(); } });
+// Le panneau gère son Échap seul : sans stopPropagation, le B global reprendrait ensuite le
+// curseur pour le poser sur la carte au lieu de le rendre au bouton d'ouverture.
+$("#map-over").addEventListener("keydown", e => { if(e.key === "Escape"){ e.preventDefault(); e.stopPropagation(); closeMapPanel(); } });
 // La fenêtre ne défile jamais d'elle-même : un focus au clavier ferait glisser la carte sous le
 // cadre. C'est cadrer() qui décide de ce qu'on voit.
 $("#map").addEventListener("scroll", e => { e.currentTarget.scrollTop = 0; });

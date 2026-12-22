@@ -160,3 +160,10 @@
 /* Bouton grisé (D40) : présent mais inactif, comme une entrée de menu indisponible sur console. */
 .lcd-btn:disabled{background:transparent; color:var(--ink2); border:2px dashed var(--ink2); box-shadow:none; cursor:default;}
 .lcd-btn:disabled:active{transform:none;}
+
+/* Confirmation (D42) : un cadre de console au centre de l'écran, le reste derrière reste visible. */
+.confirm{position:absolute; left:14px; right:14px; top:50%; transform:translateY(-50%); z-index:20;
+  background:var(--lcd); border:3px solid var(--ink); box-shadow:4px 4px 0 var(--ink); padding:12px;
+  text-align:center; font-size:11px; line-height:1.45;}
+.confirm[hidden]{display:none;}
+.confirm p{margin:0 0 10px;}

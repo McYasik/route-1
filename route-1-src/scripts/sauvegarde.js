@@ -104,13 +104,18 @@ function ajouterScore(liste, e){
   ecrire(CLE_SCORES, JSON.stringify(s));
 }
 
-// Saisie des initiales, façon borne d'arcade : ▲ ▼ changent la lettre, ◀ ▶ passent à la
-// suivante, une lettre tapée s'écrit directement, A ou Entrée valide.
+// Saisie des initiales, façon borne d'arcade : ▲ ▼ changent la lettre, ◀ ▶ ou A passent à la
+// suivante, B revient à la précédente, une lettre tapée s'écrit directement. Seul « Valider »
+// valide : un A de trop ne signe plus « AAA » (bug 7).
+// Le record est inscrit dès l'ouverture de l'écran, sous les dernières initiales : quitter ou
+// recharger pendant la saisie ne le perd plus (bug 7). Valider ne fait que le renommer.
 let saisieNom = null;
 function demanderNom(liste, entree, texte, ensuite){
   if(run && run.practice || !(entreAuClassement(liste, entree) || entreEnLigne(liste, entree))){ ensuite(); return; }
-  saisieNom = {liste, entree, ensuite};
   const dernier = (lire(CLE_NOM) || "AAA").padEnd(3, "A").slice(0, 3);
+  const id = Date.now()+"-"+Math.random().toString(36).slice(2, 7);
+  if(entreAuClassement(liste, entree)) ajouterScore(liste, Object.assign({nom: dernier, date: Date.now(), id}, entree));
+  saisieNom = {liste, entree, ensuite, id};
   document.querySelectorAll("#v-nom .lettre").forEach((b, i) => majLettre(b, dernier[i]));
   $("#nom-quoi").textContent = texte;
   show("#v-nom");
@@ -130,7 +135,8 @@ function validerNom(){
   const nom = [...document.querySelectorAll("#v-nom .lettre")].map(b => b.textContent).join("");
   ecrire(CLE_NOM, nom);
   const entree = Object.assign({nom, date: Date.now()}, saisieNom.entree);
-  ajouterScore(saisieNom.liste, entree);
+  const s = scores(), deja = s[saisieNom.liste].find(e => e.id === saisieNom.id);
+  if(deja){ deja.nom = nom; ecrire(CLE_SCORES, JSON.stringify(s)); }
   envoyerScore(saisieNom.liste, entree);
   const suite = saisieNom.ensuite;
   saisieNom = null;

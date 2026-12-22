@@ -8,6 +8,7 @@ const TOUCHES = {ArrowUp:"haut", ArrowDown:"bas", ArrowLeft:"gauche", ArrowRight
 
 // Calque actif : le panneau de carte s'il est ouvert, le menu de combat en combat, sinon l'écran.
 function calque(){
+  if(!$("#confirm").hidden) return $("#confirm");
   if(!$("#map-over").hidden) return $("#map-over");
   if($("#v-battle").classList.contains("on")) return $("#actions");
   return document.querySelector(".view.on");
@@ -18,8 +19,10 @@ function choix(){
   if(!c) return [];
   // Hors combat et hors panneau, les pilules sous le pavé sont aussi des choix (D40).
   const pilules = c.classList.contains("view") ? [...document.querySelectorAll("#pilules button")] : [];
-  return [...c.querySelectorAll("button, a[href], summary, textarea, input"), ...pilules]
-    .filter(el => !el.disabled && el.getClientRects().length && !el.closest("[inert]"));
+  // Le bouton Menu, en haut de la console, s'atteint aux flèches depuis tout écran (bug 4).
+  const menu = c.id === "confirm" ? [] : [$("#btn-menu")];
+  return [...c.querySelectorAll("button, a[href], summary, textarea, input"), ...pilules, ...menu]
+    .filter(el => !el.disabled && el.getClientRects().length && !el.closest("[inert]") && !el.inert);
 }
 
 // Curseur : le choix le plus proche dans la direction demandée, l'écart sur l'axe principal
@@ -29,6 +32,15 @@ function deplacer(dir){
   if(!els.length) return;
   const cur = els.includes(document.activeElement) ? document.activeElement : null;
   if(!cur){ els[0].focus(); return; }
+  // Sur la carte, ◀ ▶ passent d'une case atteignable à l'autre, en boucle, sans jamais tomber sur
+  // les boutons du bandeau (bug 16) ; ▲ ▼ restent libres.
+  if(cur.classList.contains("map-node") && (dir === "gauche" || dir === "droite")){
+    const cases = els.filter(el => el.classList.contains("map-node"))
+      .sort((a, b) => a.getBoundingClientRect().left - b.getBoundingClientRect().left);
+    const i = cases.indexOf(cur), n = cases.length;
+    if(n > 1) cases[(i + (dir === "droite" ? 1 : n - 1)) % n].focus({preventScroll:true});
+    return;
+  }
   const centre = el => { const r = el.getBoundingClientRect(); return {x:r.left + r.width/2, y:r.top + r.height/2}; };
   const c0 = centre(cur), vertical = dir === "haut" || dir === "bas";
   let meilleur = null, dMin = Infinity;
@@ -54,7 +66,10 @@ function deplacer(dir){
 
 // B : fermer le panneau ouvert, sinon le bouton de retour du calque (data-retour ou « Retour »).
 function retour(){
+  if(!$("#confirm").hidden){ sfx.click(); fermerConfirm(); return; }
   if(!$("#map-over").hidden){ closeMapPanel(); return; }
+  // Carte : B ramène le curseur sur la première case atteignable (bug 4), utile quand il s'est perdu.
+  if($("#v-map").classList.contains("on")){ $("#map .map-node.s-atteignable")?.focus({preventScroll:true}); return; }
   const c = calque();
   const b = c && [...c.querySelectorAll("button")].find(x => x.hasAttribute("data-retour") || /Retour/.test(x.textContent));
   if(b && !b.disabled && b.getClientRects().length) b.click();
@@ -68,6 +83,16 @@ function valider(){
 }
 
 function touche(t){
+  if(t === "A" && aVerrouille()) return;
+  // Pavé à la souris sur une initiale : mêmes gestes qu'au clavier (voir plus bas).
+  const l = document.activeElement;
+  if(l?.classList?.contains("lettre")){
+    const toutes = [...document.querySelectorAll("#v-nom .lettre")], i = toutes.indexOf(l);
+    if(t === "haut" || t === "bas") tournerLettre(l, t === "haut" ? 1 : -1);
+    else if(t === "A" || t === "droite") (toutes[i + 1] || $("#btn-nom-ok")).focus();
+    else toutes[Math.max(0, i - 1)].focus();
+    return;
+  }
   if(t === "A") valider();
   else if(t === "B") retour();
   else deplacer(t);
@@ -76,9 +101,20 @@ function touche(t){
 if(typeof document.addEventListener === "function"){
   document.addEventListener("keydown", e => {
     if(e.ctrlKey || e.metaKey || e.altKey) return;
-    const saisie = e.target.matches?.("textarea, input");
-    // Dans un champ de saisie, seules Échap sort ; le reste écrit.
-    if(saisie){ if(e.key === "Escape"){ e.preventDefault(); retour(); } return; }
+    if(aVerrouille() && ["Enter", " ", "z", "Z"].includes(e.key) && !e.target.matches?.("textarea, input")){ e.preventDefault(); return; }
+    // Champ de saisie (bug 2). Un code en lecture seule n'est qu'un choix de plus : les flèches en
+    // sortent. Dans un champ où l'on écrit, les flèches déplacent le texte, sauf ▲ au tout début et
+    // ▼ à la toute fin, qui en sortent ; Échap en sort toujours, vers le choix suivant.
+    const saisie = e.target.matches?.("textarea, input") && !e.target.readOnly && e.target.type !== "file";
+    if(saisie){
+      const ta = e.target, debut = ta.selectionStart === 0 && ta.selectionEnd === 0,
+        fin = ta.selectionStart === ta.value.length;
+      if(e.key === "Escape" || (e.key === "ArrowUp" && debut) || (e.key === "ArrowDown" && fin)){
+        e.preventDefault(); deplacer(e.key === "ArrowUp" ? "haut" : "bas");
+      }
+      return;
+    }
+    if(e.target.matches?.("textarea, input") && (e.key === "Enter" || e.key === " ")) return;
     // Entrée ou Espace sans curseur sur un choix : le curseur se pose (sur un bouton, le
     // navigateur valide de lui-même ; en combat, Entrée fait aussi défiler le texte).
     if((e.key === "Enter" || e.key === " ") && !choix().includes(document.activeElement)){
@@ -88,17 +124,24 @@ if(typeof document.addEventListener === "function"){
     // Initiales : sur une lettre, ▲ ▼ la font tourner, une lettre tapée s'écrit et passe à la
     // suivante, Entrée valide (Z et X sont des lettres ici, pas A et B).
     if(e.target.classList?.contains("lettre")){
-      const b = e.target, toutes = [...document.querySelectorAll("#v-nom .lettre")];
+      const b = e.target, toutes = [...document.querySelectorAll("#v-nom .lettre")], i = toutes.indexOf(b);
+      const suivante = () => (toutes[i + 1] || $("#btn-nom-ok")).focus();
       if(e.key === "ArrowUp" || e.key === "ArrowDown"){ e.preventDefault(); tournerLettre(b, e.key === "ArrowUp" ? 1 : -1); return; }
+      // ◀ ▶ vont directement à la lettre voisine (bug 17 : plus de touche perdue en chemin).
+      if(e.key === "ArrowLeft"){ e.preventDefault(); toutes[Math.max(0, i - 1)].focus(); return; }
+      if(e.key === "ArrowRight"){ e.preventDefault(); suivante(); return; }
       if(/^[a-z]$/i.test(e.key)){ e.preventDefault(); majLettre(b, e.key.toUpperCase()); $("#nom-live").textContent = b.textContent;
-        (toutes[toutes.indexOf(b) + 1] || $("#btn-nom-ok")).focus(); return; }
-      if(e.key === "Enter"){ e.preventDefault(); validerNom(); return; }
+        suivante(); return; }
+      if(e.key === "Enter" || e.key === " "){ e.preventDefault(); suivante(); return; }
+      if(e.key === "Escape" || e.key === "Backspace"){ e.preventDefault(); toutes[Math.max(0, i - 1)].focus(); return; }
     }
     const t = TOUCHES[e.key];
     if(!t) return;
     e.preventDefault();
     touche(t);
   });
+  // Espace valide un bouton au relâchement : le verrou de A doit aussi couvrir cet instant.
+  document.addEventListener("keyup", e => { if(e.key === " " && aVerrouille()) e.preventDefault(); });
   // Pavé sous l'écran : mêmes actions que le clavier. Il ne prend pas le focus (mousedown), pour
   // que le curseur reste sur le choix de l'écran.
   document.querySelectorAll("#pad [data-touche]").forEach(b => {

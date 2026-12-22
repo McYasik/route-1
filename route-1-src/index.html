@@ -314,6 +314,16 @@
         <button class="lcd-btn alt" id="btn-retry">Menu titre</button>
       </div>
 
+      <!-- Confirmation (D42) : par-dessus l'écran pour toute action qui détruit ou remplace.
+           « Non » prend le curseur : tapoter A ne détruit jamais rien. B ou Échap valent Non. -->
+      <div class="confirm" id="confirm" role="alertdialog" aria-modal="true" aria-labelledby="confirm-txt" hidden>
+        <p id="confirm-txt"></p>
+        <div class="center-row">
+          <button type="button" class="lcd-btn" id="confirm-non" data-retour>Non</button>
+          <button type="button" class="lcd-btn alt" id="confirm-oui">Oui</button>
+        </div>
+      </div>
+
     </div>
   </div>
 

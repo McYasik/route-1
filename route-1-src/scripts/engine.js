@@ -46,6 +46,8 @@ const player = () => team[active];
 const VUES_MENU = ["#v-title", "#v-apropos", "#v-projet", "#v-donnees", "#v-commandes", "#v-credits",
   "#v-dex", "#v-classement", "#v-load"];
 function show(viewId){
+  fermerConfirm(false);
+  if($("#v-battle").classList.contains("on") && viewId !== "#v-battle") verrouillerA();
   document.querySelectorAll(".view").forEach(v=>v.classList.remove("on"));
   $(viewId).classList.add("on");
   // Même panneau partout : le menu de combat ou le pavé, jamais de changement de taille (D30).
@@ -57,12 +59,42 @@ function show(viewId){
   const menu = VUES_MENU.includes(viewId) || (viewId === "#v-stats" && typeof statsReturn !== "undefined" && statsReturn === "#v-title");
   document.querySelectorAll("#pilules button").forEach(b => b.disabled = !menu);
   if(viewId === "#v-title" && typeof majTitre === "function") majTitre();
+  // Titre : le curseur est posé d'emblée, sur « Continuer » s'il y a une Route, sinon sur
+  // « Nouvelle » (bug 18). Le titre de jeu n'a pas de titre d'écran à annoncer.
+  if(viewId === "#v-title"){
+    (["#btn-reprendre-route", "#btn-reprendre-infini", "#btn-start"].map(s => $(s)).find(b => !b.disabled)).focus({preventScroll:true});
+    return;
+  }
   // Changement d'écran : le focus va au titre de l'écran (WCAG 2.4.3), sauf en combat où les
   // boutons d'action le prennent dès qu'ils apparaissent.
   if(viewId !== "#v-battle"){
     const h = $(viewId).querySelector(".h-lcd");
     if(h){ if(!h.hasAttribute("tabindex")) h.tabIndex = -1; h.focus({preventScroll:true}); }
   }
+}
+// Confirmation (D42) : un second choix avant toute action qui détruit ou remplace. Derrière, l'écran
+// et les commandes de la console deviennent inertes ; « Non » prend le curseur, et le curseur
+// revient là où il était si l'on renonce.
+// Verrou de A (D42, bug 19) : juste après un combat ou à l'arrivée d'un adversaire, un A déjà
+// lancé ne doit pas choisir la case suivante ni lancer une capsule. 0,3 s, pas plus.
+let verrouA = 0;
+const verrouillerA = () => { verrouA = performance.now() + 300; };
+const aVerrouille = () => performance.now() < verrouA;
+let confirmDepuis = null;
+function confirmer(texte, oui, action){
+  confirmDepuis = document.activeElement;
+  $("#confirm-txt").textContent = texte;
+  $("#confirm-oui").textContent = oui;
+  $("#confirm-oui").onclick = () => { sfx.click(); fermerConfirm(false); action(); };
+  document.querySelectorAll(".view.on, #pilules, #btn-menu").forEach(e => e.inert = true);
+  $("#confirm").hidden = false;
+  $("#confirm-non").focus();
+}
+function fermerConfirm(rendre = true){
+  if($("#confirm").hidden) return;
+  $("#confirm").hidden = true;
+  document.querySelectorAll(".view, #pilules, #btn-menu").forEach(e => e.inert = false);
+  if(rendre && confirmDepuis?.isConnected) confirmDepuis.focus();
 }
 // Bas de console : la rangée sur une Route, la série et le prochain campement dans l'Au-delà.
 function refreshBottom(){

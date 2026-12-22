@@ -259,6 +259,21 @@ function resumeFromCode(){
   renderCamp();
   refreshBars();
 }
+// Après une action au campement, tout est redessiné : le curseur revient sur la même créature,
+// sur le même geste s'il est encore possible, sinon sur son premier bouton actif (bugs 1 et 14).
+function recadrerCamp(m, geste){
+  const rang = document.querySelectorAll("#v-camp .crow")[[...team, ...box].indexOf(m)];
+  (rang?.querySelector('[data-geste="'+geste+'"]:not(:disabled)') || rang?.querySelector("button:not(:disabled)")
+    || $("#btn-resume")).focus();
+}
+// Bouton d'une ligne de créature : texte court à l'écran, nom complet pour les aides techniques (bug 15).
+function boutonCamp(texte, label, geste, action, warn){
+  const b = document.createElement("button");
+  b.type = "button"; b.className = "mini-btn" + (warn ? " warn" : ""); b.textContent = texte;
+  b.setAttribute("aria-label", label); b.dataset.geste = geste;
+  b.onclick = action;
+  return b;
+}
 function campRow(m, where, idx){
   const row = document.createElement("div");
   row.className = "crow" + (m.hp<=0 ? " ko" : "");
@@ -275,60 +290,54 @@ function campRow(m, where, idx){
   row.appendChild(info);
   const btns = document.createElement("div");
   btns.className = "cbtns";
+  const nom = stage(m).name;
   if(where==="team"){
-    const b1 = document.createElement("button");
-    b1.className = "mini-btn"; b1.textContent = "★ 1er";
-    b1.disabled = isLead;
-    b1.onclick = ()=>{ sfx.click();
+    const b1 = boutonCamp("★ 1er", "Mettre "+nom+" en tête", "tete", ()=>{ sfx.click();
       const [mv] = team.splice(idx,1); team.unshift(mv); active = 0;
-      campMsg(stage(mv).name+" ouvrira le prochain combat.");
-      renderCamp(); };
+      campMsg(nom+" ouvrira le prochain combat.");
+      renderCamp(); recadrerCamp(mv, "tete"); });
+    b1.disabled = isLead;
     btns.appendChild(b1);
-    const b2 = document.createElement("button");
-    b2.className = "mini-btn"; b2.textContent = "▼ Boîte";
-    b2.disabled = team.length<=1;
-    b2.onclick = ()=>{ sfx.click();
+    const b2 = boutonCamp("▼ Boîte", "Ranger "+nom+" dans la Boîte", "boite", ()=>{ sfx.click();
       const [mv] = team.splice(idx,1); box.push(mv); active = 0;
-      campMsg(stage(mv).name+" se repose dans la boîte.");
-      renderCamp(); };
+      campMsg(nom+" se repose dans la Boîte.");
+      renderCamp(); recadrerCamp(mv, "equipe"); });
+    b2.disabled = team.length<=1;
     btns.appendChild(b2);
   }else{
-    const b1 = document.createElement("button");
-    b1.className = "mini-btn"; b1.textContent = "▲ Équipe";
-    b1.disabled = team.length>=3;
-    b1.onclick = ()=>{ sfx.click();
+    const b1 = boutonCamp("▲ Équipe", "Faire entrer "+nom+" dans l'équipe", "equipe", ()=>{ sfx.click();
       const [mv] = box.splice(idx,1); team.push(mv); active = 0;
-      campMsg(stage(mv).name+" rejoint l'équipe !");
-      renderCamp(); };
+      campMsg(nom+" rejoint l'équipe !");
+      renderCamp(); recadrerCamp(mv, "boite"); });
+    b1.disabled = team.length>=3;
     btns.appendChild(b1);
-    const b2 = document.createElement("button");
-    b2.className = "mini-btn warn"; b2.textContent = "✕ Relâcher";
-    b2.onclick = ()=>{ sfx.click();
-      const [mv] = box.splice(idx,1);
-      capsules = Math.min(6, capsules + 1);
-      campMsg(stage(mv).name+" repart dans les Hautes Herbes… +1 capsule.");
-      renderCamp(); };
-    btns.appendChild(b2);
+    // Relâcher est définitif : confirmation nommée, « Non » d'abord (D42, bug 1).
+    btns.appendChild(boutonCamp("✕ Relâcher", "Relâcher "+nom, "relacher", ()=>{ sfx.click();
+      confirmer("Relâcher "+nom+" N."+m.lvl+" ? Il ne reviendra pas.", "Relâcher", ()=>{
+        box.splice(box.indexOf(m), 1);
+        capsules = Math.min(6, capsules + 1);
+        campMsg(nom+" repart dans les Hautes Herbes… +1 capsule.");
+        renderCamp();
+        // La ligne a disparu : le curseur va à la créature suivante de la Boîte, sinon à la reprise.
+        (document.querySelectorAll("#camp-box .crow")[Math.min(idx, box.length-1)]?.querySelector("button:not(:disabled)")
+          || $("#btn-resume")).focus();
+      });
+    }, true));
   }
   // D36 : Potion ou Rappel, au campement comme à la Veillée.
   for(const b of boutonsSoin(m, (t, objet) => {
-    campMsg(t); renderCamp(); refreshBottom();
-    // Le bouton a été redessiné : le curseur revient sur le même objet de la même créature.
-    const ligne = [...team, ...box].indexOf(m);
-    const rang = document.querySelectorAll("#v-camp .crow")[ligne];
-    (rang?.querySelector((objet === "potion" ? "[aria-label^='Donner']" : "[aria-label^='Utiliser']")+":not(:disabled)")
-      || rang?.querySelector("button:not(:disabled)") || $("#btn-resume")).focus();
+    campMsg(t); renderCamp(); refreshBottom(); recadrerCamp(m, objet);
   })) btns.appendChild(b);
   // D26 : entraînement, pour l'équipe comme pour la Boîte.
   if(peutEntrainer()){
     const bt = document.createElement("button");
-    bt.className = "mini-btn"; bt.textContent = "✚ Entraîner";
+    bt.className = "mini-btn"; bt.textContent = "✚ Entraîner"; bt.dataset.geste = "entrainer";
     bt.setAttribute("aria-label", "Entraîner "+stage(m).name+" : 1 Potion, +"+xpEntrainement()+" XP");
     bt.disabled = potions <= 0;
     bt.onclick = ()=>{ sfx.lvl();
       potions--;
       campMsg(giveXp(m, xpEntrainement())+" Il reste "+pluriel(potions, "Potion")+".");
-      renderCamp(); refreshBottom(); };
+      renderCamp(); refreshBottom(); recadrerCamp(m, "entrainer"); };
     btns.appendChild(bt);
   }
   row.appendChild(btns);
@@ -362,7 +371,7 @@ function boutonsSoin(m, apres){
   for(const [objet, utile, label] of [["potion", potionUtile, "✚ Potion"], ["rappel", rappelUtile, "✣ Rappel"]]){
     if(objet === "rappel" ? m.hp > 0 : m.hp <= 0) continue;
     const b = document.createElement("button");
-    b.type = "button"; b.className = "mini-btn"; b.textContent = label;
+    b.type = "button"; b.className = "mini-btn"; b.textContent = label; b.dataset.geste = objet;
     b.setAttribute("aria-label", (objet === "potion" ? "Donner une Potion à " : "Utiliser un Rappel sur ")+stage(m).name);
     b.disabled = !utile(m);
     b.onclick = () => { const t = soigner(m, objet); if(t) apres(t, objet); };

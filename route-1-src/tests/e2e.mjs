@@ -238,6 +238,7 @@ try{
     // Clavier seul : Entrée sur la première case atteignable ouvre l'étape.
     await s.js(`oublierPartie(); document.querySelector("#btn-start").click(); document.querySelectorAll("#pick-cards .card")[0].click()`);
     await attendre(s, `document.activeElement?.classList.contains("s-atteignable")`);
+    await pause(350);                           // verrou de A après le combat précédent (D42)
     await s.cdp("Input.dispatchKeyEvent", {type:"keyDown", key:"Enter", code:"Enter", windowsVirtualKeyCode:13, text:"\r"});
     await s.cdp("Input.dispatchKeyEvent", {type:"keyUp", key:"Enter", code:"Enter", windowsVirtualKeyCode:13});
     verifier(await attendre(s, `run.phase === "node"`, 3000), "au clavier : Entrée ouvre l'étape qui a le focus");
@@ -291,9 +292,9 @@ try{
     const vueOn = () => s.js(`document.querySelector(".view.on").id`);
     const hauteur = () => s.js(`document.querySelector(".console").offsetHeight`);
     await s.js(`oublierPartie(); show("#v-title")`);
+    await pause(350);                           // verrou de A : le test précédent sortait d'un combat
     const hTitre = await hauteur();
-    await appui("Enter");                       // le curseur se pose sur « Nouvelle aventure »
-    await appui("z");                           // A : valider
+    await appui("z");                           // A : le curseur est déjà sur « Nouvelle » (D42)
     const pick = await vueOn() === "v-pick";
     const avantTrio = await s.js(`trio.map(l => l.type).join()`);
     await appui("ArrowDown"); await appui("ArrowDown");
@@ -303,7 +304,7 @@ try{
     await appui("x");                           // B : retour au titre
     const retourTitre = await vueOn() === "v-title";
     await s.js(`oublierPartie(); majTitre()`);
-    await appui("Enter"); await appui("z");     // revient au choix
+    await appui("z");                           // revient au choix
     await appui("ArrowRight"); await appui("z"); // un compagnon
     const carte = await attendre(s, `document.querySelector(".view.on").id === "v-map"`, 3000);
     const hCarte = await hauteur();
@@ -316,6 +317,7 @@ try{
       // Attendre le vrai menu du combat : le curseur s'y pose quand l'apparition est finie.
       await attendre(s, `document.querySelector(".view.on").id === "v-battle" && !busy && document.activeElement.closest("#actions")`, 8000);
       hCombat = await hauteur();
+      await pause(350);                         // verrou de A à l'arrivée de l'adversaire (D42)
       const avantAtq = await s.js(`document.activeElement.textContent + " busy=" + busy`);
       await appui("z");                         // Attaque
       const sousMenu = await s.js(`[...document.querySelectorAll("#actions button")].some(b => /Retour/.test(b.textContent))`);
@@ -384,12 +386,16 @@ try{
     const repris = await attendre(s, `document.querySelector(".view.on").id === "v-map"`, 3000)
       && await s.js(`JSON.stringify([run.seed, run.pos, team[0].line.type, team[0].lvl])`) === avantMenu;
     verifier(sauvee && titre && repris, "Menu en plein combat : partie enregistrée, « Continuer » la retrouve sur la carte");
-    // Nouvelle partie alors qu'une partie existe : il faut valider deux fois.
-    const confirme = await s.js(`(() => { show("#v-title"); document.querySelector("#btn-start").click();
-      const avert = document.querySelector(".view.on").id === "v-title" && /remplacer/.test(document.querySelector("#title-save").textContent);
-      document.querySelector("#btn-start").click();
-      return avert && document.querySelector(".view.on").id === "v-pick"; })()`);
-    verifier(confirme, "nouvelle partie : la partie en cours n'est remplacée qu'à la seconde validation");
+    // Nouvelle partie alors qu'une partie existe : confirmation, « Non » d'abord (D42).
+    const confirme = await s.js(`(() => { show("#v-title"); const st = document.querySelector("#btn-start"); st.focus(); st.click();
+      const c = document.querySelector("#confirm");
+      const avert = !c.hidden && document.activeElement.id === "confirm-non" && /remplacer/i.test(c.textContent)
+        && document.querySelector("#v-title").inert;
+      document.querySelector("#confirm-non").click();
+      const renonce = c.hidden && document.activeElement === st && document.querySelector(".view.on").id === "v-title" && !document.querySelector("#v-title").inert;
+      st.click(); document.querySelector("#confirm-oui").click();
+      return avert && renonce && document.querySelector(".view.on").id === "v-pick"; })()`);
+    verifier(confirme, "nouvelle partie : la partie en cours n'est remplacée qu'après confirmation, Non a le curseur");
     // Écran Sauvegarde : le code exporté est la partie en cours, et il se réimporte.
     const exporte = await s.js(`(() => { show("#v-title"); document.querySelector("#btn-load").click();
       const c = document.querySelector("#save-export-route").value;
@@ -423,6 +429,59 @@ try{
     await s.js(`document.querySelector("#btn-nom-ok").click()`);
     verifier(classe && await s.js(`scores().infini[0].nom === "YAS" && scores().infini[0].serie === 99`),
       "classement : la Route gagnée y figure ; initiales tapées au clavier (YAS)");
+
+    // Étape 1 de D42 : plus de perte ni de piège au clavier.
+    const touche = async (key, code, vk) => {
+      await s.cdp("Input.dispatchKeyEvent", {type:"keyDown", key, code, windowsVirtualKeyCode:vk, ...(key === "Enter" ? {text:"\r"} : {})});
+      await s.cdp("Input.dispatchKeyEvent", {type:"keyUp", key, code, windowsVirtualKeyCode:vk});
+      await pause(60);
+    };
+    // Initiales : le record est inscrit dès l'écran ; A passe à la lettre suivante sans valider.
+    await s.js(`demanderNom("infini", {serie:98}, "test", () => show("#v-over"))`);
+    const inscrit = await s.js(`scores().infini.some(e => e.serie === 98 && e.nom === "YAS")`);
+    await pause(350);
+    for(let i = 0; i < 3; i++) await touche("Enter", "Enter", 13);
+    const pasValide = await s.js(`document.querySelector(".view.on").id === "v-nom" && document.activeElement.id === "btn-nom-ok" && !!saisieNom`);
+    await s.js(`show("#v-title")`);
+    verifier(inscrit && pasValide && await s.js(`scores().infini.some(e => e.serie === 98)`),
+      "initiales : record inscrit dès l'écran, gardé si l'on part, A ne valide pas à la place de « Valider »");
+    verifier(await s.js(`["btn-reprendre-route", "btn-reprendre-infini", "btn-start"].includes(document.activeElement.id)`),
+      "titre : le curseur est posé dès l'ouverture");
+    // Relâcher : confirmation nommée, Non d'abord, B renonce et rend le curseur.
+    await s.js(`(() => { show("#v-title"); document.querySelector("#btn-reprendre-infini").click(); box.push(makeMon(LINES[4], 0, 5)); renderCamp(); })()`);
+    const nomBoite = await s.js(`stage(box[box.length - 1]).name`);
+    const nb = await s.js(`box.length`);
+    await s.js(`(() => { const b = [...document.querySelectorAll("#camp-box [data-geste=relacher]")].pop(); b.focus(); b.click(); })()`);
+    const demande = await s.js(`!document.querySelector("#confirm").hidden && document.activeElement.id === "confirm-non"
+      && document.querySelector("#confirm-txt").textContent.includes(${JSON.stringify(nomBoite)})`);
+    await touche("Escape", "Escape", 27);
+    const renonce = await s.js(`document.querySelector("#confirm").hidden && box.length === ${nb}
+      && document.activeElement.getAttribute("aria-label") === "Relâcher " + ${JSON.stringify(nomBoite)}`);
+    await s.js(`(() => { document.activeElement.click(); document.querySelector("#confirm-oui").click(); })()`);
+    verifier(demande && renonce && await s.js(`box.length === ${nb - 1}`),
+      "relâcher : confirmation nommée, Non a le curseur, B renonce et rend le curseur, Oui relâche");
+    // Ranger dans la Boîte : le curseur suit la créature dans sa nouvelle ligne.
+    const suit = await s.js(`(() => { if(team.length < 2) team.push(makeMon(LINES[5], 0, 5)); renderCamp();
+      const m = team[1]; document.querySelectorAll("#camp-team [data-geste=boite]")[1].click();
+      return box.includes(m) && document.activeElement.getAttribute("aria-label") === "Faire entrer " + stage(m).name + " dans l'équipe"; })()`);
+    verifier(suit, "campement : après « Boîte », le curseur reste sur la même créature");
+    // Champ de code en lecture seule : les flèches en sortent (plus de piège).
+    await s.js(`(() => { show("#v-title"); document.querySelector("#btn-load").click(); document.querySelector("#save-export-infini").focus(); })()`);
+    await touche("ArrowDown", "ArrowDown", 40);
+    const sorti = await s.js(`document.activeElement.tagName === "BUTTON"`);
+    await s.js(`document.querySelector("#load-input").focus()`);
+    await touche("Escape", "Escape", 27);
+    verifier(sorti && await s.js(`document.activeElement.id !== "load-input" && document.querySelector(".view.on").id === "v-load"`),
+      "Sauvegarde : ▼ sort du code exporté, Échap sort du champ d'import sans quitter l'écran");
+    // Carte : ◀ ▶ restent sur les cases ; le bouton Menu s'atteint aux flèches.
+    await s.js(`(() => { show("#v-title"); document.querySelector("#btn-reprendre-route").click(); })()`);
+    await attendre(s, `document.querySelector(".view.on").id === "v-map"`);
+    await s.js(`document.querySelector("#map .s-atteignable").focus()`);
+    await touche("ArrowRight", "ArrowRight", 39); await touche("ArrowLeft", "ArrowLeft", 37);
+    const surCase = await s.js(`document.activeElement.classList.contains("map-node")`);
+    for(let i = 0; i < 6; i++) await touche("ArrowUp", "ArrowUp", 38);
+    verifier(surCase && await s.js(`document.activeElement.id === "btn-menu"`), "carte : ◀ ▶ restent sur les cases, ▲ mène au bouton Menu");
+    await s.js(`show("#v-title")`);
 
     // À propos (D39) : trois entrées, B ramène au menu, l'effacement demande une seconde validation.
     const vue = `document.querySelector(".view.on").id`;

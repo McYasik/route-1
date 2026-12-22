@@ -233,6 +233,13 @@ canvas.sprite{image-rendering:pixelated; image-rendering:crisp-edges; display:bl
 .lcd-btn:disabled{background:transparent; color:var(--ink2); border:2px dashed var(--ink2); box-shadow:none; cursor:default;}
 .lcd-btn:disabled:active{transform:none;}
 
+/* Confirmation (D42) : un cadre de console au centre de l'écran, le reste derrière reste visible. */
+.confirm{position:absolute; left:14px; right:14px; top:50%; transform:translateY(-50%); z-index:20;
+  background:var(--lcd); border:3px solid var(--ink); box-shadow:4px 4px 0 var(--ink); padding:12px;
+  text-align:center; font-size:11px; line-height:1.45;}
+.confirm[hidden]{display:none;}
+.confirm p{margin:0 0 10px;}
+
 </style>
 <style>
 /* ---------- COMBAT ---------- */
@@ -762,6 +769,16 @@ h1.brand{margin:0; font-size:13px;}
         <button class="lcd-btn alt" id="btn-quick">↺ Recommencer (même starter)</button>
         <button class="lcd-btn alt" id="btn-over-stats">📊 Stats</button>
         <button class="lcd-btn alt" id="btn-retry">Menu titre</button>
+      </div>
+
+      <!-- Confirmation (D42) : par-dessus l'écran pour toute action qui détruit ou remplace.
+           « Non » prend le curseur : tapoter A ne détruit jamais rien. B ou Échap valent Non. -->
+      <div class="confirm" id="confirm" role="alertdialog" aria-modal="true" aria-labelledby="confirm-txt" hidden>
+        <p id="confirm-txt"></p>
+        <div class="center-row">
+          <button type="button" class="lcd-btn" id="confirm-non" data-retour>Non</button>
+          <button type="button" class="lcd-btn alt" id="confirm-oui">Oui</button>
+        </div>
       </div>
 
     </div>
@@ -1732,6 +1749,8 @@ const player = () => team[active];
 const VUES_MENU = ["#v-title", "#v-apropos", "#v-projet", "#v-donnees", "#v-commandes", "#v-credits",
   "#v-dex", "#v-classement", "#v-load"];
 function show(viewId){
+  fermerConfirm(false);
+  if($("#v-battle").classList.contains("on") && viewId !== "#v-battle") verrouillerA();
   document.querySelectorAll(".view").forEach(v=>v.classList.remove("on"));
   $(viewId).classList.add("on");
   // Même panneau partout : le menu de combat ou le pavé, jamais de changement de taille (D30).
@@ -1743,12 +1762,42 @@ function show(viewId){
   const menu = VUES_MENU.includes(viewId) || (viewId === "#v-stats" && typeof statsReturn !== "undefined" && statsReturn === "#v-title");
   document.querySelectorAll("#pilules button").forEach(b => b.disabled = !menu);
   if(viewId === "#v-title" && typeof majTitre === "function") majTitre();
+  // Titre : le curseur est posé d'emblée, sur « Continuer » s'il y a une Route, sinon sur
+  // « Nouvelle » (bug 18). Le titre de jeu n'a pas de titre d'écran à annoncer.
+  if(viewId === "#v-title"){
+    (["#btn-reprendre-route", "#btn-reprendre-infini", "#btn-start"].map(s => $(s)).find(b => !b.disabled)).focus({preventScroll:true});
+    return;
+  }
   // Changement d'écran : le focus va au titre de l'écran (WCAG 2.4.3), sauf en combat où les
   // boutons d'action le prennent dès qu'ils apparaissent.
   if(viewId !== "#v-battle"){
     const h = $(viewId).querySelector(".h-lcd");
     if(h){ if(!h.hasAttribute("tabindex")) h.tabIndex = -1; h.focus({preventScroll:true}); }
   }
+}
+// Confirmation (D42) : un second choix avant toute action qui détruit ou remplace. Derrière, l'écran
+// et les commandes de la console deviennent inertes ; « Non » prend le curseur, et le curseur
+// revient là où il était si l'on renonce.
+// Verrou de A (D42, bug 19) : juste après un combat ou à l'arrivée d'un adversaire, un A déjà
+// lancé ne doit pas choisir la case suivante ni lancer une capsule. 0,3 s, pas plus.
+let verrouA = 0;
+const verrouillerA = () => { verrouA = performance.now() + 300; };
+const aVerrouille = () => performance.now() < verrouA;
+let confirmDepuis = null;
+function confirmer(texte, oui, action){
+  confirmDepuis = document.activeElement;
+  $("#confirm-txt").textContent = texte;
+  $("#confirm-oui").textContent = oui;
+  $("#confirm-oui").onclick = () => { sfx.click(); fermerConfirm(false); action(); };
+  document.querySelectorAll(".view.on, #pilules, #btn-menu").forEach(e => e.inert = true);
+  $("#confirm").hidden = false;
+  $("#confirm-non").focus();
+}
+function fermerConfirm(rendre = true){
+  if($("#confirm").hidden) return;
+  $("#confirm").hidden = true;
+  document.querySelectorAll(".view, #pilules, #btn-menu").forEach(e => e.inert = false);
+  if(rendre && confirmDepuis?.isConnected) confirmDepuis.focus();
 }
 // Bas de console : la rangée sur une Route, la série et le prochain campement dans l'Au-delà.
 function refreshBottom(){
@@ -2357,6 +2406,7 @@ function makeAlpha(line, lvl, si = 2){
 // Adversaire suivant. Avec spec = {line, lvl, si, ctx} (étape de Route), cet adversaire-là ; sans
 // spec, le tirage de l'Au-delà.
 async function nextEnemy(spec){
+  verrouillerA();
   if(spec){
     const line = LINES[spec.line];
     enemy = spec.ctx === "guardian" ? makeAlpha(line, spec.lvl, spec.si) : makeMon(line, spec.si, spec.lvl);
@@ -2681,6 +2731,21 @@ function resumeFromCode(){
   renderCamp();
   refreshBars();
 }
+// Après une action au campement, tout est redessiné : le curseur revient sur la même créature,
+// sur le même geste s'il est encore possible, sinon sur son premier bouton actif (bugs 1 et 14).
+function recadrerCamp(m, geste){
+  const rang = document.querySelectorAll("#v-camp .crow")[[...team, ...box].indexOf(m)];
+  (rang?.querySelector('[data-geste="'+geste+'"]:not(:disabled)') || rang?.querySelector("button:not(:disabled)")
+    || $("#btn-resume")).focus();
+}
+// Bouton d'une ligne de créature : texte court à l'écran, nom complet pour les aides techniques (bug 15).
+function boutonCamp(texte, label, geste, action, warn){
+  const b = document.createElement("button");
+  b.type = "button"; b.className = "mini-btn" + (warn ? " warn" : ""); b.textContent = texte;
+  b.setAttribute("aria-label", label); b.dataset.geste = geste;
+  b.onclick = action;
+  return b;
+}
 function campRow(m, where, idx){
   const row = document.createElement("div");
   row.className = "crow" + (m.hp<=0 ? " ko" : "");
@@ -2697,60 +2762,54 @@ function campRow(m, where, idx){
   row.appendChild(info);
   const btns = document.createElement("div");
   btns.className = "cbtns";
+  const nom = stage(m).name;
   if(where==="team"){
-    const b1 = document.createElement("button");
-    b1.className = "mini-btn"; b1.textContent = "★ 1er";
-    b1.disabled = isLead;
-    b1.onclick = ()=>{ sfx.click();
+    const b1 = boutonCamp("★ 1er", "Mettre "+nom+" en tête", "tete", ()=>{ sfx.click();
       const [mv] = team.splice(idx,1); team.unshift(mv); active = 0;
-      campMsg(stage(mv).name+" ouvrira le prochain combat.");
-      renderCamp(); };
+      campMsg(nom+" ouvrira le prochain combat.");
+      renderCamp(); recadrerCamp(mv, "tete"); });
+    b1.disabled = isLead;
     btns.appendChild(b1);
-    const b2 = document.createElement("button");
-    b2.className = "mini-btn"; b2.textContent = "▼ Boîte";
-    b2.disabled = team.length<=1;
-    b2.onclick = ()=>{ sfx.click();
+    const b2 = boutonCamp("▼ Boîte", "Ranger "+nom+" dans la Boîte", "boite", ()=>{ sfx.click();
       const [mv] = team.splice(idx,1); box.push(mv); active = 0;
-      campMsg(stage(mv).name+" se repose dans la boîte.");
-      renderCamp(); };
+      campMsg(nom+" se repose dans la Boîte.");
+      renderCamp(); recadrerCamp(mv, "equipe"); });
+    b2.disabled = team.length<=1;
     btns.appendChild(b2);
   }else{
-    const b1 = document.createElement("button");
-    b1.className = "mini-btn"; b1.textContent = "▲ Équipe";
-    b1.disabled = team.length>=3;
-    b1.onclick = ()=>{ sfx.click();
+    const b1 = boutonCamp("▲ Équipe", "Faire entrer "+nom+" dans l'équipe", "equipe", ()=>{ sfx.click();
       const [mv] = box.splice(idx,1); team.push(mv); active = 0;
-      campMsg(stage(mv).name+" rejoint l'équipe !");
-      renderCamp(); };
+      campMsg(nom+" rejoint l'équipe !");
+      renderCamp(); recadrerCamp(mv, "boite"); });
+    b1.disabled = team.length>=3;
     btns.appendChild(b1);
-    const b2 = document.createElement("button");
-    b2.className = "mini-btn warn"; b2.textContent = "✕ Relâcher";
-    b2.onclick = ()=>{ sfx.click();
-      const [mv] = box.splice(idx,1);
-      capsules = Math.min(6, capsules + 1);
-      campMsg(stage(mv).name+" repart dans les Hautes Herbes… +1 capsule.");
-      renderCamp(); };
-    btns.appendChild(b2);
+    // Relâcher est définitif : confirmation nommée, « Non » d'abord (D42, bug 1).
+    btns.appendChild(boutonCamp("✕ Relâcher", "Relâcher "+nom, "relacher", ()=>{ sfx.click();
+      confirmer("Relâcher "+nom+" N."+m.lvl+" ? Il ne reviendra pas.", "Relâcher", ()=>{
+        box.splice(box.indexOf(m), 1);
+        capsules = Math.min(6, capsules + 1);
+        campMsg(nom+" repart dans les Hautes Herbes… +1 capsule.");
+        renderCamp();
+        // La ligne a disparu : le curseur va à la créature suivante de la Boîte, sinon à la reprise.
+        (document.querySelectorAll("#camp-box .crow")[Math.min(idx, box.length-1)]?.querySelector("button:not(:disabled)")
+          || $("#btn-resume")).focus();
+      });
+    }, true));
   }
   // D36 : Potion ou Rappel, au campement comme à la Veillée.
   for(const b of boutonsSoin(m, (t, objet) => {
-    campMsg(t); renderCamp(); refreshBottom();
-    // Le bouton a été redessiné : le curseur revient sur le même objet de la même créature.
-    const ligne = [...team, ...box].indexOf(m);
-    const rang = document.querySelectorAll("#v-camp .crow")[ligne];
-    (rang?.querySelector((objet === "potion" ? "[aria-label^='Donner']" : "[aria-label^='Utiliser']")+":not(:disabled)")
-      || rang?.querySelector("button:not(:disabled)") || $("#btn-resume")).focus();
+    campMsg(t); renderCamp(); refreshBottom(); recadrerCamp(m, objet);
   })) btns.appendChild(b);
   // D26 : entraînement, pour l'équipe comme pour la Boîte.
   if(peutEntrainer()){
     const bt = document.createElement("button");
-    bt.className = "mini-btn"; bt.textContent = "✚ Entraîner";
+    bt.className = "mini-btn"; bt.textContent = "✚ Entraîner"; bt.dataset.geste = "entrainer";
     bt.setAttribute("aria-label", "Entraîner "+stage(m).name+" : 1 Potion, +"+xpEntrainement()+" XP");
     bt.disabled = potions <= 0;
     bt.onclick = ()=>{ sfx.lvl();
       potions--;
       campMsg(giveXp(m, xpEntrainement())+" Il reste "+pluriel(potions, "Potion")+".");
-      renderCamp(); refreshBottom(); };
+      renderCamp(); refreshBottom(); recadrerCamp(m, "entrainer"); };
     btns.appendChild(bt);
   }
   row.appendChild(btns);
@@ -2784,7 +2843,7 @@ function boutonsSoin(m, apres){
   for(const [objet, utile, label] of [["potion", potionUtile, "✚ Potion"], ["rappel", rappelUtile, "✣ Rappel"]]){
     if(objet === "rappel" ? m.hp > 0 : m.hp <= 0) continue;
     const b = document.createElement("button");
-    b.type = "button"; b.className = "mini-btn"; b.textContent = label;
+    b.type = "button"; b.className = "mini-btn"; b.textContent = label; b.dataset.geste = objet;
     b.setAttribute("aria-label", (objet === "potion" ? "Donner une Potion à " : "Utiliser un Rappel sur ")+stage(m).name);
     b.disabled = !utile(m);
     b.onclick = () => { const t = soigner(m, objet); if(t) apres(t, objet); };
@@ -3290,7 +3349,9 @@ $("#map-down").onclick = () => { sfx.click(); cadrer(mapVue - (VUE_RANGS - 1)); 
 $("#map-help-btn").onclick = e => { sfx.click(); openMapPanel("aide", e.currentTarget); };
 $("#map-team-btn").onclick = e => { sfx.click(); openMapPanel("equipe", e.currentTarget); };
 $("#map-over-close").onclick = () => closeMapPanel();
-$("#map-over").addEventListener("keydown", e => { if(e.key === "Escape"){ e.preventDefault(); closeMapPanel(); } });
+// Le panneau gère son Échap seul : sans stopPropagation, le B global reprendrait ensuite le
+// curseur pour le poser sur la carte au lieu de le rendre au bouton d'ouverture.
+$("#map-over").addEventListener("keydown", e => { if(e.key === "Escape"){ e.preventDefault(); e.stopPropagation(); closeMapPanel(); } });
 // La fenêtre ne défile jamais d'elle-même : un focus au clavier ferait glisser la carte sous le
 // cadre. C'est cadrer() qui décide de ce qu'on voit.
 $("#map").addEventListener("scroll", e => { e.currentTarget.scrollTop = 0; });
@@ -3486,13 +3547,18 @@ function ajouterScore(liste, e){
   ecrire(CLE_SCORES, JSON.stringify(s));
 }
 
-// Saisie des initiales, façon borne d'arcade : ▲ ▼ changent la lettre, ◀ ▶ passent à la
-// suivante, une lettre tapée s'écrit directement, A ou Entrée valide.
+// Saisie des initiales, façon borne d'arcade : ▲ ▼ changent la lettre, ◀ ▶ ou A passent à la
+// suivante, B revient à la précédente, une lettre tapée s'écrit directement. Seul « Valider »
+// valide : un A de trop ne signe plus « AAA » (bug 7).
+// Le record est inscrit dès l'ouverture de l'écran, sous les dernières initiales : quitter ou
+// recharger pendant la saisie ne le perd plus (bug 7). Valider ne fait que le renommer.
 let saisieNom = null;
 function demanderNom(liste, entree, texte, ensuite){
   if(run && run.practice || !(entreAuClassement(liste, entree) || entreEnLigne(liste, entree))){ ensuite(); return; }
-  saisieNom = {liste, entree, ensuite};
   const dernier = (lire(CLE_NOM) || "AAA").padEnd(3, "A").slice(0, 3);
+  const id = Date.now()+"-"+Math.random().toString(36).slice(2, 7);
+  if(entreAuClassement(liste, entree)) ajouterScore(liste, Object.assign({nom: dernier, date: Date.now(), id}, entree));
+  saisieNom = {liste, entree, ensuite, id};
   document.querySelectorAll("#v-nom .lettre").forEach((b, i) => majLettre(b, dernier[i]));
   $("#nom-quoi").textContent = texte;
   show("#v-nom");
@@ -3512,7 +3578,8 @@ function validerNom(){
   const nom = [...document.querySelectorAll("#v-nom .lettre")].map(b => b.textContent).join("");
   ecrire(CLE_NOM, nom);
   const entree = Object.assign({nom, date: Date.now()}, saisieNom.entree);
-  ajouterScore(saisieNom.liste, entree);
+  const s = scores(), deja = s[saisieNom.liste].find(e => e.id === saisieNom.id);
+  if(deja){ deja.nom = nom; ecrire(CLE_SCORES, JSON.stringify(s)); }
   envoyerScore(saisieNom.liste, entree);
   const suite = saisieNom.ensuite;
   saisieNom = null;
@@ -3635,6 +3702,7 @@ const TOUCHES = {ArrowUp:"haut", ArrowDown:"bas", ArrowLeft:"gauche", ArrowRight
 
 // Calque actif : le panneau de carte s'il est ouvert, le menu de combat en combat, sinon l'écran.
 function calque(){
+  if(!$("#confirm").hidden) return $("#confirm");
   if(!$("#map-over").hidden) return $("#map-over");
   if($("#v-battle").classList.contains("on")) return $("#actions");
   return document.querySelector(".view.on");
@@ -3645,8 +3713,10 @@ function choix(){
   if(!c) return [];
   // Hors combat et hors panneau, les pilules sous le pavé sont aussi des choix (D40).
   const pilules = c.classList.contains("view") ? [...document.querySelectorAll("#pilules button")] : [];
-  return [...c.querySelectorAll("button, a[href], summary, textarea, input"), ...pilules]
-    .filter(el => !el.disabled && el.getClientRects().length && !el.closest("[inert]"));
+  // Le bouton Menu, en haut de la console, s'atteint aux flèches depuis tout écran (bug 4).
+  const menu = c.id === "confirm" ? [] : [$("#btn-menu")];
+  return [...c.querySelectorAll("button, a[href], summary, textarea, input"), ...pilules, ...menu]
+    .filter(el => !el.disabled && el.getClientRects().length && !el.closest("[inert]") && !el.inert);
 }
 
 // Curseur : le choix le plus proche dans la direction demandée, l'écart sur l'axe principal
@@ -3656,6 +3726,15 @@ function deplacer(dir){
   if(!els.length) return;
   const cur = els.includes(document.activeElement) ? document.activeElement : null;
   if(!cur){ els[0].focus(); return; }
+  // Sur la carte, ◀ ▶ passent d'une case atteignable à l'autre, en boucle, sans jamais tomber sur
+  // les boutons du bandeau (bug 16) ; ▲ ▼ restent libres.
+  if(cur.classList.contains("map-node") && (dir === "gauche" || dir === "droite")){
+    const cases = els.filter(el => el.classList.contains("map-node"))
+      .sort((a, b) => a.getBoundingClientRect().left - b.getBoundingClientRect().left);
+    const i = cases.indexOf(cur), n = cases.length;
+    if(n > 1) cases[(i + (dir === "droite" ? 1 : n - 1)) % n].focus({preventScroll:true});
+    return;
+  }
   const centre = el => { const r = el.getBoundingClientRect(); return {x:r.left + r.width/2, y:r.top + r.height/2}; };
   const c0 = centre(cur), vertical = dir === "haut" || dir === "bas";
   let meilleur = null, dMin = Infinity;
@@ -3681,7 +3760,10 @@ function deplacer(dir){
 
 // B : fermer le panneau ouvert, sinon le bouton de retour du calque (data-retour ou « Retour »).
 function retour(){
+  if(!$("#confirm").hidden){ sfx.click(); fermerConfirm(); return; }
   if(!$("#map-over").hidden){ closeMapPanel(); return; }
+  // Carte : B ramène le curseur sur la première case atteignable (bug 4), utile quand il s'est perdu.
+  if($("#v-map").classList.contains("on")){ $("#map .map-node.s-atteignable")?.focus({preventScroll:true}); return; }
   const c = calque();
   const b = c && [...c.querySelectorAll("button")].find(x => x.hasAttribute("data-retour") || /Retour/.test(x.textContent));
   if(b && !b.disabled && b.getClientRects().length) b.click();
@@ -3695,6 +3777,16 @@ function valider(){
 }
 
 function touche(t){
+  if(t === "A" && aVerrouille()) return;
+  // Pavé à la souris sur une initiale : mêmes gestes qu'au clavier (voir plus bas).
+  const l = document.activeElement;
+  if(l?.classList?.contains("lettre")){
+    const toutes = [...document.querySelectorAll("#v-nom .lettre")], i = toutes.indexOf(l);
+    if(t === "haut" || t === "bas") tournerLettre(l, t === "haut" ? 1 : -1);
+    else if(t === "A" || t === "droite") (toutes[i + 1] || $("#btn-nom-ok")).focus();
+    else toutes[Math.max(0, i - 1)].focus();
+    return;
+  }
   if(t === "A") valider();
   else if(t === "B") retour();
   else deplacer(t);
@@ -3703,9 +3795,20 @@ function touche(t){
 if(typeof document.addEventListener === "function"){
   document.addEventListener("keydown", e => {
     if(e.ctrlKey || e.metaKey || e.altKey) return;
-    const saisie = e.target.matches?.("textarea, input");
-    // Dans un champ de saisie, seules Échap sort ; le reste écrit.
-    if(saisie){ if(e.key === "Escape"){ e.preventDefault(); retour(); } return; }
+    if(aVerrouille() && ["Enter", " ", "z", "Z"].includes(e.key) && !e.target.matches?.("textarea, input")){ e.preventDefault(); return; }
+    // Champ de saisie (bug 2). Un code en lecture seule n'est qu'un choix de plus : les flèches en
+    // sortent. Dans un champ où l'on écrit, les flèches déplacent le texte, sauf ▲ au tout début et
+    // ▼ à la toute fin, qui en sortent ; Échap en sort toujours, vers le choix suivant.
+    const saisie = e.target.matches?.("textarea, input") && !e.target.readOnly && e.target.type !== "file";
+    if(saisie){
+      const ta = e.target, debut = ta.selectionStart === 0 && ta.selectionEnd === 0,
+        fin = ta.selectionStart === ta.value.length;
+      if(e.key === "Escape" || (e.key === "ArrowUp" && debut) || (e.key === "ArrowDown" && fin)){
+        e.preventDefault(); deplacer(e.key === "ArrowUp" ? "haut" : "bas");
+      }
+      return;
+    }
+    if(e.target.matches?.("textarea, input") && (e.key === "Enter" || e.key === " ")) return;
     // Entrée ou Espace sans curseur sur un choix : le curseur se pose (sur un bouton, le
     // navigateur valide de lui-même ; en combat, Entrée fait aussi défiler le texte).
     if((e.key === "Enter" || e.key === " ") && !choix().includes(document.activeElement)){
@@ -3715,17 +3818,24 @@ if(typeof document.addEventListener === "function"){
     // Initiales : sur une lettre, ▲ ▼ la font tourner, une lettre tapée s'écrit et passe à la
     // suivante, Entrée valide (Z et X sont des lettres ici, pas A et B).
     if(e.target.classList?.contains("lettre")){
-      const b = e.target, toutes = [...document.querySelectorAll("#v-nom .lettre")];
+      const b = e.target, toutes = [...document.querySelectorAll("#v-nom .lettre")], i = toutes.indexOf(b);
+      const suivante = () => (toutes[i + 1] || $("#btn-nom-ok")).focus();
       if(e.key === "ArrowUp" || e.key === "ArrowDown"){ e.preventDefault(); tournerLettre(b, e.key === "ArrowUp" ? 1 : -1); return; }
+      // ◀ ▶ vont directement à la lettre voisine (bug 17 : plus de touche perdue en chemin).
+      if(e.key === "ArrowLeft"){ e.preventDefault(); toutes[Math.max(0, i - 1)].focus(); return; }
+      if(e.key === "ArrowRight"){ e.preventDefault(); suivante(); return; }
       if(/^[a-z]$/i.test(e.key)){ e.preventDefault(); majLettre(b, e.key.toUpperCase()); $("#nom-live").textContent = b.textContent;
-        (toutes[toutes.indexOf(b) + 1] || $("#btn-nom-ok")).focus(); return; }
-      if(e.key === "Enter"){ e.preventDefault(); validerNom(); return; }
+        suivante(); return; }
+      if(e.key === "Enter" || e.key === " "){ e.preventDefault(); suivante(); return; }
+      if(e.key === "Escape" || e.key === "Backspace"){ e.preventDefault(); toutes[Math.max(0, i - 1)].focus(); return; }
     }
     const t = TOUCHES[e.key];
     if(!t) return;
     e.preventDefault();
     touche(t);
   });
+  // Espace valide un bouton au relâchement : le verrou de A doit aussi couvrir cet instant.
+  document.addEventListener("keyup", e => { if(e.key === " " && aVerrouille()) e.preventDefault(); });
   // Pavé sous l'écran : mêmes actions que le clavier. Il ne prend pas le focus (mousedown), pour
   // que le curseur reste sur le choix de l'écran.
   document.querySelectorAll("#pad [data-touche]").forEach(b => {
@@ -3897,18 +4007,16 @@ loadSheets().then(()=>{
   buildTitle(); buildPick(); buildDex();
 });
 // Deux modes dès le titre (D35) : une Route, ou le mode infini d'origine. Même choix du compagnon.
-let modeChoisi = "route", remplacerOk = 0;
-// Une partie enregistrée n'est remplacée qu'après une seconde validation.
+let modeChoisi = "route";
+// Une partie enregistrée n'est remplacée qu'après confirmation (D42). L'ancienne fenêtre de
+// 6 secondes avec un message en bas d'écran passait inaperçue (bug 3).
 function nouvellePartie(mode){
   sfx.click();
-  if(lireSauvegarde(mode) && Date.now() - remplacerOk > 6000){
-    remplacerOk = Date.now();
-    $("#title-save").textContent = (mode === "route" ? "Une Route" : "Une partie infinie")+" est en cours : « Continuer » la retrouve. Valide encore pour la remplacer.";
-    return;
-  }
-  remplacerOk = 0;
-  modeChoisi = mode;
-  show("#v-pick");
+  const lancer = () => { modeChoisi = mode; show("#v-pick"); };
+  const code = lireSauvegarde(mode);
+  if(!code){ lancer(); return; }
+  confirmer("Une partie est déjà en cours ("+resumeSauvegarde(code)+"). La remplacer par une nouvelle ?",
+    "Remplacer", lancer);
 }
 $("#btn-start").onclick = ()=>nouvellePartie("route");
 $("#btn-infini").onclick = ()=>nouvellePartie("infini");
@@ -3945,6 +4053,7 @@ $("#btn-reroll").onclick = ()=>{ sfx.click(); autreTrio(); };
 $("#btn-pick-back").onclick = ()=>{ sfx.click(); show("#v-title"); };
 $("#btn-dex").onclick = ()=>{ sfx.click(); show("#v-dex"); };
 $("#btn-dex-back").onclick = ()=>{ sfx.click(); show("#v-title"); };
+$("#confirm-non").onclick = ()=>{ sfx.click(); fermerConfirm(); };
 $("#btn-retry").onclick = ()=>{ sfx.click(); show("#v-title"); };
 $("#btn-quick").onclick = ()=>{ sfx.click(); if(lastLine) (run && run.mode === "infini" ? startInfini : startGame)(lastLine); };
 // Reprise au dernier campement. Sur une Route, c'est un entraînement : rien ne s'y débloque.
@@ -3957,18 +4066,12 @@ $("#btn-lastcamp").onclick = ()=>{
 };
 // L'équipe de la Route passe dans l'infini (D38) : la Route est finie, sa sauvegarde s'efface ; une
 // partie infinie déjà enregistrée n'est remplacée qu'à la seconde validation.
-let remplacerInfini = 0;
 $("#btn-beyond").onclick = ()=>{
   sfx.click();
-  if(lireSauvegarde("infini") && Date.now() - remplacerInfini > 6000){
-    remplacerInfini = Date.now();
-    $("#end-msg").textContent = "Une partie infinie est déjà enregistrée : valide encore pour la remplacer par cette équipe.";
-    return;
-  }
-  remplacerInfini = 0;
-  spendReserve();
-  oublierPartie("route");
-  toBeyond();
+  const partir = () => { spendReserve(); oublierPartie("route"); toBeyond(); };
+  const code = lireSauvegarde("infini");
+  if(!code){ partir(); return; }
+  confirmer("Une partie infinie est déjà enregistrée ("+resumeSauvegarde(code)+"). La remplacer par cette équipe ?", "Remplacer", partir);
 };
 $("#btn-end-title").onclick = ()=>{ sfx.click(); spendReserve(); show("#v-title"); };
 // Un clic sur le message ou l'arène passe le texte en cours.
