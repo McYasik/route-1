@@ -1,14 +1,25 @@
 /* =================== CONSTRUCTION DES ÉCRANS =================== */
-function buildTitle(){
-  const par = $("#parade");
-  par.innerHTML = "";
-  LINES.forEach(l=>{
-    const s = document.createElement("div");
-    s.className = "slot";
-    s.appendChild(makeSpriteCanvas(l.stages[0].id, 28)); // 9 sur une ligne dans l'écran fixe
-    par.appendChild(s);
-  });
+// Le défilé de créatures a quitté le titre (D48) : le Monstridex les montre toutes.
+function buildTitle(){}
+// Titre (D48) : A sur un mode ouvre sa sous-fenêtre s'il a une partie, sinon lance une nouvelle.
+function ouvrirMode(m){
+  sfx.click();
+  if(!lireSauvegarde(m)){ nouvellePartie(m); return; }
+  // Le mode ouvert garde un curseur creux ▷ pendant qu'on choisit dans sa sous-fenêtre.
+  ["route", "infini"].forEach(x => { $("#sous-"+x).hidden = x !== m; $("#titre-"+x).setAttribute("aria-expanded", x === m); });
+  $("#btn-reprendre-"+m).focus({preventScroll:true});
 }
+// B, ou un autre choix du menu principal, referme la sous-fenêtre ; le curseur revient sur son mode.
+function fermerSousMenu(){
+  const ouvert = ["route", "infini"].find(x => !$("#sous-"+x).hidden);
+  if(!ouvert) return false;
+  $("#sous-"+ouvert).hidden = true;
+  $("#titre-"+ouvert).setAttribute("aria-expanded", "false");
+  $("#titre-"+ouvert).focus({preventScroll:true});
+  return true;
+}
+$("#titre-route").onclick = () => ouvrirMode("route");
+$("#titre-infini").onclick = () => ouvrirMode("infini");
 // Trio de départ (D34) : le trio classique d'abord, puis « Autre trio » en tire trois parmi les
 // 9 lignées, sans reprendre le trio affiché.
 let trio = LINES.filter(l=>l.starter);

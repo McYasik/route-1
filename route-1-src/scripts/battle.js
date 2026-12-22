@@ -319,7 +319,8 @@ async function usePotion(){
   setActions([]);
   potions--;
   const p = player();
-  const heal = Math.round(p.maxhp*0.6);
+  // D47 : en combat, la Potion rend 80 % des PV (60 % hors combat) : elle vaut le tour qu'elle coûte.
+  const heal = Math.round(p.maxhp*0.8);
   p.hp = Math.min(p.maxhp, p.hp+heal);
   sfx.heal();
   burst("#f-player","Plante",12);
@@ -416,6 +417,8 @@ async function nextEnemy(spec){
     const line = LINES[spec.line];
     const alpha = spec.ctx === "guardian" || spec.ctx === "alpha";
     enemy = alpha ? makeAlpha(line, spec.lvl, spec.si) : makeMon(line, spec.si, spec.lvl);
+    // D47 : le gardien d'une Route garde son aura d'Alpha mais à 75 % de sa force (PV et attaque).
+    if(spec.ctx === "guardian"){ enemy.maxhp = enemy.hp = Math.round(enemy.maxhp * 0.75); enemy.atk = Math.round(enemy.atk * 0.75); }
     enemy.ctx = spec.ctx;
     enemy.evt = spec.evt || null;   // combat lancé par un événement (nid, brume…)
     stats.seen[stage(enemy).id] = 1;

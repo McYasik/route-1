@@ -79,20 +79,25 @@ canvas.sprite{image-rendering:pixelated; image-rendering:crisp-edges; display:bl
 /* « safe center » : si le contenu dépasse, il reste accessible par le haut au lieu d'être rogné. */
 #v-title.on{display:flex; flex-direction:column; align-items:center; justify-content:safe center; gap:6px; padding:10px 12px;}
 /* Logo à ×2 de sa grille native (102×32) : pixels nets. */
-.logo{width:204px; height:auto;
+.logo{width:306px; height:auto; margin-bottom:6px;
   text-shadow:3px 3px 0 rgba(44,51,36,.18); animation:logodrop .7s cubic-bezier(.2,1.6,.4,1) both;}
 @keyframes logodrop{from{transform:translateY(-40px); opacity:0}to{transform:none; opacity:1}}
-.tagline{font-size:11px; letter-spacing:3px; color:var(--ink2); text-transform:uppercase;}
-.parade{display:flex; gap:4px; margin:2px 0; flex-wrap:nowrap; justify-content:center;}
-/* Menu du titre (D40) : une grille fixe, une ligne par mode, tous les boutons à la même taille. */
-.menu-titre{display:grid; gap:6px; width:100%; max-width:330px; margin-top:4px;}
-.ligne-mode{display:grid; grid-template-columns:64px 1fr 1fr; gap:6px; align-items:center;}
-.mode-nom{font-size:11px; font-weight:bold; letter-spacing:2px; text-transform:uppercase; text-align:left;
-  border-bottom:2px solid var(--ink); padding-bottom:2px;}
-.ligne-mode .lcd-btn{height:38px; padding:0 6px; font-size:10.5px;}
-.parade .slot{animation:bob 1.5s ease-in-out infinite alternate;}
-.parade .slot:nth-child(2n){animation-delay:.35s}
-.parade .slot:nth-child(3n){animation-delay:.7s}
+/* Titre de console (D48) : fenêtres à double filet, menu en texte, curseur ▶ et vidéo inverse. */
+.titre-menus{display:flex; gap:8px; align-items:flex-start; justify-content:center;}
+.fenetre-gb{background:var(--lcd); border:2px solid var(--ink); outline:2px solid var(--lcd);
+  box-shadow:0 0 0 4px var(--ink); padding:6px 4px; margin:4px;}
+.fenetre-gb[hidden]{display:none;}
+.menu-texte{display:flex; flex-direction:column; min-width:140px;}
+.menu-texte button{display:block; font-family:inherit; font-size:14px; font-weight:bold; line-height:18px;
+  text-transform:uppercase; text-align:left; color:var(--ink); background:transparent; border:none;
+  padding:2px 8px 2px 22px; position:relative; cursor:pointer;}
+.menu-texte button small{display:block; font-size:11px; line-height:14px; font-weight:normal; text-transform:none;}
+.menu-texte button small:empty{display:none;}
+.menu-texte button:focus-visible{outline:none; background:var(--ink); color:var(--lcd);}
+.menu-texte button:focus-visible::before{content:"▶"; position:absolute; left:6px; top:2px; font-size:12px;}
+.menu-texte button[hidden]{display:none;}
+.menu-texte button[aria-expanded="true"]:not(:focus-visible)::before{content:"▷"; position:absolute; left:6px; top:2px; font-size:12px;}
+.titre-aide{font-size:11px; color:var(--ink2); margin:0;}
 
 /* ---------- UI LCD GÉNÉRIQUE ---------- */
 .lcd-btn{
@@ -176,7 +181,7 @@ canvas.sprite{image-rendering:pixelated; image-rendering:crisp-edges; display:bl
 
 @media (max-width:380px){
   #plate-enemy{min-width:130px} #plate-player{min-width:130px}
-  .logo{width:min(204px, 80%);}
+  .logo{width:min(306px, 80%);}
 }
 @media (prefers-reduced-motion:reduce){
   /* Un cycle de 1 ms qui se répète à l'infini clignote : une seule itération, puis l'arrêt. */
@@ -563,29 +568,28 @@ h1.brand{margin:0; font-size:13px;}
 
       <!-- TITRE -->
       <div class="view" id="v-title">
-        <img class="logo pix" src="data:image/png;base64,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" width="204" height="64" alt="">
-        <div class="tagline">Attrape · Combats · Fais évoluer</div>
-        <div class="parade" id="parade"></div>
-        <!-- Menu de console (D40) : tout est là d'emblée, à la même taille ; « Continuer » est
-             grisé tant que le mode n'a pas de partie. Une ligne par mode. -->
-        <div class="menu-titre">
-          <div class="ligne-mode" role="group" aria-labelledby="mode-route">
-            <span class="mode-nom" id="mode-route">Route</span>
-            <button class="lcd-btn" id="btn-start" aria-label="Nouvelle Route">Nouvelle</button>
-            <button class="lcd-btn reprise" id="btn-reprendre-route" disabled>Continuer<small>aucune partie</small></button>
+        <img class="logo pix" src="data:image/png;base64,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" width="306" height="96" alt="Route 1">
+        <!-- Titre de console (D48) : le logo, une fenêtre de menu en texte, un curseur ▶. A sur un
+             mode qui a une partie ouvre sa sous-fenêtre (Continuer, Nouvelle) ; sans partie, A
+             lance directement une nouvelle. Rien n'est grisé : ce qui n'existe pas n'est pas montré. -->
+        <div class="titre-menus">
+          <nav class="fenetre-gb menu-texte" aria-label="Menu principal">
+            <button id="titre-route" data-mode="route">Route</button>
+            <button id="titre-infini" data-mode="infini">Infini</button>
+            <button id="btn-load">Sauvegarde</button>
+            <button id="btn-stats">Succès</button>
+          </nav>
+          <div class="fenetre-gb menu-texte sous-menu" id="sous-route" hidden role="group" aria-label="Route">
+            <button id="btn-reprendre-route">Continuer<small></small></button>
+            <button id="btn-start" aria-label="Nouvelle Route">Nouvelle</button>
           </div>
-          <div class="ligne-mode" role="group" aria-labelledby="mode-infini">
-            <span class="mode-nom" id="mode-infini">Infini</span>
-            <button class="lcd-btn" id="btn-infini" aria-label="Nouvelle partie infinie">Nouvelle</button>
-            <button class="lcd-btn reprise" id="btn-reprendre-infini" disabled>Continuer<small>aucune partie</small></button>
-          </div>
-          <div class="ligne-mode">
-            <span class="mode-nom" aria-hidden="true"></span>
-            <button class="lcd-btn alt" id="btn-load">Sauvegarde</button>
-            <button class="lcd-btn alt" id="btn-stats">Succès</button>
+          <div class="fenetre-gb menu-texte sous-menu" id="sous-infini" hidden role="group" aria-label="Infini">
+            <button id="btn-reprendre-infini">Continuer<small></small></button>
+            <button id="btn-infini" aria-label="Nouvelle partie infinie">Nouvelle</button>
           </div>
         </div>
         <p class="title-save" id="title-save" role="status"></p>
+        <p class="titre-aide" aria-hidden="true">A : choisir · B : retour</p>
       </div>
 
       <!-- CHOIX DU COMPAGNON -->
@@ -1497,8 +1501,8 @@ const GENS_CONNUS = [2, 3];
 // Node = { id:"r3c1", row, col, kind, line?, lvl?, event?, npc?, next:["r4c1", ...] }
 
 const ROWS = 11;          // rangées 0 (départ) à 10 (gardien)
-const ESSAIS = 64;
-const PALIER_NIV = 4;      // niveaux ajoutés par palier de difficulté (Route suivante)        // tentatives avant la carte de secours
+const ESSAIS = 64;        // tentatives avant la carte de secours
+const PALIER_NIV = 6;      // niveaux ajoutés par palier (Route suivante) ; 6 depuis D47, plus vite que l'XP du joueur
 const NB_PNJ = 3;         // Marcel, Hortense, Lou (NPCS de camp.js)
 
 const nodeId = (row, col) => `r${row}c${col}`;
@@ -1999,12 +2003,8 @@ function show(viewId){
   if(viewId === "#v-title") retourJeu = null;
   document.querySelectorAll("#pilules button").forEach(b => b.disabled = ["#v-nom", "#v-pick"].includes(viewId));
   if(viewId === "#v-title" && typeof majTitre === "function") majTitre();
-  // Titre : le curseur est posé d'emblée, sur « Continuer » s'il y a une Route, sinon sur
-  // « Nouvelle » (bug 18). Le titre de jeu n'a pas de titre d'écran à annoncer.
-  if(viewId === "#v-title"){
-    (["#btn-reprendre-route", "#btn-reprendre-infini", "#btn-start"].map(s => $(s)).find(b => !b.disabled)).focus({preventScroll:true});
-    return;
-  }
+  // Titre : le curseur est posé d'emblée sur Route (bug 18). Pas de titre d'écran à annoncer.
+  if(viewId === "#v-title"){ $("#titre-route").focus({preventScroll:true}); return; }
   // Changement d'écran : le focus va au titre de l'écran (WCAG 2.4.3), sauf en combat où les
   // boutons d'action le prennent dès qu'ils apparaissent.
   if(viewId !== "#v-battle"){
@@ -2701,7 +2701,8 @@ async function usePotion(){
   setActions([]);
   potions--;
   const p = player();
-  const heal = Math.round(p.maxhp*0.6);
+  // D47 : en combat, la Potion rend 80 % des PV (60 % hors combat) : elle vaut le tour qu'elle coûte.
+  const heal = Math.round(p.maxhp*0.8);
   p.hp = Math.min(p.maxhp, p.hp+heal);
   sfx.heal();
   burst("#f-player","Plante",12);
@@ -2798,6 +2799,8 @@ async function nextEnemy(spec){
     const line = LINES[spec.line];
     const alpha = spec.ctx === "guardian" || spec.ctx === "alpha";
     enemy = alpha ? makeAlpha(line, spec.lvl, spec.si) : makeMon(line, spec.si, spec.lvl);
+    // D47 : le gardien d'une Route garde son aura d'Alpha mais à 75 % de sa force (PV et attaque).
+    if(spec.ctx === "guardian"){ enemy.maxhp = enemy.hp = Math.round(enemy.maxhp * 0.75); enemy.atk = Math.round(enemy.atk * 0.75); }
     enemy.ctx = spec.ctx;
     enemy.evt = spec.evt || null;   // combat lancé par un événement (nid, brume…)
     stats.seen[stage(enemy).id] = 1;
@@ -3068,7 +3071,10 @@ function giveXp(m, gain){
 // Entraînement : au campement d'une Route seulement, pas à la Veillée ; 1 Potion = 150 XP, plus
 // 100 par palier pour suivre les niveaux d'une Route refaite plus dure (D35).
 const peutEntrainer = () => inRoute() && nodeById(routeMap, run.pos)?.kind === "camp";
-const xpEntrainement = () => 150 + 100 * (run.palier || 0);
+// D47 : l'entraînement ne coûte plus de Potion (elles servent à soigner) ; une séance par
+// campement, pour une seule créature, qui gagne un demi-niveau. Pas de bonus de palier.
+const xpEntrainement = m => Math.round(xpNeed(m) / 2);
+const dejaEntraine = () => !!run && run.entraine === run.pos;
 // kind : "camp" ou "vigil" sur une Route, absent dans l'Au-delà.
 function enterCamp(kind){
   busy = true;
@@ -3089,7 +3095,7 @@ function enterCamp(kind){
   if(kind){
     run.lastCamp = run.pos;
     if(kind === "camp") $("#camp-note").innerHTML = "Toute l'équipe est <b>soignée et réanimée</b> ! Tu reçois <b>+1 Rappel</b>." +
-      "<br>Entraînement : <b>1 Potion = +"+xpEntrainement()+" XP</b> pour la créature de ton choix.";
+      "<br>« Allez, on s'entraîne ! » Une séance par campement, pour <b>une créature</b> : un demi-niveau.";
   }else{
     camps++;
     if(camps % 3 === 0) bossPending = true;
@@ -3194,11 +3200,12 @@ function campRow(m, where, idx){
   if(peutEntrainer()){
     const bt = document.createElement("button");
     bt.className = "mini-btn"; bt.textContent = "✚ Entraîner"; bt.dataset.geste = "entrainer";
-    bt.setAttribute("aria-label", "Entraîner "+stage(m).name+" : 1 Potion, +"+xpEntrainement()+" XP");
-    bt.disabled = potions <= 0;
-    bt.onclick = ()=>{ sfx.lvl();
-      potions--;
-      campMsg(giveXp(m, xpEntrainement())+" Il reste "+pluriel(potions, "Potion")+".");
+    bt.setAttribute("aria-label", "Entraîner "+stage(m).name+" : +"+xpEntrainement(m)+" XP"+(dejaEntraine() ? ", séance déjà faite" : ""));
+    bt.disabled = dejaEntraine();
+    bt.onclick = ()=>{ if(dejaEntraine()) return; sfx.lvl();
+      run.entraine = run.pos;
+      campMsg("« Allez, on s'entraîne ! » "+giveXp(m, xpEntrainement(m)));
+      autoSave();
       renderCamp(); refreshBottom(); recadrerCamp(m, "entrainer");
       jouerEvolutions(); };
     btns.appendChild(bt);
@@ -3979,7 +3986,9 @@ function showNpc(n){
     const types = QUETES_PNJ[npc.id].filter(t => t !== "evolve" || peutEvoluerBientot());
     let pnj;
     if(!quest && types.length && Math.random() < 0.7){
-      const def = QUEST_DEFS.find(d => d.type === types[Math.floor(Math.random() * types.length)]);
+      // Le tirage se fait une fois, hors du find (qui rappellerait le hasard à chaque élément).
+      const type = types[Math.floor(Math.random() * types.length)];
+      const def = QUEST_DEFS.find(d => d.type === type);
       pnj = {quete:def.type, made:def.mk()};
     }else pnj = {ligne:npc.lines[Math.floor(Math.random() * npc.lines.length)]};
     run.encours = Object.assign(run.encours || {id:n.id}, {pnj});
@@ -4362,11 +4371,12 @@ function renderClassement(){
 // Titre : un « Reprendre » par mode qui a une partie, avec son résumé sous le libellé.
 function majTitre(){
   for(const m of MODES){
-    // D40 : « Continuer » reste en place, grisé sans partie ; son nom porte le résumé.
+    // D48 : « Continuer » n'existe que s'il y a une partie ; il porte son résumé.
     const code = lireSauvegarde(m), b = $("#btn-reprendre-"+m);
     const resume = code ? resumeSauvegarde(code).replace(/^(Route[^·]*|Mode infini) · /, "") : "";
-    b.disabled = !code;
-    b.querySelector("small").textContent = code ? resume : "aucune partie";
+    b.disabled = b.hidden = !code;
+    b.querySelector("small").textContent = resume;
+    $("#sous-"+m).hidden = true; $("#titre-"+m).setAttribute("aria-expanded", "false");
     b.setAttribute("aria-label", code ? "Continuer " + (m === "route" ? "la Route" : "la partie infinie") + " : " + resume
       : "Continuer " + (m === "route" ? "la Route" : "la partie infinie") + " : aucune partie");
   }
@@ -4519,6 +4529,7 @@ function retour(){
   if(!$("#confirm").hidden){ sfx.click(); fermerConfirm(); return; }
   if(!$("#scene").hidden){ if(!$("#scene-ok").hidden) $("#scene-ok").click(); return; }
   if(!$("#map-over").hidden){ closeMapPanel(); return; }
+  if($("#v-title").classList.contains("on") && fermerSousMenu()) return;
   // Carte : B ramène le curseur sur la première case atteignable (bug 4), utile quand il s'est perdu.
   if($("#v-map").classList.contains("on")){ $("#map .map-node.s-atteignable")?.focus({preventScroll:true}); return; }
   const c = calque();
@@ -4606,16 +4617,27 @@ if(typeof document.addEventListener === "function"){
 </script>
 <script>
 /* =================== CONSTRUCTION DES ÉCRANS =================== */
-function buildTitle(){
-  const par = $("#parade");
-  par.innerHTML = "";
-  LINES.forEach(l=>{
-    const s = document.createElement("div");
-    s.className = "slot";
-    s.appendChild(makeSpriteCanvas(l.stages[0].id, 28)); // 9 sur une ligne dans l'écran fixe
-    par.appendChild(s);
-  });
+// Le défilé de créatures a quitté le titre (D48) : le Monstridex les montre toutes.
+function buildTitle(){}
+// Titre (D48) : A sur un mode ouvre sa sous-fenêtre s'il a une partie, sinon lance une nouvelle.
+function ouvrirMode(m){
+  sfx.click();
+  if(!lireSauvegarde(m)){ nouvellePartie(m); return; }
+  // Le mode ouvert garde un curseur creux ▷ pendant qu'on choisit dans sa sous-fenêtre.
+  ["route", "infini"].forEach(x => { $("#sous-"+x).hidden = x !== m; $("#titre-"+x).setAttribute("aria-expanded", x === m); });
+  $("#btn-reprendre-"+m).focus({preventScroll:true});
 }
+// B, ou un autre choix du menu principal, referme la sous-fenêtre ; le curseur revient sur son mode.
+function fermerSousMenu(){
+  const ouvert = ["route", "infini"].find(x => !$("#sous-"+x).hidden);
+  if(!ouvert) return false;
+  $("#sous-"+ouvert).hidden = true;
+  $("#titre-"+ouvert).setAttribute("aria-expanded", "false");
+  $("#titre-"+ouvert).focus({preventScroll:true});
+  return true;
+}
+$("#titre-route").onclick = () => ouvrirMode("route");
+$("#titre-infini").onclick = () => ouvrirMode("infini");
 // Trio de départ (D34) : le trio classique d'abord, puis « Autre trio » en tire trois parmi les
 // 9 lignées, sans reprendre le trio affiché.
 let trio = LINES.filter(l=>l.starter);

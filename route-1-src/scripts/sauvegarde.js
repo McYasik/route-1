@@ -255,11 +255,12 @@ function renderClassement(){
 // Titre : un « Reprendre » par mode qui a une partie, avec son résumé sous le libellé.
 function majTitre(){
   for(const m of MODES){
-    // D40 : « Continuer » reste en place, grisé sans partie ; son nom porte le résumé.
+    // D48 : « Continuer » n'existe que s'il y a une partie ; il porte son résumé.
     const code = lireSauvegarde(m), b = $("#btn-reprendre-"+m);
     const resume = code ? resumeSauvegarde(code).replace(/^(Route[^·]*|Mode infini) · /, "") : "";
-    b.disabled = !code;
-    b.querySelector("small").textContent = code ? resume : "aucune partie";
+    b.disabled = b.hidden = !code;
+    b.querySelector("small").textContent = resume;
+    $("#sous-"+m).hidden = true; $("#titre-"+m).setAttribute("aria-expanded", "false");
     b.setAttribute("aria-label", code ? "Continuer " + (m === "route" ? "la Route" : "la partie infinie") + " : " + resume
       : "Continuer " + (m === "route" ? "la Route" : "la partie infinie") + " : aucune partie");
   }

@@ -25,29 +25,28 @@
 
       <!-- TITRE -->
       <div class="view" id="v-title">
-        <img class="logo pix" src="images/logo-complet.png" width="204" height="64" alt="">
-        <div class="tagline">Attrape · Combats · Fais évoluer</div>
-        <div class="parade" id="parade"></div>
-        <!-- Menu de console (D40) : tout est là d'emblée, à la même taille ; « Continuer » est
-             grisé tant que le mode n'a pas de partie. Une ligne par mode. -->
-        <div class="menu-titre">
-          <div class="ligne-mode" role="group" aria-labelledby="mode-route">
-            <span class="mode-nom" id="mode-route">Route</span>
-            <button class="lcd-btn" id="btn-start" aria-label="Nouvelle Route">Nouvelle</button>
-            <button class="lcd-btn reprise" id="btn-reprendre-route" disabled>Continuer<small>aucune partie</small></button>
+        <img class="logo pix" src="images/logo-complet.png" width="306" height="96" alt="Route 1">
+        <!-- Titre de console (D48) : le logo, une fenêtre de menu en texte, un curseur ▶. A sur un
+             mode qui a une partie ouvre sa sous-fenêtre (Continuer, Nouvelle) ; sans partie, A
+             lance directement une nouvelle. Rien n'est grisé : ce qui n'existe pas n'est pas montré. -->
+        <div class="titre-menus">
+          <nav class="fenetre-gb menu-texte" aria-label="Menu principal">
+            <button id="titre-route" data-mode="route">Route</button>
+            <button id="titre-infini" data-mode="infini">Infini</button>
+            <button id="btn-load">Sauvegarde</button>
+            <button id="btn-stats">Succès</button>
+          </nav>
+          <div class="fenetre-gb menu-texte sous-menu" id="sous-route" hidden role="group" aria-label="Route">
+            <button id="btn-reprendre-route">Continuer<small></small></button>
+            <button id="btn-start" aria-label="Nouvelle Route">Nouvelle</button>
           </div>
-          <div class="ligne-mode" role="group" aria-labelledby="mode-infini">
-            <span class="mode-nom" id="mode-infini">Infini</span>
-            <button class="lcd-btn" id="btn-infini" aria-label="Nouvelle partie infinie">Nouvelle</button>
-            <button class="lcd-btn reprise" id="btn-reprendre-infini" disabled>Continuer<small>aucune partie</small></button>
-          </div>
-          <div class="ligne-mode">
-            <span class="mode-nom" aria-hidden="true"></span>
-            <button class="lcd-btn alt" id="btn-load">Sauvegarde</button>
-            <button class="lcd-btn alt" id="btn-stats">Succès</button>
+          <div class="fenetre-gb menu-texte sous-menu" id="sous-infini" hidden role="group" aria-label="Infini">
+            <button id="btn-reprendre-infini">Continuer<small></small></button>
+            <button id="btn-infini" aria-label="Nouvelle partie infinie">Nouvelle</button>
           </div>
         </div>
         <p class="title-save" id="title-save" role="status"></p>
+        <p class="titre-aide" aria-hidden="true">A : choisir · B : retour</p>
       </div>
 
       <!-- CHOIX DU COMPAGNON -->

@@ -71,6 +71,7 @@ function retour(){
   if(!$("#confirm").hidden){ sfx.click(); fermerConfirm(); return; }
   if(!$("#scene").hidden){ if(!$("#scene-ok").hidden) $("#scene-ok").click(); return; }
   if(!$("#map-over").hidden){ closeMapPanel(); return; }
+  if($("#v-title").classList.contains("on") && fermerSousMenu()) return;
   // Carte : B ramène le curseur sur la première case atteignable (bug 4), utile quand il s'est perdu.
   if($("#v-map").classList.contains("on")){ $("#map .map-node.s-atteignable")?.focus({preventScroll:true}); return; }
   const c = calque();

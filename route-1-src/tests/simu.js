@@ -8,6 +8,8 @@
 // GHP et GATK (multiplicateurs de l'Alpha, 1,6 et 1,25 dans le jeu), GSI (stade du gardien, 2 par
 // défaut), DEPART (niveau du compagnon, 5), PROTEGE (rangées sans contre-type du départ), SOIN
 // (part des PV rendue après chaque victoire), TRACE (affiche l'équipe qui arrive au gardien).
+// POT : part des PV rendue par une Potion en combat (0,6 ; 0,8 dans le jeu depuis D47).
+// Réglages du jeu (D32, D47) : DEPART=6 XP=2 GSI=1 PROTEGE=2 GHP=1.2 GATK=0.94 POT=.8
 const fs = require("fs"), vm = require("vm"), path = require("path");
 const ctx = vm.createContext({console, Math});
 for(const s of ["data.js", "rules.js", "rng.js", "routes-data.js", "route.js"]) vm.runInContext(fs.readFileSync(path.join(__dirname, "..", "scripts", s), "utf8"), ctx);
@@ -29,7 +31,7 @@ function route(starter, seed){
       // Le robot met en tête la créature qui frappe le plus fort ce type, comme un joueur attentif.
       const score = m => G.effMult(best(m, e)[0].t, e.line.type) * best(m, e)[0].p;
       let p = alive().sort((x, y) => score(y) - score(x))[0]; if(!p) return false;
-      if(p.hp / p.maxhp < .35 && S.pot > 0){ S.pot--; p.hp = Math.min(p.maxhp, p.hp + Math.round(p.maxhp * .6)); }
+      if(p.hp / p.maxhp < .35 && S.pot > 0){ S.pot--; p.hp = Math.min(p.maxhp, p.hp + Math.round(p.maxhp * Number(process.env.POT || .6))); }
       else if(!guardian && S.team.length < 3 && S.caps > 0 && e.hp / e.maxhp < .5){
         S.caps--; if(Math.random() < G.captureChance(e, false)){ e.hp = Math.max(1, Math.round(e.maxhp * .5)); S.team.push(e); S.wins++; return true; }
       }else{

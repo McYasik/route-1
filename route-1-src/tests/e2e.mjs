@@ -140,10 +140,12 @@ async function route(s){
     if(v === "v-event"){ await s.js(`document.querySelector("#event-box button").click()`); await pause(30); continue; }
     if(v === "v-camp"){
       // D26 : entraînement au premier campement (pas à la Veillée) qui en propose un.
-      if(!entrainement && await s.js(`peutEntrainer() && potions > 0`)){
+      if(!entrainement && await s.js(`peutEntrainer() && !dejaEntraine()`)){
+        // D47 : sans Potion, une séance par campement.
         entrainement = await s.js(`(() => { const m = team[0], p = potions, a = [m.lvl, m.xp, m.si];
           [...document.querySelectorAll("#camp-team button")].find(b => b.textContent.includes("Entraîner")).click();
-          return potions === p - 1 && (m.lvl > a[0] || m.xp > a[1] || m.si > a[2]) && document.querySelector("#camp-msg").textContent.includes("XP"); })()`);
+          const encore = [...document.querySelectorAll("#camp-team [data-geste=entrainer]")].every(b => b.disabled);
+          return potions === p && encore && (m.lvl > a[0] || m.xp > a[1] || m.si > a[2]) && document.querySelector("#camp-msg").textContent.includes("XP"); })()`);
       }
       if(!codeCamp){
         await s.js(`document.querySelector("#btn-save").click()`);
@@ -180,7 +182,7 @@ try{
       `Route menée à son terme : ${r.sortie === "defeat" ? "défaite" : "victoire"}, ${r.chemin - 1} étapes (${r.natures.join(", ")})`);
     verifier(r.sortie !== "defeat" || r.chemin >= 2, "la défaite arrive en chemin, pas au départ");
 
-    if(r.entrainement !== null) verifier(r.entrainement, "campement : 1 Potion entraîne une créature (XP, message)");
+    if(r.entrainement !== null) verifier(r.entrainement, "campement : une séance d'entraînement, sans Potion, pour une seule créature");
     if(r.vue === "v-route-end"){
       // D26 : réserve d'XP, donnée par parts, le reste partagé en partant.
       const res = await s.js(`(() => { const r0 = run.reserve, part = run.part, m = team[0], x = [m.lvl, m.xp];
@@ -278,10 +280,10 @@ try{
       const m = team[0], a = [m.lvl, m.xp, m.si];
       const b = [...document.querySelectorAll("#camp-team button")].find(x => x.textContent.includes("Entraîner"));
       b.click();
-      const ok = potions === 1 && (m.lvl > a[0] || m.xp > a[1] || m.si > a[2]) && document.querySelector("#camp-msg").textContent.includes("+150 XP");
+      const ok = potions === 2 && (m.lvl > a[0] || m.xp > a[1] || m.si > a[2]) && document.querySelector("#camp-msg").textContent.includes("+"+Math.round(a[0]*16)+" XP");
       run.pos = "r9c0"; enterCamp("vigil");
       return ok && ![...document.querySelectorAll("#camp-team button")].some(x => x.textContent.includes("Entraîner")); })()`);
-    verifier(camp, "campement : 1 Potion = +150 XP ; aucun entraînement à la Veillée");
+    verifier(camp, "campement : entraînement sans Potion, un demi-niveau ; aucun entraînement à la Veillée");
 
     // D33 : une partie au clavier seul, touches de console, et une console de taille fixe (D30).
     const T = {ArrowUp:38, ArrowDown:40, ArrowLeft:37, ArrowRight:39, Enter:13, Escape:27, z:90, x:88};
@@ -335,13 +337,13 @@ try{
     const suite = await s.js(`(() => {
       startGame(LINES[1]); const g0 = routeMap.guardian.lvl, w0 = routeMap.rows[1].find(n => n.lvl)?.lvl;
       run.log.outcome = "win"; nextRoute();
-      const ok = run.palier === 1 && routeMap.guardian.lvl === g0 + 4 && team[0].line === LINES[1]
+      const ok = run.palier === 1 && routeMap.guardian.lvl === g0 + 6 && team[0].line === LINES[1]
         && routeMap.rows.flat().filter(n => n.lvl && n.kind !== "guardian").every(n => n.lvl >= 6)
         && document.querySelector(".view.on").id === "v-map";
       const c = routeMap.rows[5].find(n => n.kind === "camp"); run.pos = c.id; potions = 4; enterCamp("camp");
       return ok && document.querySelector("#camp-bag").textContent.includes("Potions 4/5")
         && document.querySelector("#camp-title-btn").hidden; })()`);
-    verifier(suite, "Route suivante : même équipe, niveaux +4 ; le sac (Potions) se lit au campement");
+    verifier(suite, "Route suivante : même équipe, niveaux +6 ; le sac (Potions) se lit au campement");
     await s.js(`oublierPartie(); show("#v-title"); document.querySelector("#btn-infini").click(); document.querySelector("#pick-cards .card").click()`);
     const infini = await attendre(s, `run.mode === "infini" && enemy && !busy`, 8000);
     verifier(infini && await s.js(`document.querySelector(".view.on").id === "v-battle" && enemy.lvl >= player().lvl - 1`),
@@ -393,7 +395,9 @@ try{
     verifier(sauvee && titre && repris, "Menu en pleine étape : « Continuer » ramène dans la même étape, même adversaire ou butin");
     await attendre(s, `!busy`, 8000);
     // Nouvelle partie alors qu'une partie existe : confirmation, « Non » d'abord (D42).
-    const confirme = await s.js(`(() => { show("#v-title"); const st = document.querySelector("#btn-start"); st.focus(); st.click();
+    // D48 : « Nouvelle » est dans la sous-fenêtre du mode, ouverte par A sur Route.
+    const confirme = await s.js(`(() => { show("#v-title"); document.querySelector("#titre-route").click();
+      const st = document.querySelector("#btn-start"); st.focus(); st.click();
       const c = document.querySelector("#confirm");
       const avert = !c.hidden && document.activeElement.id === "confirm-non" && /remplacer/i.test(c.textContent)
         && document.querySelector("#v-title").inert;
@@ -482,8 +486,14 @@ try{
     await s.js(`show("#v-title")`);
     verifier(inscrit && pasValide && await s.js(`scores().infini.some(e => e.serie === 98)`),
       "initiales : record inscrit dès l'écran, gardé si l'on part, A ne valide pas à la place de « Valider »");
-    verifier(await s.js(`["btn-reprendre-route", "btn-reprendre-infini", "btn-start"].includes(document.activeElement.id)`),
-      "titre : le curseur est posé dès l'ouverture");
+    verifier(await s.js(`document.activeElement.id === "titre-route"`), "titre : le curseur est posé dès l'ouverture, sur Route");
+    // D48 : A sur un mode avec partie ouvre sa sous-fenêtre sur « Continuer » ; B la referme et rend le curseur.
+    await s.js(`(() => { show("#v-title"); document.querySelector("#titre-infini").focus(); })()`);
+    await touche("Enter", "Enter", 13);
+    const sous = await s.js(`!document.querySelector("#sous-infini").hidden && document.activeElement.id === "btn-reprendre-infini"`);
+    await touche("Escape", "Escape", 27);
+    verifier(sous && await s.js(`document.querySelector("#sous-infini").hidden && document.activeElement.id === "titre-infini"`),
+      "titre : A ouvre la sous-fenêtre du mode sur Continuer, B la referme et rend le curseur au mode");
     // Relâcher : confirmation nommée, Non d'abord, B renonce et rend le curseur.
     await s.js(`(() => { show("#v-title"); document.querySelector("#btn-reprendre-infini").click(); box.push(makeMon(LINES[4], 0, 5)); renderCamp(); })()`);
     const nomBoite = await s.js(`stage(box[box.length - 1]).name`);

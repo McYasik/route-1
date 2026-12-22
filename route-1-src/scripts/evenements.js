@@ -201,7 +201,9 @@ function showNpc(n){
     const types = QUETES_PNJ[npc.id].filter(t => t !== "evolve" || peutEvoluerBientot());
     let pnj;
     if(!quest && types.length && Math.random() < 0.7){
-      const def = QUEST_DEFS.find(d => d.type === types[Math.floor(Math.random() * types.length)]);
+      // Le tirage se fait une fois, hors du find (qui rappellerait le hasard à chaque élément).
+      const type = types[Math.floor(Math.random() * types.length)];
+      const def = QUEST_DEFS.find(d => d.type === type);
       pnj = {quete:def.type, made:def.mk()};
     }else pnj = {ligne:npc.lines[Math.floor(Math.random() * npc.lines.length)]};
     run.encours = Object.assign(run.encours || {id:n.id}, {pnj});

@@ -99,12 +99,8 @@ function show(viewId){
   if(viewId === "#v-title") retourJeu = null;
   document.querySelectorAll("#pilules button").forEach(b => b.disabled = ["#v-nom", "#v-pick"].includes(viewId));
   if(viewId === "#v-title" && typeof majTitre === "function") majTitre();
-  // Titre : le curseur est posé d'emblée, sur « Continuer » s'il y a une Route, sinon sur
-  // « Nouvelle » (bug 18). Le titre de jeu n'a pas de titre d'écran à annoncer.
-  if(viewId === "#v-title"){
-    (["#btn-reprendre-route", "#btn-reprendre-infini", "#btn-start"].map(s => $(s)).find(b => !b.disabled)).focus({preventScroll:true});
-    return;
-  }
+  // Titre : le curseur est posé d'emblée sur Route (bug 18). Pas de titre d'écran à annoncer.
+  if(viewId === "#v-title"){ $("#titre-route").focus({preventScroll:true}); return; }
   // Changement d'écran : le focus va au titre de l'écran (WCAG 2.4.3), sauf en combat où les
   // boutons d'action le prennent dès qu'ils apparaissent.
   if(viewId !== "#v-battle"){

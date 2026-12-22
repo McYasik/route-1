@@ -3,20 +3,25 @@
 /* « safe center » : si le contenu dépasse, il reste accessible par le haut au lieu d'être rogné. */
 #v-title.on{display:flex; flex-direction:column; align-items:center; justify-content:safe center; gap:6px; padding:10px 12px;}
 /* Logo à ×2 de sa grille native (102×32) : pixels nets. */
-.logo{width:204px; height:auto;
+.logo{width:306px; height:auto; margin-bottom:6px;
   text-shadow:3px 3px 0 rgba(44,51,36,.18); animation:logodrop .7s cubic-bezier(.2,1.6,.4,1) both;}
 @keyframes logodrop{from{transform:translateY(-40px); opacity:0}to{transform:none; opacity:1}}
-.tagline{font-size:11px; letter-spacing:3px; color:var(--ink2); text-transform:uppercase;}
-.parade{display:flex; gap:4px; margin:2px 0; flex-wrap:nowrap; justify-content:center;}
-/* Menu du titre (D40) : une grille fixe, une ligne par mode, tous les boutons à la même taille. */
-.menu-titre{display:grid; gap:6px; width:100%; max-width:330px; margin-top:4px;}
-.ligne-mode{display:grid; grid-template-columns:64px 1fr 1fr; gap:6px; align-items:center;}
-.mode-nom{font-size:11px; font-weight:bold; letter-spacing:2px; text-transform:uppercase; text-align:left;
-  border-bottom:2px solid var(--ink); padding-bottom:2px;}
-.ligne-mode .lcd-btn{height:38px; padding:0 6px; font-size:10.5px;}
-.parade .slot{animation:bob 1.5s ease-in-out infinite alternate;}
-.parade .slot:nth-child(2n){animation-delay:.35s}
-.parade .slot:nth-child(3n){animation-delay:.7s}
+/* Titre de console (D48) : fenêtres à double filet, menu en texte, curseur ▶ et vidéo inverse. */
+.titre-menus{display:flex; gap:8px; align-items:flex-start; justify-content:center;}
+.fenetre-gb{background:var(--lcd); border:2px solid var(--ink); outline:2px solid var(--lcd);
+  box-shadow:0 0 0 4px var(--ink); padding:6px 4px; margin:4px;}
+.fenetre-gb[hidden]{display:none;}
+.menu-texte{display:flex; flex-direction:column; min-width:140px;}
+.menu-texte button{display:block; font-family:inherit; font-size:14px; font-weight:bold; line-height:18px;
+  text-transform:uppercase; text-align:left; color:var(--ink); background:transparent; border:none;
+  padding:2px 8px 2px 22px; position:relative; cursor:pointer;}
+.menu-texte button small{display:block; font-size:11px; line-height:14px; font-weight:normal; text-transform:none;}
+.menu-texte button small:empty{display:none;}
+.menu-texte button:focus-visible{outline:none; background:var(--ink); color:var(--lcd);}
+.menu-texte button:focus-visible::before{content:"▶"; position:absolute; left:6px; top:2px; font-size:12px;}
+.menu-texte button[hidden]{display:none;}
+.menu-texte button[aria-expanded="true"]:not(:focus-visible)::before{content:"▷"; position:absolute; left:6px; top:2px; font-size:12px;}
+.titre-aide{font-size:11px; color:var(--ink2); margin:0;}
 
 /* ---------- UI LCD GÉNÉRIQUE ---------- */
 .lcd-btn{
@@ -100,7 +105,7 @@
 
 @media (max-width:380px){
   #plate-enemy{min-width:130px} #plate-player{min-width:130px}
-  .logo{width:min(204px, 80%);}
+  .logo{width:min(306px, 80%);}
 }
 @media (prefers-reduced-motion:reduce){
   /* Un cycle de 1 ms qui se répète à l'infini clignote : une seule itération, puis l'arrêt. */

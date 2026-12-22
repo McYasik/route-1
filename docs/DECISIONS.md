@@ -454,3 +454,24 @@ suivie de sa durée (R = toute la Route).
   lit par pages, ▼ Suite et ▲ Avant ; rien ne défile.
 - **Bas de console** : rangée ou série seulement pendant une partie.
 - **Boutons désactivés** : pointillés et encre claire, la raison reste lisible.
+
+## D47. Étape 6 : équilibrage (2026-12-22)
+
+- **Gardien** : il garde son aura d'Alpha, à 75 % de sa force (PV et attaque).
+- **Potion en combat** : 80 % des PV max (60 % hors combat). Elle vaut le tour qu'elle coûte.
+- **Entraînement** : « Allez, on s'entraîne ! », sans Potion. Une séance par campement (pas à la
+  Veillée), pour une seule créature, qui gagne un demi-niveau, sans bonus de palier.
+- **Route suivante** : +6 niveaux par palier au lieu de +4 ; les sauvages montent plus vite que
+  l'XP du joueur.
+- **Mesure** (`tests/simu.js` aux réglages du jeu, 300 Routes par départ, robot sans
+  entraînement ni événements) : victoires 49 / 30 / 42 % (Son / Eau / Plante) avant, 80 / 63 /
+  75 % après. À confirmer en jouant et avec la rangée de défaite des statistiques en ligne.
+
+## D48. Écran titre de console (2026-12-22)
+
+Proposition du game designer, à la demande de Yasik (« lourd, très très lourd »). Le logo, une
+fenêtre de menu en texte (Route, Infini, Sauvegarde, Succès), un curseur ▶ en vidéo inverse. A
+sur un mode qui a une partie ouvre sa sous-fenêtre (Continuer avec son résumé, Nouvelle) ; sans
+partie, A lance une nouvelle partie. B referme la sous-fenêtre. Plus de slogan, de défilé de
+créatures, de cartes de boutons ni de « aucune partie » : ce qui n'existe pas n'est pas montré.
+Le Quotidien prendra la troisième ligne du menu quand il existera.

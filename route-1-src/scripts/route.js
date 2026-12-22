@@ -6,8 +6,8 @@
 // Node = { id:"r3c1", row, col, kind, line?, lvl?, event?, npc?, next:["r4c1", ...] }
 
 const ROWS = 11;          // rangées 0 (départ) à 10 (gardien)
-const ESSAIS = 64;
-const PALIER_NIV = 4;      // niveaux ajoutés par palier de difficulté (Route suivante)        // tentatives avant la carte de secours
+const ESSAIS = 64;        // tentatives avant la carte de secours
+const PALIER_NIV = 6;      // niveaux ajoutés par palier (Route suivante) ; 6 depuis D47, plus vite que l'XP du joueur
 const NB_PNJ = 3;         // Marcel, Hortense, Lou (NPCS de camp.js)
 
 const nodeId = (row, col) => `r${row}c${col}`;

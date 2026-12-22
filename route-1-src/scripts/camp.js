@@ -218,7 +218,10 @@ function giveXp(m, gain){
 // Entraînement : au campement d'une Route seulement, pas à la Veillée ; 1 Potion = 150 XP, plus
 // 100 par palier pour suivre les niveaux d'une Route refaite plus dure (D35).
 const peutEntrainer = () => inRoute() && nodeById(routeMap, run.pos)?.kind === "camp";
-const xpEntrainement = () => 150 + 100 * (run.palier || 0);
+// D47 : l'entraînement ne coûte plus de Potion (elles servent à soigner) ; une séance par
+// campement, pour une seule créature, qui gagne un demi-niveau. Pas de bonus de palier.
+const xpEntrainement = m => Math.round(xpNeed(m) / 2);
+const dejaEntraine = () => !!run && run.entraine === run.pos;
 // kind : "camp" ou "vigil" sur une Route, absent dans l'Au-delà.
 function enterCamp(kind){
   busy = true;
@@ -239,7 +242,7 @@ function enterCamp(kind){
   if(kind){
     run.lastCamp = run.pos;
     if(kind === "camp") $("#camp-note").innerHTML = "Toute l'équipe est <b>soignée et réanimée</b> ! Tu reçois <b>+1 Rappel</b>." +
-      "<br>Entraînement : <b>1 Potion = +"+xpEntrainement()+" XP</b> pour la créature de ton choix.";
+      "<br>« Allez, on s'entraîne ! » Une séance par campement, pour <b>une créature</b> : un demi-niveau.";
   }else{
     camps++;
     if(camps % 3 === 0) bossPending = true;
@@ -344,11 +347,12 @@ function campRow(m, where, idx){
   if(peutEntrainer()){
     const bt = document.createElement("button");
     bt.className = "mini-btn"; bt.textContent = "✚ Entraîner"; bt.dataset.geste = "entrainer";
-    bt.setAttribute("aria-label", "Entraîner "+stage(m).name+" : 1 Potion, +"+xpEntrainement()+" XP");
-    bt.disabled = potions <= 0;
-    bt.onclick = ()=>{ sfx.lvl();
-      potions--;
-      campMsg(giveXp(m, xpEntrainement())+" Il reste "+pluriel(potions, "Potion")+".");
+    bt.setAttribute("aria-label", "Entraîner "+stage(m).name+" : +"+xpEntrainement(m)+" XP"+(dejaEntraine() ? ", séance déjà faite" : ""));
+    bt.disabled = dejaEntraine();
+    bt.onclick = ()=>{ if(dejaEntraine()) return; sfx.lvl();
+      run.entraine = run.pos;
+      campMsg("« Allez, on s'entraîne ! » "+giveXp(m, xpEntrainement(m)));
+      autoSave();
       renderCamp(); refreshBottom(); recadrerCamp(m, "entrainer");
       jouerEvolutions(); };
     btns.appendChild(bt);
