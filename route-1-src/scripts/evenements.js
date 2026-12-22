@@ -106,6 +106,8 @@ const SCENES = {
       fn:() => { potions -= 2; return "Marché conclu. "+ajouter("rappels", 1); }},
     {label:"1 capsule contre 1 Potion", off:() => capsules < 1 ? "Il te faut une capsule." : potions >= 5 ? plein : null,
       fn:() => { capsules--; return "Marché conclu. "+ajouter("potions", 1); }},
+    // Toujours possible : sac plein ou vide, on peut repartir (B3).
+    {label:"Passer ton chemin", fn:() => "Le marchand hausse les épaules et range ses bocaux."},
   ]},
   brume: {texte:"Une brume violette envahit le sentier. Des rires d'enfant.", choix:[
     {label:"Avancer quand même", fn:n => {

@@ -211,7 +211,13 @@ $("#btn-start").onclick = ()=>nouvellePartie("route");
 $("#btn-infini").onclick = ()=>nouvellePartie("infini");
 for(const m of ["route", "infini"]) $("#btn-reprendre-"+m).onclick = ()=>{ sfx.click();
   if(!reprendre(lireSauvegarde(m)).ok){ sfx.fail(); $("#title-save").textContent = "Cette partie ne se charge plus. Ouvre « Sauvegarde » pour en importer une."; } };
-$("#btn-menu").onclick = ()=>{ sfx.click(); quitterVersMenu(); };
+// En plein combat, Menu demande confirmation (B7) : un clic perdu coûtait une capture. Ailleurs, la
+// partie est déjà enregistrée au dernier moment calme : on quitte tout de suite.
+$("#btn-menu").onclick = ()=>{
+  sfx.click();
+  if($("#v-battle").classList.contains("on")) confirmer("Revenir au titre ? Le combat reprendra là où tu le laisses.", "Revenir au titre", quitterVersMenu);
+  else quitterVersMenu();
+};
 // À propos (D39) : menu à trois entrées ; chaque page revient au menu (data-vers).
 $("#btn-apropos").onclick = ()=>{ if(ouvrirPage()) show("#v-apropos"); };
 $("#btn-ap-back").onclick = ()=>{ sfx.click(); fermerPage(); };
@@ -247,7 +253,11 @@ $("#btn-cl-source").onclick = ()=>{ sfx.click(); voirEnLigne = !voirEnLigne; ren
 $("#btn-classement-back").onclick = ()=>{ sfx.click(); fermerPage(); };
 $("#btn-nom-ok").onclick = ()=>validerNom();
 document.querySelectorAll("#v-nom .lettre").forEach(b => b.onclick = ()=>{ sfx.click(); tournerLettre(b, 1); });
-$("#btn-next-route").onclick = async ()=>{ sfx.click(); await spendReserve(); nextRoute(); };
+// Un seul départ depuis l'écran de fin (B2) : le partage de la réserve peut jouer une évolution, et
+// un A de plus pendant l'attente cliquait un second bouton ; les deux départs se marchaient dessus.
+let departFin = false;
+function unSeulDepart(fn){ return async () => { if(departFin) return; departFin = true; await fn(); }; }
+$("#btn-next-route").onclick = ()=>{ sfx.click(); unSeulDepart(async () => { await spendReserve(); nextRoute(); })(); };
 $("#camp-title-btn").onclick = ()=>{ sfx.click(); show("#v-title"); };
 $("#btn-reroll").onclick = ()=>{ sfx.click(); autreTrio(); };
 $("#btn-pick-back").onclick = ()=>{ sfx.click(); show("#v-title"); };
@@ -271,12 +281,12 @@ $("#btn-lastcamp").onclick = ()=>{
 // partie infinie déjà enregistrée n'est remplacée qu'à la seconde validation.
 $("#btn-beyond").onclick = ()=>{
   sfx.click();
-  const partir = async () => { await spendReserve(); oublierPartie("route"); toBeyond(); };
+  const partir = unSeulDepart(async () => { await spendReserve(); oublierPartie("route"); toBeyond(); });
   const code = lireSauvegarde("infini");
   if(!code){ partir(); return; }
   confirmer("Une partie infinie est déjà enregistrée ("+resumeSauvegarde(code)+"). La remplacer par cette équipe ?", "Remplacer", partir);
 };
-$("#btn-end-title").onclick = async ()=>{ sfx.click(); await spendReserve(); show("#v-title"); };
+$("#btn-end-title").onclick = ()=>{ sfx.click(); unSeulDepart(async () => { await spendReserve(); show("#v-title"); })(); };
 // Un clic sur le message ou l'arène passe le texte en cours.
 $("#msg").onclick = $("#arena").onclick = ()=>{ skipText = true; };
 document.addEventListener("keydown", e=>{

@@ -7,8 +7,8 @@
 //   sans toucher à la partie ; le code v1 de référence (fixtures/code-v1.txt) se charge ;
 // - double clic, défaite et reprise d'entraînement, clavier seul ;
 // - aucune erreur dans la console.
-import {spawn} from "node:child_process";
-import {readFileSync, rmSync} from "node:fs";
+import {readFileSync} from "node:fs";
+import {pause, bilan, verifier, navigateur, session, attendre} from "./cdp.mjs";
 import {fileURLToPath} from "node:url";
 import path from "node:path";
 
@@ -16,65 +16,6 @@ const ICI = path.dirname(fileURLToPath(import.meta.url));
 const SRC = path.join(ICI, "..");
 const PORT = 9340, PROFIL = "/tmp/route1-e2e-profil";
 const CODE_V1 = readFileSync(path.join(ICI, "fixtures", "code-v1.txt"), "utf8").trim();
-
-// Avant tout script de la page : temps accéléré (attentes divisées par 10) et tirage fixé, pour
-// une partie rapide et rejouable à l'identique.
-// Chrome tourne muet (--mute-audio) : les sons du jeu ne sortent pas sur les haut-parleurs.
-const PREAMBULE = `(() => {
-  window.ATTENTE_MAX = 4000;   // le robot n'appuie pas sur A : les moments qui l'attendent passent seuls
-  const st = window.setTimeout;
-  window.setTimeout = (f, ms, ...a) => st(f, (ms || 0) / 10, ...a);
-  let a = 12345;
-  Math.random = () => { a = (a + 0x6D2B79F5) >>> 0; let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-})();`;
-
-const pause = ms => new Promise(r => setTimeout(r, ms));
-let echecs = 0;
-const verifier = (ok, texte) => { console.log((ok ? "  ok   " : "  ÉCHEC ") + texte); if(!ok) echecs++; };
-
-async function navigateur(){
-  rmSync(PROFIL, {recursive: true, force: true});
-  const proc = spawn("google-chrome", ["--headless=new", "--mute-audio", `--remote-debugging-port=${PORT}`,
-    "--window-size=480,900", `--user-data-dir=${PROFIL}`, "--allow-file-access-from-files", "about:blank"],
-    {stdio: "ignore"});
-  for(let i = 0; i < 50; i++){
-    try{ const l = await (await fetch(`http://127.0.0.1:${PORT}/json`)).json();
-      const p = l.find(t => t.type === "page"); if(p) return {proc, url: p.webSocketDebuggerUrl}; }
-    catch{ /* Chrome démarre encore */ }
-    await pause(100);
-  }
-  throw new Error("Chrome sans interface ne répond pas");
-}
-
-async function session(url){
-  const ws = new WebSocket(url);
-  await new Promise((ok, ko) => { ws.onopen = ok; ws.onerror = ko; });
-  let n = 0; const attente = {}; const erreurs = [];
-  ws.onmessage = e => {
-    const m = JSON.parse(e.data);
-    if(m.id && attente[m.id]){ attente[m.id](m); delete attente[m.id]; }
-    if(m.method === "Runtime.exceptionThrown") erreurs.push(m.params.exceptionDetails.exception?.description || m.params.exceptionDetails.text);
-    if(m.method === "Runtime.consoleAPICalled" && m.params.type === "error") erreurs.push(m.params.args.map(a => a.value ?? a.description).join(" "));
-    if(m.method === "Log.entryAdded" && m.params.entry.level === "error") erreurs.push(m.params.entry.text + " " + (m.params.entry.url || ""));
-  };
-  const cdp = (method, params = {}) => new Promise(r => { attente[++n] = r; ws.send(JSON.stringify({id: n, method, params})); });
-  const js = async expr => {
-    const r = await cdp("Runtime.evaluate", {expression: expr, awaitPromise: true, returnByValue: true});
-    if(r.result?.exceptionDetails) throw new Error(r.result.exceptionDetails.exception?.description);
-    return r.result?.result?.value;
-  };
-  await cdp("Runtime.enable"); await cdp("Log.enable"); await cdp("Page.enable");
-  await cdp("Page.addScriptToEvaluateOnNewDocument", {source: PREAMBULE});
-  return {ws, cdp, js, erreurs};
-}
-
-// Attend qu'une condition (expression JS) soit vraie dans la page.
-async function attendre(s, expr, ms = 15000){
-  for(let t = 0; t < ms; t += 50){ if(await s.js(expr)) return true; await pause(50); }
-  return false;
-}
 
 // Un tour de combat : stratégie simple mais complète (attaque, Potion, Rappel, capture).
 // Renvoie false si aucun menu n'est prêt.
@@ -176,7 +117,7 @@ async function chargerCode(s, code){
   return {vue: await s.js(`document.querySelector(".view.on").id`), erreur: await s.js(`document.querySelector("#load-err").textContent`)};
 }
 
-const {proc, url} = await navigateur();
+const {proc, url} = await navigateur(PORT, PROFIL);
 try{
   const s = await session(url);
   for(const [nom, fichier] of [["index.html (file://)", "index.html"], ["tout-en-un", "dist/route-1.html"]]){
@@ -286,8 +227,8 @@ try{
       const ouvert = !document.querySelector("#map-over").hidden && document.querySelector("#map-stage").inert
         && document.activeElement.id === "map-over-title";
       document.querySelector("#map-over").dispatchEvent(new KeyboardEvent("keydown", {key:"Escape", bubbles:true}));
-      return ouvert && document.querySelector("#map-over").hidden && document.activeElement === b; })()`);
-    verifier(panneau, "panneau Équipe : s'ouvre au focus, Échap le ferme et rend le focus au bouton");
+      return ouvert && document.querySelector("#map-over").hidden && document.activeElement.classList.contains("s-atteignable"); })()`);
+    verifier(panneau, "panneau Équipe : s'ouvre au focus, Échap le ferme et rend le curseur à la carte (B10)");
 
     // D26 : entraînement au campement de la rangée 5 (la carte en a toujours un), pas à la Veillée.
     const camp = await s.js(`(() => {
@@ -401,7 +342,8 @@ try{
       (cases.find(b => nodeById(routeMap, b.dataset.id).kind === "wild") || cases[0]).click(); })()`);
     await pause(300);
     const etapeAvant = await s.js(`JSON.stringify([run.pos, run.encours])`);
-    await s.js(`document.querySelector("#btn-menu").click()`);
+    // En combat, Menu demande confirmation (B7) ; ailleurs il quitte tout de suite.
+    await s.js(`document.querySelector("#btn-menu").click(); if(!document.querySelector("#confirm").hidden) document.querySelector("#confirm-oui").click()`);
     await pause(1500);
     await attendre(s, `document.querySelectorAll("#pick-cards .card").length === 3`);
     const titre = await s.js(`document.querySelector(".view.on").id === "v-title" && !document.querySelector("#btn-reprendre-route").disabled`);
@@ -524,11 +466,13 @@ try{
     await s.js(`(() => { document.activeElement.click(); document.querySelector("#confirm-oui").click(); })()`);
     verifier(demande && renonce && await s.js(`box.length === ${nb - 1}`),
       "relâcher : confirmation nommée, Non a le curseur, B renonce et rend le curseur, Oui relâche");
-    // Ranger dans la Boîte : le curseur suit la créature dans sa nouvelle ligne.
+    // Ranger dans la Boîte : le curseur suit la créature sur un geste qui ne la déplace pas, sinon
+    // va à « Reprendre la route » (B6 : jamais sur « Équipe », qui la ferait ressortir).
     const suit = await s.js(`(() => { if(team.length < 2) team.push(makeMon(LINES[5], 0, 5)); renderCamp();
       const m = team[1]; document.querySelectorAll("#camp-team [data-geste=boite]")[1].click();
-      return box.includes(m) && document.activeElement.getAttribute("aria-label") === "Faire entrer " + stage(m).name + " dans l'équipe"; })()`);
-    verifier(suit, "campement : après « Boîte », le curseur reste sur la même créature");
+      const f = document.activeElement, ligne = document.querySelectorAll("#v-camp .crow")[[...team, ...box].indexOf(m)];
+      return box.includes(m) && (f.id === "btn-resume" || (ligne.contains(f) && !["boite", "equipe", "relacher"].includes(f.dataset.geste))); })()`);
+    verifier(suit, "campement : après « Boîte », le curseur reste sur la créature sans la déplacer, ou va à la reprise");
     // Champ de code en lecture seule : les flèches en sortent (plus de piège).
     await s.js(`(() => { show("#v-title"); document.querySelector("#btn-load").click(); document.querySelector("#save-export").focus(); })()`);
     await touche("ArrowDown", "ArrowDown", 40);
@@ -745,5 +689,5 @@ try{
 }finally{
   proc.kill();
 }
-console.log(echecs ? `\n${echecs} échec(s)` : "\nTout est passé.");
-process.exit(echecs ? 1 : 0);
+console.log(bilan.echecs ? `\n${bilan.echecs} échec(s)` : "\nTout est passé.");
+process.exit(bilan.echecs ? 1 : 0);

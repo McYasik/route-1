@@ -185,7 +185,9 @@ function closeMapPanel(){
   if(box.hidden) return;
   box.hidden = true;
   $("#map-stage").inert = false;
-  (mapOpener || $("#map .s-atteignable"))?.focus();
+  // Le curseur revient sur la carte, comme une console referme son menu (B10) : rendu au bouton
+  // d'ouverture, un A de plus rouvrait le panneau en boucle.
+  ($("#map .map-node.s-atteignable") || mapOpener)?.focus({preventScroll:true});
 }
 function aideHtml(){
   const L = [["⌂","Départ"],["⚔","Combat"],["☠","Féroce : plus coriace, meilleure récompense"],["?","Événement"],
@@ -410,6 +412,7 @@ function renderEnd(){
   $("#end-msg").textContent = "";
   // Le défi du jour se joue une fois : ni Route suivante, ni mode infini derrière (D50).
   $("#btn-next-route").hidden = $("#btn-beyond").hidden = !!run.practice || !!run.quotidien;
+  departFin = false;
   renderReserve();
   show("#v-route-end");
 }
@@ -500,8 +503,7 @@ $("#map-down").onclick = () => { sfx.click(); cadrer(mapVue - (VUE_RANGS - 1)); 
 $("#map-help-btn").onclick = e => { sfx.click(); openMapPanel("aide", e.currentTarget); };
 $("#map-team-btn").onclick = e => { sfx.click(); openMapPanel("equipe", e.currentTarget); };
 $("#map-over-close").onclick = () => closeMapPanel();
-// Le panneau gère son Échap seul : sans stopPropagation, le B global reprendrait ensuite le
-// curseur pour le poser sur la carte au lieu de le rendre au bouton d'ouverture.
+// Le panneau gère son Échap seul : sans stopPropagation, le B global agirait une seconde fois.
 $("#map-over").addEventListener("keydown", e => { if(e.key === "Escape"){ e.preventDefault(); e.stopPropagation(); closeMapPanel(); } });
 // La fenêtre ne défile jamais d'elle-même : un focus au clavier ferait glisser la carte sous le
 // cadre. C'est cadrer() qui décide de ce qu'on voit.

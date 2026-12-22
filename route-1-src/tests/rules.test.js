@@ -68,3 +68,15 @@ test("rollStatus : rien sur une cible K.O. ou déjà atteinte, ni sans tirage po
   assert.equal(tirages, 0);
   assert.equal(js(`rollStatus({hp:5, status:null}, "Son", __compte)`), "assourdi");
 });
+
+test("B4 : une évolution garde les bonus d'Alpha (PV ×1,6, attaque ×1,25)", () => {
+  const r = JSON.parse(js(`(() => {
+    const a = makeMon(LINES[1], 0, 14); a.alpha = true;
+    a.maxhp = Math.round(a.maxhp * REGLAGES.alphaPv); a.hp = a.maxhp; a.atk = Math.round(a.atk * REGLAGES.alphaAttaque);
+    evolve(a);
+    const t = makeMon(LINES[1], 1, 14);
+    return JSON.stringify({pv: a.maxhp, hp: a.hp, atk: a.atk, pvT: t.maxhp, atkT: t.atk}); })()`));
+  assert.equal(r.pv, Math.round(r.pvT * 1.6));
+  assert.equal(r.atk, Math.round(r.atkT * 1.25));
+  assert.equal(r.hp, r.pv);
+});

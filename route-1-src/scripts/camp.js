@@ -275,10 +275,15 @@ function resumeFromCode(){
   refreshBars();
 }
 // Après une action au campement, tout est redessiné : le curseur revient sur la même créature,
-// sur le même geste s'il est encore possible, sinon sur son premier bouton actif (bugs 1 et 14).
+// sur le même geste s'il est encore possible, sinon sur un geste qui ne la déplace pas, sinon sur
+// « Reprendre la route » (bugs 1 et 14). Jamais sur Ranger, Équipe ou Relâcher par défaut (B6) :
+// A en rafale faisait aller et venir la créature entre l'équipe et la Boîte.
+const GESTES_DEPLACENT = ["boite", "equipe", "relacher"];
 function recadrerCamp(m, geste){
   const rang = document.querySelectorAll("#v-camp .crow")[[...team, ...box].indexOf(m)];
-  (rang?.querySelector('[data-geste="'+geste+'"]:not(:disabled)') || rang?.querySelector("button:not(:disabled)")
+  const libres = [...(rang?.querySelectorAll("button:not(:disabled)") || [])];
+  (geste && !GESTES_DEPLACENT.includes(geste) && libres.find(b => b.dataset.geste === geste)
+    || libres.find(b => !GESTES_DEPLACENT.includes(b.dataset.geste))
     || $("#btn-resume")).focus();
 }
 // Bouton d'une ligne de créature : texte court à l'écran, nom complet pour les aides techniques (bug 15).

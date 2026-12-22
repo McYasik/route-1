@@ -71,14 +71,15 @@ function levelUp(m){
 }
 const canEvolve = m => m.si < 2 && m.lvl >= EVO_AT[m.si];
 // Un stade de plus : PV max et attaque recalculés sur le nouveau stade, le gain de PV max s'ajoute
-// aux PV actuels.
+// aux PV actuels. Un Alpha capturé garde ses bonus (B4 : il les perdait en évoluant).
 function evolve(m){
   m.si++;
   const st = stage(m);
-  const newMax = st.hp + (m.lvl-1)*REGLAGES.pvParNiveau;
+  const bonusPv = m.alpha ? REGLAGES.alphaPv : 1, bonusAtk = m.alpha ? REGLAGES.alphaAttaque : 1;
+  const newMax = Math.round((st.hp + (m.lvl-1)*REGLAGES.pvParNiveau) * bonusPv);
   m.hp = Math.min(newMax, m.hp + (newMax - m.maxhp));
   m.maxhp = newMax;
-  m.atk = st.atk + Math.floor((m.lvl-1)*REGLAGES.attaqueParNiveau);
+  m.atk = Math.round((st.atk + Math.floor((m.lvl-1)*REGLAGES.attaqueParNiveau)) * bonusAtk);
 }
 // Ajoute de l'XP et applique tout ce qui en découle, sans rien afficher. Sert aux membres de
 // soutien (et à la simulation) ; la créature active passe par battle.js, qui raconte chaque étape.

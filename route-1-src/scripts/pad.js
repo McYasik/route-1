@@ -19,10 +19,12 @@ function calque(){
 function choix(){
   const c = calque();
   if(!c) return [];
-  // Hors combat et hors panneau, les pilules sous le pavé sont aussi des choix (D40).
-  const pilules = c.classList.contains("view") || c.id === "actions" ? [...document.querySelectorAll("#pilules button")] : [];
-  // Le bouton Menu, en haut de la console, s'atteint aux flèches depuis tout écran (bug 4).
-  const menu = c.id === "confirm" || c.id === "scene" ? [] : [$("#btn-menu")];
+  // Hors combat et hors panneau, les pilules sous le pavé et le bouton Menu sont aussi des choix
+  // (D40, bug 4). En combat, le curseur reste dans le menu de l'écran (B1) : on y atteint les
+  // pilules et Menu à la souris ou par Tab, jamais par une flèche de trop.
+  const ecran = c.classList.contains("view");
+  const pilules = ecran ? [...document.querySelectorAll("#pilules button")] : [];
+  const menu = ecran || c.id === "map-over" ? [$("#btn-menu")] : [];
   return [...c.querySelectorAll("button, a[href], summary, textarea, input"), ...pilules, ...menu]
     .filter(el => !el.disabled && el.getClientRects().length && !el.closest("[inert]") && !el.inert);
 }

@@ -108,6 +108,9 @@ Depuis `route-1-src`, sans dépendance (Node 22 ou plus, Chrome pour le bout en 
   stockage en mémoire. Vérifie la visite, la partie, la fin de Route et de série, l'envoi des
   initiales, le classement en ligne et le refus d'un score invraisemblable.
   `tests/en-ligne.test.js` (dans `run.js`) teste la même logique serveur sans navigateur.
+- `node tests/vague2.e2e.mjs` : un cas court par bug de la deuxième vague de testeurs (B1 à B10,
+  `retours/SYNTHESE-vague2.md`), joué au clavier dans Chrome sans interface. Chaque cas est écrit
+  avant sa correction. Les outils Chrome communs aux tests sont dans `tests/cdp.mjs`.
 - `node tests/simu.js` : simule des Routes complètes avec un robot et donne le taux de victoire
   par départ. Arguments `base pente gardien` pour d'autres niveaux ; variables `N`, `XP`, `GHP`,
   `GATK`, `GSI`, `DEPART`, `PROTEGE`, `SOIN`, `TRACE` (détail en tête du fichier).
