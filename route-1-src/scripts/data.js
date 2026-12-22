@@ -200,7 +200,11 @@ async function giveDrop(key){
   sparkles(c.x, c.y, 8);
   if(key==="potion"){ potions = Math.min(5, potions+1); await say("L'adversaire a lâché une Potion !", 800); }
   else if(key==="rappel"){ rappels = Math.min(3, rappels+1); await say("Tu trouves un Rappel dans l'herbe !", 800); }
-  else { buffs[key] = Math.min(6, buffs[key]+3); await say("Tu trouves "+ITEMS[key].label+" ! ("+ITEMS[key].desc+" · 3 combats)", 1100); }
+  else{
+    const deja = buffActive(key);
+    gagnerBonus(key);
+    await say(deja ? "Tu trouves "+ITEMS[key].label+". Effet déjà actif : tu la changes en capsule." : "Tu trouves "+ITEMS[key].label+" ! ("+ITEMS[key].desc+" · 3 combats)", 1100);
+  }
   stats.drops++; checkAch();
   refreshBars();
 }

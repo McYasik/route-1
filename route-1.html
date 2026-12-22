@@ -1130,7 +1130,11 @@ async function giveDrop(key){
   sparkles(c.x, c.y, 8);
   if(key==="potion"){ potions = Math.min(5, potions+1); await say("L'adversaire a lâché une Potion !", 800); }
   else if(key==="rappel"){ rappels = Math.min(3, rappels+1); await say("Tu trouves un Rappel dans l'herbe !", 800); }
-  else { buffs[key] = Math.min(6, buffs[key]+3); await say("Tu trouves "+ITEMS[key].label+" ! ("+ITEMS[key].desc+" · 3 combats)", 1100); }
+  else{
+    const deja = buffActive(key);
+    gagnerBonus(key);
+    await say(deja ? "Tu trouves "+ITEMS[key].label+". Effet déjà actif : tu la changes en capsule." : "Tu trouves "+ITEMS[key].label+" ! ("+ITEMS[key].desc+" · 3 combats)", 1100);
+  }
   stats.drops++; checkAch();
   refreshBars();
 }
@@ -1882,6 +1886,14 @@ const inRoute = () => !!(run && run.mode === "route");
 // Un bonus durable ne vaut que sur une Route en cours : il s'éteint dans l'Au-delà. Un bonus
 // temporaire et un durable identiques ne se cumulent pas.
 const buffActive = k => buffs[k] > 0 || !!(inRoute() && run.routeBuffs[k]);
+// Gain d'un bonus (D45) : il dure 3 combats, sans cumul. Un bonus déjà actif se change en capsule ;
+// sac de capsules plein, il remet seulement sa durée à 3. Renvoie le texte de ce qui a été gagné.
+function gagnerBonus(k){
+  const nom = ITEMS[k].label.replace(/^une? /, "");
+  if(buffActive(k) && capsules < 6){ capsules++; return nom+" déjà actif, changé en capsule"; }
+  buffs[k] = Math.max(buffs[k], 3);
+  return nom+" (3 combats)";
+}
 
 // makeMon, stage, moveOf, xpNeed et stageForLvl sont dans rules.js.
 const player = () => team[active];
@@ -2770,7 +2782,7 @@ function grantReward(r){
   if(r.caps){ capsules = Math.min(6, capsules+r.caps); got.push("+"+r.caps+" capsule"+(r.caps>1?"s":"")); }
   if(r.potion){ potions = Math.min(5, potions+r.potion); got.push("+"+r.potion+" Potion"); }
   if(r.rappel){ rappels = Math.min(3, rappels+r.rappel); got.push("+"+r.rappel+" Rappel"); }
-  if(r.buff){ buffs[r.buff] = Math.min(6, buffs[r.buff]+3); got.push(ITEMS[r.buff].label+" (3 combats)"); }
+  if(r.buff) got.push(gagnerBonus(r.buff));
   return got.join(" · ");
 }
 function npcBox(npcIdx, text, buttons){
@@ -3452,7 +3464,8 @@ function drawLoot(rnd = Math.random){
 function lootLabel(k){
   if(k === "potion") return potions >= 5 ? "Potion (sac plein)" : "+1 Potion";
   if(k === "rappel") return rappels >= 3 ? "Rappel (sac plein)" : "+1 Rappel";
-  return ITEMS[k].label.replace(/^(une?|un) /, "") + " (3 combats)";
+  const nom = ITEMS[k].label.replace(/^une? /, "");
+  return buffActive(k) && capsules < 6 ? nom + " (déjà actif : +1 capsule)" : nom + " (3 combats)";
 }
 
 // Étapes sans combat, provisoires jusqu'au lot 4 : chacune joue une trouvaille (CONTENU.md §4).
@@ -3502,7 +3515,7 @@ function takeFind(n, objets){
   for(const k of objets){
     if(k === "potion") potions = Math.min(5, potions + 1);
     else if(k === "rappel") rappels = Math.min(3, rappels + 1);
-    else buffs[k] = Math.min(6, buffs[k] + 3);
+    else gagnerBonus(k);
     stats.drops++;
   }
   sfx.catch();

@@ -431,3 +431,11 @@ Sept profils, 49 parties, note moyenne 6,1/10. La synthèse annotée par Yasik r
 - **Temps de jeu réel** : la durée d'une Route compte le temps passé en jeu, pas l'heure de départ.
 - **Classement** : une partie reprise en cours depuis un code (Route entamée, série infinie
   commencée) est marquée et ne se classe pas. Une partie recommencée de zéro après import compte.
+
+## D45. Bonus sans cumul (2026-12-22)
+
+Proposition du game designer, validée par Yasik. Le « ×5 » affiché faisait croire à un
+multiplicateur, alors que c'était une durée cumulée. Un bonus dure maintenant **3 combats, sans
+cumul**. Un bonus trouvé alors qu'il est déjà actif se change en **capsule** ; si le sac de
+capsules est plein, il remet seulement sa durée à 3. En combat, chaque bonus s'affiche en icône
+suivie de sa durée (R = toute la Route).

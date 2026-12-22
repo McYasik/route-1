@@ -66,6 +66,14 @@ const inRoute = () => !!(run && run.mode === "route");
 // Un bonus durable ne vaut que sur une Route en cours : il s'éteint dans l'Au-delà. Un bonus
 // temporaire et un durable identiques ne se cumulent pas.
 const buffActive = k => buffs[k] > 0 || !!(inRoute() && run.routeBuffs[k]);
+// Gain d'un bonus (D45) : il dure 3 combats, sans cumul. Un bonus déjà actif se change en capsule ;
+// sac de capsules plein, il remet seulement sa durée à 3. Renvoie le texte de ce qui a été gagné.
+function gagnerBonus(k){
+  const nom = ITEMS[k].label.replace(/^une? /, "");
+  if(buffActive(k) && capsules < 6){ capsules++; return nom+" déjà actif, changé en capsule"; }
+  buffs[k] = Math.max(buffs[k], 3);
+  return nom+" (3 combats)";
+}
 
 // makeMon, stage, moveOf, xpNeed et stageForLvl sont dans rules.js.
 const player = () => team[active];

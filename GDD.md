@@ -371,7 +371,7 @@ Références : `data.js`, `rules.js` (règles pures, depuis le lot 0) et `battle
 | **Rappel** | Réanime à 50 % des PV max. Prend le tour. |
 | **Changement de créature** | Volontaire : prend le tour. Après un K.O. : gratuit. |
 | **États** | 7 % de chance par attaque Son, Poison, Glace ou Électrik, si la cible n'a pas déjà un état (pas de cumul). Assourdi : −6 % des PV max par tour. Poison : −8 % (arrondi au supérieur, au moins 1). Gel : ne peut pas agir, 40 % de chance de dégeler à chaque tour. Paralysie : 25 % de chance de ne pas agir. Les états persistent après le combat jusqu'au campement ; un K.O. les efface. |
-| **Bonus temporaires** | +3 combats par objet, cumul plafonné à 6, décompte à chaque victoire. |
+| **Bonus temporaires** | 3 combats par objet, sans cumul ; un bonus déjà actif se change en capsule (D45). Décompte à chaque victoire. |
 | **Butin** | 60 % de chance après un K.O. : Potion 32 %, Rappel 15 %, Force 14 %, Garde 13 %, Charme 13 %, Encens 13 %. |
 | **Gains de victoire** | +1 capsule par K.O. ; +1 Potion après un K.O. qui rend la série paire. Une capture fait avancer la série mais ne donne jamais la Potion elle-même. |
 | **Plafonds** | 6 capsules, 5 Potions, 3 Rappels. Équipe de 3, Boîte illimitée. |

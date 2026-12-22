@@ -302,7 +302,8 @@ function drawLoot(rnd = Math.random){
 function lootLabel(k){
   if(k === "potion") return potions >= 5 ? "Potion (sac plein)" : "+1 Potion";
   if(k === "rappel") return rappels >= 3 ? "Rappel (sac plein)" : "+1 Rappel";
-  return ITEMS[k].label.replace(/^(une?|un) /, "") + " (3 combats)";
+  const nom = ITEMS[k].label.replace(/^une? /, "");
+  return buffActive(k) && capsules < 6 ? nom + " (déjà actif : +1 capsule)" : nom + " (3 combats)";
 }
 
 // Étapes sans combat, provisoires jusqu'au lot 4 : chacune joue une trouvaille (CONTENU.md §4).
@@ -352,7 +353,7 @@ function takeFind(n, objets){
   for(const k of objets){
     if(k === "potion") potions = Math.min(5, potions + 1);
     else if(k === "rappel") rappels = Math.min(3, rappels + 1);
-    else buffs[k] = Math.min(6, buffs[k] + 3);
+    else gagnerBonus(k);
     stats.drops++;
   }
   sfx.catch();

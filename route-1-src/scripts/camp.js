@@ -43,7 +43,7 @@ function grantReward(r){
   if(r.caps){ capsules = Math.min(6, capsules+r.caps); got.push("+"+r.caps+" capsule"+(r.caps>1?"s":"")); }
   if(r.potion){ potions = Math.min(5, potions+r.potion); got.push("+"+r.potion+" Potion"); }
   if(r.rappel){ rappels = Math.min(3, rappels+r.rappel); got.push("+"+r.rappel+" Rappel"); }
-  if(r.buff){ buffs[r.buff] = Math.min(6, buffs[r.buff]+3); got.push(ITEMS[r.buff].label+" (3 combats)"); }
+  if(r.buff) got.push(gagnerBonus(r.buff));
   return got.join(" · ");
 }
 function npcBox(npcIdx, text, buttons){
