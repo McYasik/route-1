@@ -341,9 +341,10 @@ function setActions(list){
   list.forEach(a=>{
     const b = document.createElement("button");
     b.className = "act" + (a.main ? " main" : "");
-    // Le symbole de tête (⚔, ◉…) est décoratif : le lecteur d'écran lit seulement le mot.
-    const lb = a.label.replace(/^([^\p{L}\p{N}(]+)\s/u, '<span aria-hidden="true">$1</span> ');
-    b.innerHTML = lb + (a.sub ? "<small>"+a.sub+"</small>" : "");
+    // Le symbole de tête (⚔, ◉…) est décoratif, en gros à gauche : le lecteur d'écran lit le mot.
+    const m = /^([^\p{L}\p{N}(]+)\s(.*)$/u.exec(a.label);
+    b.innerHTML = '<span class="ic" aria-hidden="true">'+(m ? m[1] : "")+'</span><span class="act-tx">'+(m ? m[2] : a.label) +
+      (a.sub ? "<small>"+a.sub+"</small>" : "")+'</span>';
     b.disabled = !!a.off;
     b.onclick = ()=>{ if(busy) return; sfx.click(); a.fn(); };
     box.appendChild(b);
