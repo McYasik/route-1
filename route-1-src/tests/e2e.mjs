@@ -19,6 +19,7 @@ const CODE_V1 = readFileSync(path.join(ICI, "fixtures", "code-v1.txt"), "utf8").
 
 // Avant tout script de la page : temps accéléré (attentes divisées par 10) et tirage fixé, pour
 // une partie rapide et rejouable à l'identique.
+// Chrome tourne muet (--mute-audio) : les sons du jeu ne sortent pas sur les haut-parleurs.
 const PREAMBULE = `(() => {
   const st = window.setTimeout;
   window.setTimeout = (f, ms, ...a) => st(f, (ms || 0) / 10, ...a);
@@ -34,7 +35,7 @@ const verifier = (ok, texte) => { console.log((ok ? "  ok   " : "  ÉCHEC ") + t
 
 async function navigateur(){
   rmSync(PROFIL, {recursive: true, force: true});
-  const proc = spawn("google-chrome", ["--headless=new", `--remote-debugging-port=${PORT}`,
+  const proc = spawn("google-chrome", ["--headless=new", "--mute-audio", `--remote-debugging-port=${PORT}`,
     "--window-size=480,900", `--user-data-dir=${PROFIL}`, "--allow-file-access-from-files", "about:blank"],
     {stdio: "ignore"});
   for(let i = 0; i < 50; i++){

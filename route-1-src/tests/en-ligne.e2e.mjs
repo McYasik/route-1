@@ -43,7 +43,7 @@ const serveur = createServer(async (req, res) => {
 }).listen(8888);
 
 rmSync(PROFIL, {recursive: true, force: true});
-const chrome = spawn("google-chrome", ["--headless=new", `--remote-debugging-port=${PORT_CHROME}`,
+const chrome = spawn("google-chrome", ["--headless=new", "--mute-audio", `--remote-debugging-port=${PORT_CHROME}`,
   "--window-size=480,900", `--user-data-dir=${PROFIL}`, "about:blank"], {stdio: "ignore"});
 let url;
 for(let i = 0; i < 50 && !url; i++){
