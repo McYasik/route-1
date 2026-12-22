@@ -8,7 +8,9 @@ dans le navigateur, sans installation, entièrement au clavier ou à la souris.
 
 ## Jouer
 
-Ouvrir `route-1.html` dans un navigateur. C'est la version tout-en-un : un seul fichier, images
+En ligne : https://route1-play.netlify.app/ (publié depuis la branche `main`).
+
+Hors ligne : ouvrir `route-1.html` dans un navigateur. C'est la version tout-en-un : un seul fichier, images
 comprises, à partager tel quel. Le contact est dans « À propos ».
 
 ## Deux modes
@@ -93,7 +95,7 @@ dans Netlify Blobs. Ouvert en fichier ou sur un autre serveur, le jeu ne contact
   remplaçant l'adresse par celle du site :
 
   ```bash
-  curl -s -H "Authorization: Bearer $(cat ~/.route1-stats-token)" https://route-1.netlify.app/api/stats
+  curl -s -H "Authorization: Bearer $(cat ~/.route1-stats-token)" https://route1-play.netlify.app/api/stats
   ```
 
 - **Classement en ligne** (`/api/classement`) : GET pour les 10 premiers de chaque tableau, POST
