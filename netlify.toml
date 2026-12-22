@@ -1,10 +1,11 @@
 # Mise en ligne sur Netlify : le site publié est le seul jeu tout-en-un (route-1.html, renommé
-# index.html dans _site/). Sources, tests et documentation restent hors ligne.
+# index.html dans _site/), plus l'image d'aperçu du lien (apercu.png). Sources, tests et
+# documentation restent hors ligne.
 # Les fonctions de netlify/functions/ sont déployées à part, sous /api/ (mesure anonyme,
 # statistiques réservées au propriétaire, classement en ligne).
 [build]
   publish = "_site"
-  command = "mkdir -p _site && cp route-1.html _site/index.html"
+  command = "mkdir -p _site && cp route-1.html _site/index.html && cp route-1-src/images/apercu.png _site/apercu.png"
 
 [build.environment]
   NODE_VERSION = "22"

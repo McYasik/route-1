@@ -49,6 +49,8 @@ architecture détaillée : `../docs/ARCHITECTURE.md`.
   (recharger `index.html` ; `node build.js` pour le tout-en-un). Chargé en premier, lu aussi par
   la simulation (D52).
 - `outils/police-accents.py` : ajoute les accents français à une police pixel (D52, D53).
+- `outils/apercu.py` : refait `images/apercu.png`, l'image d'aperçu du lien partagé (1200 × 630).
+  Les balises Open Graph sont dans l'en-tête de `index.html` ; Netlify publie l'image à côté du jeu.
 - `fonts/` : polices d'écran au choix (Early GameBoy FR, GB Boot FR, Raster Forge FR) et Pixelify
   Sans (coque), licences dans `fonts/LICENCES.md`, embarquées par le build (D51 à D53).
 - `scripts/options.js` : écran Options, le choix de la police de l'écran (D53).
