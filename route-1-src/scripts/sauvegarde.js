@@ -5,7 +5,9 @@
 
 // Une sauvegarde par mode (D38) : le mode infini ne remplace jamais la Route, et inversement.
 const CLE_SCORES = "route1.scores", CLE_NOM = "route1.nom", CLE_PROFIL = "route1.profil";
-const MODES = ["route", "infini"];
+const MODES = ["route", "infini", "quotidien"];
+// Emplacement de la partie en cours : le défi du jour a le sien, la Route normale reste intacte.
+const emplacement = () => run && run.quotidien ? "quotidien" : run ? run.mode : "route";
 const clePartie = mode => "route1.partie." + mode;
 
 // Stockage absent (banc d'essai Node, navigation privée stricte) : le jeu tourne sans sauvegarde.
@@ -24,7 +26,7 @@ function autoSave(){
   // Temps de jeu réel de la partie (D44) : il s'accumule entre deux enregistrements, et ne
   // compte ni le temps passé onglet fermé ni la date inscrite dans un code.
   if(run && run.depuis){ run.tempsJeu = (run.tempsJeu || 0) + (Date.now() - run.depuis); run.depuis = Date.now(); }
-  if(partieEnCours()) ecrire(clePartie(run.mode), saveCode());
+  if(partieEnCours()) ecrire(clePartie(emplacement()), saveCode());
   sauverProfil();
 }
 
@@ -63,7 +65,7 @@ if(typeof addEventListener === "function") addEventListener("pagehide", sauverPr
 // de ce navigateur et les initiales. L'importer remplace tout, après confirmation.
 function codeComplet(){
   sauverProfil();
-  const d = {v:3, parties:{route: lire(clePartie("route")), infini: lire(clePartie("infini"))},
+  const d = {v:3, parties:{route: lire(clePartie("route")), infini: lire(clePartie("infini")), quotidien: lire(clePartie("quotidien"))},
     profil: JSON.parse(lire(CLE_PROFIL) || "null"), scores: JSON.parse(lire(CLE_SCORES) || "null"), nom: lire(CLE_NOM)};
   return btoa(unescape(encodeURIComponent(JSON.stringify(d))));
 }
@@ -98,7 +100,7 @@ function importer(code){
   // profil qu'il portait.
   const r = loadCode(code, {profil:true});
   if(!r.ok) return r;
-  ecrire(clePartie(run.mode), marquerImportee(code));
+  ecrire(clePartie(emplacement()), marquerImportee(code));
   sauverProfil();
   return {ok:true, complet:false, mode: run.mode};
 }
@@ -135,7 +137,7 @@ function reprendre(code = lireSauvegarde()){
   if(!code) return {ok:false, err:CODE_ILLISIBLE};
   const r = loadCode(code);
   if(!r.ok) return r;
-  ecrire(clePartie(run.mode), code);
+  ecrire(clePartie(emplacement()), code);
   busy = false;
   run.depuis = Date.now();
   if(run.mode === "route"){
@@ -172,20 +174,25 @@ function effacerDonnees(){
 }
 
 /* ---------- Classement local ---------- */
-const scores = () => { try{ return Object.assign({routes:[], infini:[]}, JSON.parse(lire(CLE_SCORES) || "{}")); }catch{ return {routes:[], infini:[]}; } };
+const scores = () => { const vide = {routes:[], infini:[], quotidien:[]};
+  try{ return Object.assign(vide, JSON.parse(lire(CLE_SCORES) || "{}")); }catch{ return vide; } };
 const triRoutes = (a, b) => b.routes - a.routes || a.temps - b.temps;
 const triInfini = (a, b) => b.serie - a.serie;
+// Défi du jour (D50) : gagné d'abord, puis la rangée atteinte, puis le temps.
+const triQuotidien = (a, b) => b.gagne - a.gagne || b.rangee - a.rangee || a.temps - b.temps;
+const triDe = liste => ({routes: triRoutes, infini: triInfini, quotidien: triQuotidien})[liste];
+// La liste du défi ne garde que le jour en cours : hier ne se compare pas à aujourd'hui.
+const listeDe = (s, liste) => liste === "quotidien" ? s.quotidien.filter(e => e.jour === jourDuDefi()) : s[liste];
 // Le score entre-t-il dans les 10 premiers de sa liste ?
 function entreAuClassement(liste, e){
-  const s = scores()[liste];
-  if(s.length < 10) return true;
-  const tri = liste === "routes" ? triRoutes : triInfini;
-  return tri(e, s[s.length - 1]) < 0;
+  const s = listeDe(scores(), liste);
+  return s.length < 10 || triDe(liste)(e, s[s.length - 1]) < 0;
 }
 function ajouterScore(liste, e){
   const s = scores();
+  s[liste] = listeDe(s, liste);
   s[liste].push(e);
-  s[liste].sort(liste === "routes" ? triRoutes : triInfini);
+  s[liste].sort(triDe(liste));
   s[liste] = s[liste].slice(0, 10);
   ecrire(CLE_SCORES, JSON.stringify(s));
 }
@@ -203,8 +210,8 @@ function demanderNom(liste, entree, texte, ensuite){
   if(entreAuClassement(liste, entree)) ajouterScore(liste, Object.assign({nom: dernier, date: Date.now(), id}, entree));
   saisieNom = {liste, entree, ensuite, id};
   // « Nouveau record » seulement pour une première place ; sinon, on entre au classement (bug 9).
-  const premier = scores()[liste].find(e => e.id !== id);
-  const tri = liste === "routes" ? triRoutes : triInfini;
+  const premier = listeDe(scores(), liste).find(e => e.id !== id);
+  const tri = triDe(liste);
   $("#v-nom .h-lcd").textContent = !premier || tri(entree, premier) < 0 ? "Nouveau record !" : "Au classement !";
   document.querySelectorAll("#v-nom .lettre").forEach((b, i) => majLettre(b, dernier[i]));
   $("#nom-quoi").textContent = texte;
@@ -238,7 +245,8 @@ function validerNom(){
 let voirEnLigne = false;
 function renderClassement(){
   const enLigne = voirEnLigne && !!classementEnLigne;
-  const s = enLigne ? classementEnLigne : voirEnLigne ? {routes:[], infini:[]} : scores();
+  const brut = enLigne ? classementEnLigne : voirEnLigne ? {} : scores();
+  const s = {routes: brut.routes || [], infini: brut.infini || [], quotidien: enLigne ? brut.quotidien || [] : listeDe(Object.assign({quotidien:[]}, brut), "quotidien")};
   $("#btn-cl-source").hidden = !EN_LIGNE;
   $("#btn-cl-source").textContent = "Voir : " + (voirEnLigne ? "ce navigateur" : "en ligne");
   $("#cl-note").textContent = enLigne ? "Classement en ligne, tous joueurs."
@@ -250,11 +258,14 @@ function renderClassement(){
   $("#cl-infini").innerHTML = s.infini.length
     ? s.infini.map((e, i) => ligne(i, e.nom, pluriel(e.serie, "victoire"))).join("")
     : "<li>Aucune série pour l'instant.</li>";
+  $("#cl-quotidien").innerHTML = s.quotidien.length
+    ? s.quotidien.map((e, i) => ligne(i, e.nom, resumeDefi(e))).join("")
+    : "<li>Personne n'a encore joué le défi du jour.</li>";
 }
 
 // Titre : un « Reprendre » par mode qui a une partie, avec son résumé sous le libellé.
 function majTitre(){
-  for(const m of MODES){
+  for(const m of ["route", "infini"]){
     // D48 : « Continuer » n'existe que s'il y a une partie ; il porte son résumé.
     const code = lireSauvegarde(m), b = $("#btn-reprendre-"+m);
     const resume = code ? resumeSauvegarde(code).replace(/^(Route[^·]*|Mode infini) · /, "") : "";
@@ -265,4 +276,5 @@ function majTitre(){
       : "Continuer " + (m === "route" ? "la Route" : "la partie infinie") + " : aucune partie");
   }
   $("#title-save").textContent = "";
+  majQuotidien();
 }

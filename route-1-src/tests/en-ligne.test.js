@@ -69,6 +69,25 @@ test("scores : initiales de 3 lettres et nombres vraisemblables", async () => {
   }
 });
 
+test("défi du jour : jour courant ou veille, gagné à la rangée 10, classement du jour seulement", async () => {
+  const {lireScore, ajouterScore, classement} = await module_;
+  const m = new Date("2026-12-22T10:00:00Z");
+  const d = (o) => JSON.stringify({tableau: "quotidien", nom: "YAS", jour: "2026-12-22", gagne: 1, rangee: 10, temps: 600000, ...o});
+  assert.deepEqual(lireScore(d({}), m), {tableau: "quotidien", nom: "YAS", jour: "2026-12-22", gagne: 1, rangee: 10, temps: 600000});
+  assert.ok(lireScore(d({jour: "2026-12-21"}), m));
+  assert.ok(lireScore(d({gagne: 0, rangee: 4, temps: 30000}), m));
+  for(const o of [{jour: "2026-12-20"}, {gagne: 1, rangee: 7}, {temps: 30000}, {rangee: 11}, {gagne: 2}]){
+    assert.equal(lireScore(d(o), m), null, JSON.stringify(o));
+  }
+  const s = faux();
+  await ajouterScore(s, {tableau: "quotidien", nom: "AAA", jour: "2026-12-22", gagne: 0, rangee: 6, temps: 400000}, m);
+  await ajouterScore(s, {tableau: "quotidien", nom: "BBB", jour: "2026-12-22", gagne: 1, rangee: 10, temps: 900000}, m);
+  await ajouterScore(s, {tableau: "quotidien", nom: "CCC", jour: "2026-12-21", gagne: 1, rangee: 10, temps: 200000}, m);
+  const c = await classement(s, m);
+  assert.deepEqual(c.quotidien.map(e => e.nom), ["BBB", "AAA"]);
+  assert.equal(c.quotidien[1].rangee, 6);
+});
+
 test("classement : ordre du meilleur au moins bon, 10 affichés, places limitées", async () => {
   const {ajouterScore, classement, PLACES} = await module_;
   const s = faux();

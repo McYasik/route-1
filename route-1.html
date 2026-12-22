@@ -589,6 +589,7 @@ h1.brand{margin:0; font-size:13px;}
           <nav class="fenetre-gb menu-texte" aria-label="Menu principal">
             <button id="titre-route" data-mode="route">Route</button>
             <button id="titre-infini" data-mode="infini">Infini</button>
+            <button id="titre-quotidien">Quotidien<small></small></button>
             <button id="btn-load">Sauvegarde</button>
             <button id="btn-stats">Succès</button>
           </nav>
@@ -754,6 +755,8 @@ h1.brand{margin:0; font-size:13px;}
           arrière, et une défaite termine la Route.</p>
         <p><b>Mode infini</b> : des combats sans fin, un campement tous les trois. Ta série compte
           pour le classement.</p>
+        <p><b>Quotidien</b> : une Route par jour, la même pour tout le monde, compagnon imposé.
+          Une seule tentative.</p>
         </section>
         <section class="feuillet">
         <h3 class="h2-lcd">Vocabulaire</h3>
@@ -830,10 +833,15 @@ h1.brand{margin:0; font-size:13px;}
       <!-- CLASSEMENT LOCAL -->
       <div class="view" id="v-classement">
         <h2 class="h-lcd" tabindex="-1">Classement</h2>
-        <h3 class="h2-lcd">Routes franchies</h3>
-        <ol class="classement" id="cl-routes"></ol>
-        <h3 class="h2-lcd">Mode infini</h3>
-        <ol class="classement" id="cl-infini"></ol>
+        <!-- Trois classements, un par feuillet (D50) : Routes, infini, défi du jour. -->
+        <section class="feuillet"><h3 class="h2-lcd">Routes franchies</h3><ol class="classement" id="cl-routes"></ol></section>
+        <section class="feuillet"><h3 class="h2-lcd">Mode infini</h3><ol class="classement" id="cl-infini"></ol></section>
+        <section class="feuillet"><h3 class="h2-lcd">Défi du jour</h3><ol class="classement" id="cl-quotidien"></ol></section>
+        <div class="center-row feuillets-nav">
+          <button class="lcd-btn alt btn-prec">▲ Avant</button>
+          <span class="feuillet-num" aria-live="polite"></span>
+          <button class="lcd-btn alt btn-suite">▼ Suite</button>
+        </div>
         <p class="dexdesc" id="cl-note" role="status">Classement de ce navigateur.</p>
         <div class="center-row">
           <button class="lcd-btn alt" id="btn-cl-source" hidden>Voir : ce navigateur</button>
@@ -1989,6 +1997,18 @@ const CAMP_EVERY = 3;
 // l'Au-delà et pour les vieux codes v1.
 let run = null;
 const inRoute = () => !!(run && run.mode === "route");
+// Défi du jour (D50) : tant qu'il dure, tout le hasard du jeu (combats, captures, butins) suit la
+// graine du jour, et son état voyage avec la partie (run.alea) : quitter puis reprendre continue
+// la même suite de tirages. Hors défi, le hasard ordinaire.
+const hasardLibre = Math.random;
+Math.random = () => {
+  if(!run || !run.quotidien || typeof run.alea !== "number") return hasardLibre();
+  run.alea = (run.alea + 0x6D2B79F5) >>> 0;
+  let t = run.alea;
+  t = Math.imul(t ^ (t >>> 15), t | 1);
+  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+};
 // Un bonus durable ne vaut que sur une Route en cours : il s'éteint dans l'Au-delà. Un bonus
 // temporaire et un durable identiques ne se cumulent pas.
 const buffActive = k => buffs[k] > 0 || !!(inRoute() && run.routeBuffs[k]);
@@ -3333,8 +3353,10 @@ function ligneSauvage(n){
 }
 
 // Nouvelle Route : état de partie et carte (ARCHITECTURE.md 3.4).
-function newRun(routeId, guardianChoice, palier = 0){
-  run = {mode:"route", routeId, seed:(Date.now() ^ (Math.random()*2**32)) >>> 0, gen:ROUTE_GEN,
+// opts.seed et opts.quotidien : le défi du jour (D50), même carte et mêmes dés pour tout le monde.
+function newRun(routeId, guardianChoice, palier = 0, opts = {}){
+  run = {mode:"route", routeId, seed:opts.seed ?? (Date.now() ^ (Math.random()*2**32)) >>> 0, gen:ROUTE_GEN,
+    quotidien: opts.quotidien || null, alea: opts.quotidien ? (opts.seed ^ 0x9E3779B9) >>> 0 : null,
     depart: LINES.indexOf(team[0].line),
     guardianChoice: guardianChoice ?? null, palier, phase:"map", pos:"r0c0", path:["r0c0"], lastCamp:null,
     routeBuffs:{force:false, garde:false, charme:false, encens:false}, pending:null, hint:null,
@@ -3693,6 +3715,13 @@ function endRoute(outcome){
   if(outcome === "win") signalRoute("gagnee");
   // D37 : une Route franchie peut entrer au classement local (initiales), avant le bilan.
   // Une Route reprise en cours depuis un code ne classe pas (D44, Q4).
+  // Défi du jour (D50) : son propre classement, du jour.
+  if(run.quotidien){
+    const r = finirQuotidien(true);
+    if(run.importe){ renderEnd(); return; }
+    demanderNom("quotidien", r, "Défi du jour gagné en "+fmtTime(r.temps)+". Inscris tes initiales.", renderEnd);
+    return;
+  }
   if(run.importe){ renderEnd(); return; }
   demanderNom("routes", {routes:(run.palier || 0) + 1, temps:run.duree},
     "Route franchie en "+fmtTime(run.duree)+". Inscris tes initiales au classement.", renderEnd);
@@ -3711,7 +3740,8 @@ function renderEnd(){
     " · "+pluriel(run.log.fierce, "rencontre féroce remportée", "rencontres féroces remportées") +
     (run.practice ? "<br><b>Entraînement</b> : cette victoire ne débloque rien." : "");
   $("#end-msg").textContent = "";
-  $("#btn-next-route").hidden = $("#btn-beyond").hidden = !!run.practice;
+  // Le défi du jour se joue une fois : ni Route suivante, ni mode infini derrière (D50).
+  $("#btn-next-route").hidden = $("#btn-beyond").hidden = !!run.practice || !!run.quotidien;
   renderReserve();
   show("#v-route-end");
 }
@@ -4150,7 +4180,9 @@ function renderStats(){
 
 // Une sauvegarde par mode (D38) : le mode infini ne remplace jamais la Route, et inversement.
 const CLE_SCORES = "route1.scores", CLE_NOM = "route1.nom", CLE_PROFIL = "route1.profil";
-const MODES = ["route", "infini"];
+const MODES = ["route", "infini", "quotidien"];
+// Emplacement de la partie en cours : le défi du jour a le sien, la Route normale reste intacte.
+const emplacement = () => run && run.quotidien ? "quotidien" : run ? run.mode : "route";
 const clePartie = mode => "route1.partie." + mode;
 
 // Stockage absent (banc d'essai Node, navigation privée stricte) : le jeu tourne sans sauvegarde.
@@ -4169,7 +4201,7 @@ function autoSave(){
   // Temps de jeu réel de la partie (D44) : il s'accumule entre deux enregistrements, et ne
   // compte ni le temps passé onglet fermé ni la date inscrite dans un code.
   if(run && run.depuis){ run.tempsJeu = (run.tempsJeu || 0) + (Date.now() - run.depuis); run.depuis = Date.now(); }
-  if(partieEnCours()) ecrire(clePartie(run.mode), saveCode());
+  if(partieEnCours()) ecrire(clePartie(emplacement()), saveCode());
   sauverProfil();
 }
 
@@ -4208,7 +4240,7 @@ if(typeof addEventListener === "function") addEventListener("pagehide", sauverPr
 // de ce navigateur et les initiales. L'importer remplace tout, après confirmation.
 function codeComplet(){
   sauverProfil();
-  const d = {v:3, parties:{route: lire(clePartie("route")), infini: lire(clePartie("infini"))},
+  const d = {v:3, parties:{route: lire(clePartie("route")), infini: lire(clePartie("infini")), quotidien: lire(clePartie("quotidien"))},
     profil: JSON.parse(lire(CLE_PROFIL) || "null"), scores: JSON.parse(lire(CLE_SCORES) || "null"), nom: lire(CLE_NOM)};
   return btoa(unescape(encodeURIComponent(JSON.stringify(d))));
 }
@@ -4243,7 +4275,7 @@ function importer(code){
   // profil qu'il portait.
   const r = loadCode(code, {profil:true});
   if(!r.ok) return r;
-  ecrire(clePartie(run.mode), marquerImportee(code));
+  ecrire(clePartie(emplacement()), marquerImportee(code));
   sauverProfil();
   return {ok:true, complet:false, mode: run.mode};
 }
@@ -4280,7 +4312,7 @@ function reprendre(code = lireSauvegarde()){
   if(!code) return {ok:false, err:CODE_ILLISIBLE};
   const r = loadCode(code);
   if(!r.ok) return r;
-  ecrire(clePartie(run.mode), code);
+  ecrire(clePartie(emplacement()), code);
   busy = false;
   run.depuis = Date.now();
   if(run.mode === "route"){
@@ -4317,20 +4349,25 @@ function effacerDonnees(){
 }
 
 /* ---------- Classement local ---------- */
-const scores = () => { try{ return Object.assign({routes:[], infini:[]}, JSON.parse(lire(CLE_SCORES) || "{}")); }catch{ return {routes:[], infini:[]}; } };
+const scores = () => { const vide = {routes:[], infini:[], quotidien:[]};
+  try{ return Object.assign(vide, JSON.parse(lire(CLE_SCORES) || "{}")); }catch{ return vide; } };
 const triRoutes = (a, b) => b.routes - a.routes || a.temps - b.temps;
 const triInfini = (a, b) => b.serie - a.serie;
+// Défi du jour (D50) : gagné d'abord, puis la rangée atteinte, puis le temps.
+const triQuotidien = (a, b) => b.gagne - a.gagne || b.rangee - a.rangee || a.temps - b.temps;
+const triDe = liste => ({routes: triRoutes, infini: triInfini, quotidien: triQuotidien})[liste];
+// La liste du défi ne garde que le jour en cours : hier ne se compare pas à aujourd'hui.
+const listeDe = (s, liste) => liste === "quotidien" ? s.quotidien.filter(e => e.jour === jourDuDefi()) : s[liste];
 // Le score entre-t-il dans les 10 premiers de sa liste ?
 function entreAuClassement(liste, e){
-  const s = scores()[liste];
-  if(s.length < 10) return true;
-  const tri = liste === "routes" ? triRoutes : triInfini;
-  return tri(e, s[s.length - 1]) < 0;
+  const s = listeDe(scores(), liste);
+  return s.length < 10 || triDe(liste)(e, s[s.length - 1]) < 0;
 }
 function ajouterScore(liste, e){
   const s = scores();
+  s[liste] = listeDe(s, liste);
   s[liste].push(e);
-  s[liste].sort(liste === "routes" ? triRoutes : triInfini);
+  s[liste].sort(triDe(liste));
   s[liste] = s[liste].slice(0, 10);
   ecrire(CLE_SCORES, JSON.stringify(s));
 }
@@ -4348,8 +4385,8 @@ function demanderNom(liste, entree, texte, ensuite){
   if(entreAuClassement(liste, entree)) ajouterScore(liste, Object.assign({nom: dernier, date: Date.now(), id}, entree));
   saisieNom = {liste, entree, ensuite, id};
   // « Nouveau record » seulement pour une première place ; sinon, on entre au classement (bug 9).
-  const premier = scores()[liste].find(e => e.id !== id);
-  const tri = liste === "routes" ? triRoutes : triInfini;
+  const premier = listeDe(scores(), liste).find(e => e.id !== id);
+  const tri = triDe(liste);
   $("#v-nom .h-lcd").textContent = !premier || tri(entree, premier) < 0 ? "Nouveau record !" : "Au classement !";
   document.querySelectorAll("#v-nom .lettre").forEach((b, i) => majLettre(b, dernier[i]));
   $("#nom-quoi").textContent = texte;
@@ -4383,7 +4420,8 @@ function validerNom(){
 let voirEnLigne = false;
 function renderClassement(){
   const enLigne = voirEnLigne && !!classementEnLigne;
-  const s = enLigne ? classementEnLigne : voirEnLigne ? {routes:[], infini:[]} : scores();
+  const brut = enLigne ? classementEnLigne : voirEnLigne ? {} : scores();
+  const s = {routes: brut.routes || [], infini: brut.infini || [], quotidien: enLigne ? brut.quotidien || [] : listeDe(Object.assign({quotidien:[]}, brut), "quotidien")};
   $("#btn-cl-source").hidden = !EN_LIGNE;
   $("#btn-cl-source").textContent = "Voir : " + (voirEnLigne ? "ce navigateur" : "en ligne");
   $("#cl-note").textContent = enLigne ? "Classement en ligne, tous joueurs."
@@ -4395,11 +4433,14 @@ function renderClassement(){
   $("#cl-infini").innerHTML = s.infini.length
     ? s.infini.map((e, i) => ligne(i, e.nom, pluriel(e.serie, "victoire"))).join("")
     : "<li>Aucune série pour l'instant.</li>";
+  $("#cl-quotidien").innerHTML = s.quotidien.length
+    ? s.quotidien.map((e, i) => ligne(i, e.nom, resumeDefi(e))).join("")
+    : "<li>Personne n'a encore joué le défi du jour.</li>";
 }
 
 // Titre : un « Reprendre » par mode qui a une partie, avec son résumé sous le libellé.
 function majTitre(){
-  for(const m of MODES){
+  for(const m of ["route", "infini"]){
     // D48 : « Continuer » n'existe que s'il y a une partie ; il porte son résumé.
     const code = lireSauvegarde(m), b = $("#btn-reprendre-"+m);
     const resume = code ? resumeSauvegarde(code).replace(/^(Route[^·]*|Mode infini) · /, "") : "";
@@ -4410,6 +4451,7 @@ function majTitre(){
       : "Continuer " + (m === "route" ? "la Route" : "la partie infinie") + " : aucune partie");
   }
   $("#title-save").textContent = "";
+  majQuotidien();
 }
 
 </script>
@@ -4465,12 +4507,13 @@ function entreEnLigne(liste, e){
   const s = classementEnLigne?.[liste];
   if(!s) return false;
   if(s.length < 10) return true;
-  return (liste === "routes" ? triRoutes : triInfini)(e, s[s.length - 1]) < 0;
+  return triDe(liste)(e, s[s.length - 1]) < 0;
 }
 // Envoi du score : le serveur refuse ce qui n'est pas vraisemblable, sans conséquence pour la partie.
 async function envoyerScore(liste, e){
   if(!EN_LIGNE) return;
   const corps = liste === "routes" ? {tableau: liste, nom: e.nom, routes: e.routes, temps: Math.round(e.temps)}
+    : liste === "quotidien" ? {tableau: liste, nom: e.nom, jour: e.jour, gagne: e.gagne, rangee: e.rangee, temps: Math.round(e.temps)}
     : {tableau: liste, nom: e.nom, serie: e.serie};
   try{
     const r = await fetch("/api/classement", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(corps)});
@@ -4481,6 +4524,60 @@ async function envoyerScore(liste, e){
 if(EN_LIGNE){
   signal("visite", {source: sourceVisite()});
   chargerClassementEnLigne();
+}
+
+</script>
+<script>
+/* =================== DÉFI DU JOUR (D50) =================== */
+// Une Route par jour, la même pour tout le monde : la date (UTC, comme le serveur) donne la graine,
+// la graine donne la carte, le gardien, le compagnon et tous les dés (voir Math.random dans
+// engine.js). Une seule tentative : gagnée ou perdue, le défi est fait jusqu'au lendemain.
+
+const CLE_QUOTIDIEN = "route1.quotidien";
+const jourDuDefi = () => new Date().toISOString().slice(0, 10);
+// Graine : hachage FNV-1a de la date, stable d'un navigateur à l'autre.
+function graineDuJour(jour){
+  let h = 2166136261;
+  for(const c of jour) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+  return h >>> 0;
+}
+const compagnonDuJour = jour => LINES[graineDuJour(jour) % LINES.length];
+// Résultat du défi d'aujourd'hui s'il est déjà joué, sinon null.
+function defiDuJour(){
+  try{ const d = JSON.parse(lire(CLE_QUOTIDIEN) || "null"); return d && d.jour === jourDuDefi() ? d : null; }
+  catch{ return null; }
+}
+function startQuotidien(){
+  const jour = jourDuDefi();
+  startGame(compagnonDuJour(jour), "lisiere", {seed: graineDuJour(jour), quotidien: jour});
+}
+// Fin du défi, gagné ou perdu : le résultat est gardé pour la journée, la partie effacée.
+function finirQuotidien(gagne){
+  const temps = run.duree || ((run.tempsJeu || 0) + (Date.now() - (run.depuis || Date.now())));
+  const r = {jour: run.quotidien, gagne: gagne ? 1 : 0, rangee: gagne ? 10 : rowOf(run.pos), temps: Math.round(temps)};
+  ecrire(CLE_QUOTIDIEN, JSON.stringify(r));
+  oublierPartie("quotidien");
+  return r;
+}
+const resumeDefi = r => r.gagne ? "gagné en " + fmtTime(r.temps) : "rangée " + r.rangee + "/10";
+// A sur « Quotidien » : déjà joué, on le dit ; en cours, on reprend ; sinon on le lance.
+function ouvrirQuotidien(){
+  sfx.click();
+  const fait = defiDuJour();
+  if(fait){ $("#title-save").textContent = "Défi du jour fait : " + resumeDefi(fait) + ". Reviens demain."; return; }
+  const code = lireSauvegarde("quotidien");
+  const d = code ? lireCode(code) : null;
+  if(d && d.run?.quotidien === jourDuDefi()){ reprendre(code); return; }
+  // Un défi d'hier jamais fini ne se reprend plus : un nouveau jour, un nouveau défi.
+  if(code) oublierPartie("quotidien");
+  startQuotidien();
+}
+// Sous l'entrée du titre : le compagnon du jour, ou le résultat.
+function majQuotidien(){
+  const fait = defiDuJour(), b = $("#titre-quotidien");
+  const quoi = fait ? "fait · " + resumeDefi(fait) : "avec " + compagnonDuJour(jourDuDefi()).stages[0].name;
+  b.querySelector("small").textContent = quoi;
+  b.setAttribute("aria-label", "Défi du jour, " + quoi);
 }
 
 </script>
@@ -4667,6 +4764,7 @@ function fermerSousMenu(){
 }
 $("#titre-route").onclick = () => ouvrirMode("route");
 $("#titre-infini").onclick = () => ouvrirMode("infini");
+$("#titre-quotidien").onclick = () => { fermerSousMenu(); ouvrirQuotidien(); };
 // Trio de départ (D34) : le trio classique d'abord, puis « Autre trio » en tire trois parmi les
 // 9 lignées, sans reprendre le trio affiché.
 let trio = LINES.filter(l=>l.starter);
@@ -4733,7 +4831,7 @@ function buildDex(){
 }
 
 // Une partie est une Route (lot 2) : la carte s'ouvre après le choix du compagnon.
-function startGame(line, routeId = "lisiere"){
+function startGame(line, routeId = "lisiere", opts = {}){
   lastLine = line;
   stats.playMs = totalPlayMs();
   playStart = Date.now();
@@ -4744,7 +4842,7 @@ function startGame(line, routeId = "lisiere"){
   buffs = {force:0, garde:0, charme:0, encens:0};
   camps = 0; bossPending = false; quest = null;
   enemy = null;
-  newRun(routeId, null);
+  newRun(routeId, null, 0, opts);
   signalPartie("route", line);
   busy = false;
   showMap();
@@ -4777,7 +4875,7 @@ function startInfini(line){
 const parQui = () => vaincuPar ? "K.O. par "+vaincuPar.nom+(vaincuPar.alpha ? " ALPHA" : "")+" N."+vaincuPar.lvl+". " : "";
 function gameOver(){
   // Une partie perdue ne se reprend pas : seul le dernier campement reste, pour s'entraîner.
-  oublierPartie(run.mode);
+  oublierPartie(emplacement());
   if(inRoute()){
     // Défaite sur une Route (D10) : la Route est terminée officiellement ; on peut s'entraîner
     // depuis le dernier campement, sans rien débloquer.
@@ -4795,6 +4893,12 @@ function gameOver(){
     $("#btn-lastcamp").textContent = "⛺ S'entraîner depuis le dernier campement";
     $("#btn-quick").textContent = "↺ Nouvelle Route, même compagnon";
     $("#btn-lastcamp").style.display = campSnapshot ? "" : "none";
+    // Défi du jour : une seule tentative, ni entraînement ni nouvelle partie derrière (D50).
+    if(run.quotidien){
+      $("#btn-lastcamp").style.display = $("#btn-quick").style.display = "none";
+      const r = finirQuotidien(false);
+      if(!run.importe){ demanderNom("quotidien", r, "Défi du jour : rangée "+r.rangee+"/10. Inscris tes initiales.", () => show("#v-over")); return; }
+    }else $("#btn-quick").style.display = "";
     show("#v-over");
     return;
   }

@@ -18,6 +18,8 @@ comprises, à partager tel quel. Le contact est dans « À propos ».
   la même équipe, ou la suite en mode infini.
 - **Mode infini** : le jeu d'origine. Des combats sans fin, un campement toutes les 3 victoires,
   des ALPHA qui rôdent, et une série à battre.
+- **Quotidien** : le défi du jour. Une Route, la même pour tout le monde (carte, gardien,
+  compagnon imposé, dés), une seule tentative par jour.
 
 ## Une Route
 
@@ -72,7 +74,7 @@ partie, A lance directement une nouvelle. B referme.
 - **À propos** : le projet (fait avec l'IA, et pourquoi), l'accessibilité et les données (aucun
   cookie, un bouton pour tout effacer), les modes et le vocabulaire, les commandes, les types,
   les crédits et le contact. Les pages longues se lisent par feuillets, ▼ Suite et ▲ Avant.
-- **Classement** : Routes franchies et séries du mode infini, avec des initiales de 3 lettres
+- **Classement** : Routes franchies, séries du mode infini et défi du jour, avec des initiales de 3 lettres
   façon borne d'arcade. Celui de ce navigateur toujours ; en ligne, un classement public en plus.
 
 ## En ligne (Netlify)

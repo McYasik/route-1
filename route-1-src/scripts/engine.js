@@ -63,6 +63,18 @@ const CAMP_EVERY = 3;
 // l'Au-delà et pour les vieux codes v1.
 let run = null;
 const inRoute = () => !!(run && run.mode === "route");
+// Défi du jour (D50) : tant qu'il dure, tout le hasard du jeu (combats, captures, butins) suit la
+// graine du jour, et son état voyage avec la partie (run.alea) : quitter puis reprendre continue
+// la même suite de tirages. Hors défi, le hasard ordinaire.
+const hasardLibre = Math.random;
+Math.random = () => {
+  if(!run || !run.quotidien || typeof run.alea !== "number") return hasardLibre();
+  run.alea = (run.alea + 0x6D2B79F5) >>> 0;
+  let t = run.alea;
+  t = Math.imul(t ^ (t >>> 15), t | 1);
+  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+};
 // Un bonus durable ne vaut que sur une Route en cours : il s'éteint dans l'Au-delà. Un bonus
 // temporaire et un durable identiques ne se cumulent pas.
 const buffActive = k => buffs[k] > 0 || !!(inRoute() && run.routeBuffs[k]);

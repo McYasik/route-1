@@ -45,6 +45,7 @@ architecture détaillée : `../docs/ARCHITECTURE.md`.
 - `scripts/sauvegarde.js` : sauvegarde automatique (stockage du navigateur), reprise, bouton Menu,
   classement local et saisie des initiales.
 - `scripts/en-ligne.js` : sur Netlify seulement, mesure anonyme et classement en ligne (D41).
+- `scripts/quotidien.js` : défi du jour (D50) : graine de la date, compagnon imposé, une tentative.
 - `scripts/pad.js` : clavier façon console (flèches, A, B), pavé cliquable, pilules du bas.
 - `scripts/main.js` : construction des écrans, boutons, démarrage d'une partie.
 

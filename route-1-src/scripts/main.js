@@ -20,6 +20,7 @@ function fermerSousMenu(){
 }
 $("#titre-route").onclick = () => ouvrirMode("route");
 $("#titre-infini").onclick = () => ouvrirMode("infini");
+$("#titre-quotidien").onclick = () => { fermerSousMenu(); ouvrirQuotidien(); };
 // Trio de départ (D34) : le trio classique d'abord, puis « Autre trio » en tire trois parmi les
 // 9 lignées, sans reprendre le trio affiché.
 let trio = LINES.filter(l=>l.starter);
@@ -86,7 +87,7 @@ function buildDex(){
 }
 
 // Une partie est une Route (lot 2) : la carte s'ouvre après le choix du compagnon.
-function startGame(line, routeId = "lisiere"){
+function startGame(line, routeId = "lisiere", opts = {}){
   lastLine = line;
   stats.playMs = totalPlayMs();
   playStart = Date.now();
@@ -97,7 +98,7 @@ function startGame(line, routeId = "lisiere"){
   buffs = {force:0, garde:0, charme:0, encens:0};
   camps = 0; bossPending = false; quest = null;
   enemy = null;
-  newRun(routeId, null);
+  newRun(routeId, null, 0, opts);
   signalPartie("route", line);
   busy = false;
   showMap();
@@ -130,7 +131,7 @@ function startInfini(line){
 const parQui = () => vaincuPar ? "K.O. par "+vaincuPar.nom+(vaincuPar.alpha ? " ALPHA" : "")+" N."+vaincuPar.lvl+". " : "";
 function gameOver(){
   // Une partie perdue ne se reprend pas : seul le dernier campement reste, pour s'entraîner.
-  oublierPartie(run.mode);
+  oublierPartie(emplacement());
   if(inRoute()){
     // Défaite sur une Route (D10) : la Route est terminée officiellement ; on peut s'entraîner
     // depuis le dernier campement, sans rien débloquer.
@@ -148,6 +149,12 @@ function gameOver(){
     $("#btn-lastcamp").textContent = "⛺ S'entraîner depuis le dernier campement";
     $("#btn-quick").textContent = "↺ Nouvelle Route, même compagnon";
     $("#btn-lastcamp").style.display = campSnapshot ? "" : "none";
+    // Défi du jour : une seule tentative, ni entraînement ni nouvelle partie derrière (D50).
+    if(run.quotidien){
+      $("#btn-lastcamp").style.display = $("#btn-quick").style.display = "none";
+      const r = finirQuotidien(false);
+      if(!run.importe){ demanderNom("quotidien", r, "Défi du jour : rangée "+r.rangee+"/10. Inscris tes initiales.", () => show("#v-over")); return; }
+    }else $("#btn-quick").style.display = "";
     show("#v-over");
     return;
   }

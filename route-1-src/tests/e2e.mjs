@@ -594,17 +594,35 @@ try{
       "page : la console tient dans la fenêtre, la page ne défile pas");
     // Écrans fixes (D42) : un écran simple tient dans l'écran de la console, sans défilement.
     const debordent = await s.js(`(() => { const out = [];
-      for(const id of ["#v-title", "#v-apropos", "#v-commandes", "#v-types", "#v-credits", "#v-pick", "#v-classement", "#v-nom"]){
+      for(const id of ["#v-title", "#v-apropos", "#v-commandes", "#v-types", "#v-credits", "#v-pick", "#v-nom"]){
         show(id); const v = document.querySelector(id); if(v.scrollHeight > v.clientHeight + 1) out.push(id); }
       // D46 : les écrans longs se lisent par feuillets ; chaque feuillet tient sans défilement.
       renderStats();
-      for(const id of ["#v-projet", "#v-donnees", "#v-modes", "#v-load", "#v-stats"]){
+      for(const id of ["#v-projet", "#v-donnees", "#v-modes", "#v-load", "#v-stats", "#v-classement"]){
         show(id); const v = document.querySelector(id), n = v.querySelectorAll(":scope > .feuillet").length;
         if(n < 2) out.push(id + " sans feuillets");
         for(let i = 0; i < n; i++){ feuillet(v, i); if(v.scrollHeight > v.clientHeight + 1) out.push(id + "#" + (i + 1)); }
       }
       show("#v-title"); return out.join(" "); })()`);
     verifier(!debordent, "écrans fixes : titre, menus, types, crédits, choix, classement, initiales et chaque feuillet sans défilement" + (debordent ? " [" + debordent + "]" : ""));
+    // Défi du jour (D50) : même compagnon, même carte et même premier adversaire à chaque départ du jour ;
+    // sauvegarde à part de la Route ; une fois fini, il est noté, classé et ne se rejoue pas.
+    const defi = await s.js(`(async () => {
+      oublierPartie("quotidien"); localStorage.removeItem(CLE_QUOTIDIEN);
+      show("#v-title"); startGame(LINES[2]); const routeAvant = JSON.stringify(routeMap.rows.map(r => r.map(n => n.kind)));
+      autoSave(); const routeSauvee = !!lire(clePartie("route"));
+      const tirer = () => { startQuotidien();
+        return {comp: team[0].line.name, carte: JSON.stringify(routeMap.rows.map(r => r.map(n => n.kind))), d: [Math.random(), Math.random()]}; };
+      const a = tirer(), b = tirer();
+      const memes = a.comp === compagnonDuJour(jourDuDefi()).name && a.comp === b.comp && a.carte === b.carte && a.d.join() === b.d.join();
+      autoSave(); const separe = !!lire(clePartie("quotidien")) && !!lire(clePartie("route"));
+      const r = finirQuotidien(false); const note = JSON.parse(lire(CLE_QUOTIDIEN) || "{}").jour === jourDuDefi() && !lire(clePartie("quotidien"));
+      ajouterScore("quotidien", {...r, nom: "DEF", id: 1}); renderClassement();
+      const classe = document.querySelector("#cl-quotidien").textContent.includes("DEF");
+      show("#v-title"); majTitre(); const avant = run; ouvrirQuotidien(); const refuse = run === avant && document.querySelector("#v-title").classList.contains("on") && document.querySelector("#title-save").textContent.includes("demain");
+      const fait = document.querySelector("#titre-quotidien").textContent.includes("fait");
+      return [memes, separe, note, classe, refuse, fait, routeSauvee].join(); })()`);
+    verifier(defi === "true,true,true,true,true,true,true", "défi du jour : même départ et mêmes dés, sauvegarde à part, noté, classé, une seule tentative [" + defi + "]");
     // Feuillets : ▼ passe à la page suivante, le numéro suit, et rouvrir l'écran repart de la première.
     verifier(await s.js(`(() => { show("#v-modes"); const v = document.querySelector("#v-modes");
       v.querySelector(".btn-suite").click(); const deux = v.querySelector(".feuillet-num").textContent === "2 / 3" && v.querySelectorAll(".feuillet")[1].hidden === false;

@@ -33,6 +33,7 @@
           <nav class="fenetre-gb menu-texte" aria-label="Menu principal">
             <button id="titre-route" data-mode="route">Route</button>
             <button id="titre-infini" data-mode="infini">Infini</button>
+            <button id="titre-quotidien">Quotidien<small></small></button>
             <button id="btn-load">Sauvegarde</button>
             <button id="btn-stats">Succès</button>
           </nav>
@@ -198,6 +199,8 @@
           arrière, et une défaite termine la Route.</p>
         <p><b>Mode infini</b> : des combats sans fin, un campement tous les trois. Ta série compte
           pour le classement.</p>
+        <p><b>Quotidien</b> : une Route par jour, la même pour tout le monde, compagnon imposé.
+          Une seule tentative.</p>
         </section>
         <section class="feuillet">
         <h3 class="h2-lcd">Vocabulaire</h3>
@@ -274,10 +277,15 @@
       <!-- CLASSEMENT LOCAL -->
       <div class="view" id="v-classement">
         <h2 class="h-lcd" tabindex="-1">Classement</h2>
-        <h3 class="h2-lcd">Routes franchies</h3>
-        <ol class="classement" id="cl-routes"></ol>
-        <h3 class="h2-lcd">Mode infini</h3>
-        <ol class="classement" id="cl-infini"></ol>
+        <!-- Trois classements, un par feuillet (D50) : Routes, infini, défi du jour. -->
+        <section class="feuillet"><h3 class="h2-lcd">Routes franchies</h3><ol class="classement" id="cl-routes"></ol></section>
+        <section class="feuillet"><h3 class="h2-lcd">Mode infini</h3><ol class="classement" id="cl-infini"></ol></section>
+        <section class="feuillet"><h3 class="h2-lcd">Défi du jour</h3><ol class="classement" id="cl-quotidien"></ol></section>
+        <div class="center-row feuillets-nav">
+          <button class="lcd-btn alt btn-prec">▲ Avant</button>
+          <span class="feuillet-num" aria-live="polite"></span>
+          <button class="lcd-btn alt btn-suite">▼ Suite</button>
+        </div>
         <p class="dexdesc" id="cl-note" role="status">Classement de ce navigateur.</p>
         <div class="center-row">
           <button class="lcd-btn alt" id="btn-cl-source" hidden>Voir : ce navigateur</button>
@@ -487,6 +495,7 @@
 <script src="scripts/stats.js"></script>
 <script src="scripts/sauvegarde.js"></script>
 <script src="scripts/en-ligne.js"></script>
+<script src="scripts/quotidien.js"></script>
 <script src="scripts/pad.js"></script>
 <script src="scripts/main.js"></script>
 </body>

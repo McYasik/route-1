@@ -493,3 +493,19 @@ Le Quotidien prendra la troisième ligne du menu quand il existera.
   peut aller ont un double cadre et un ▼ au-dessus.
 - **Statistiques et succès** : feuillets (statistiques par sept, succès par quatre), avec
   Suite, Avant et Retour ; les succès à obtenir sont en pointillés, lisibles.
+
+## D50. Le défi du jour (2026-12-22, demandé par Yasik)
+
+- **Décision** : une troisième entrée au titre, « Quotidien ». Une Route par jour, la même pour
+  tout le monde : la date (UTC) donne la graine, qui fixe la carte, le gardien, le compagnon imposé
+  et tous les dés de la partie (`Math.random` suit la graine tant qu'un défi est en cours). Une
+  seule tentative : gagné ou perdu, le défi est noté jusqu'au lendemain. Sa sauvegarde est à part
+  de la Route et du mode infini ; un défi d'hier jamais fini ne se reprend plus.
+- **Classement** : un troisième tableau, celui du jour seulement. Ordre : gagné, puis rangée
+  atteinte, puis temps. En ligne, le serveur accepte le jour même ou la veille (partie commencée
+  avant minuit), refuse un défi gagné sans rangée 10 ou en moins de 90 secondes.
+- **Pourquoi** : un classement n'a de sens que si tout le monde joue la même partie. La graine
+  seule de la carte ne suffisait pas, les combats tiraient leurs dés au hasard.
+- **Écarté** : rejouer le défi autant qu'on veut (le meilleur score irait à qui recharge le plus).
+- **Limite** : un joueur peut effacer ses données et rejouer le défi. Le classement en ligne
+  l'accepte ; la vraie protection demanderait de rejouer la partie côté serveur.

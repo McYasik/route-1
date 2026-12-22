@@ -20,8 +20,10 @@ function ligneSauvage(n){
 }
 
 // Nouvelle Route : état de partie et carte (ARCHITECTURE.md 3.4).
-function newRun(routeId, guardianChoice, palier = 0){
-  run = {mode:"route", routeId, seed:(Date.now() ^ (Math.random()*2**32)) >>> 0, gen:ROUTE_GEN,
+// opts.seed et opts.quotidien : le défi du jour (D50), même carte et mêmes dés pour tout le monde.
+function newRun(routeId, guardianChoice, palier = 0, opts = {}){
+  run = {mode:"route", routeId, seed:opts.seed ?? (Date.now() ^ (Math.random()*2**32)) >>> 0, gen:ROUTE_GEN,
+    quotidien: opts.quotidien || null, alea: opts.quotidien ? (opts.seed ^ 0x9E3779B9) >>> 0 : null,
     depart: LINES.indexOf(team[0].line),
     guardianChoice: guardianChoice ?? null, palier, phase:"map", pos:"r0c0", path:["r0c0"], lastCamp:null,
     routeBuffs:{force:false, garde:false, charme:false, encens:false}, pending:null, hint:null,
@@ -380,6 +382,13 @@ function endRoute(outcome){
   if(outcome === "win") signalRoute("gagnee");
   // D37 : une Route franchie peut entrer au classement local (initiales), avant le bilan.
   // Une Route reprise en cours depuis un code ne classe pas (D44, Q4).
+  // Défi du jour (D50) : son propre classement, du jour.
+  if(run.quotidien){
+    const r = finirQuotidien(true);
+    if(run.importe){ renderEnd(); return; }
+    demanderNom("quotidien", r, "Défi du jour gagné en "+fmtTime(r.temps)+". Inscris tes initiales.", renderEnd);
+    return;
+  }
   if(run.importe){ renderEnd(); return; }
   demanderNom("routes", {routes:(run.palier || 0) + 1, temps:run.duree},
     "Route franchie en "+fmtTime(run.duree)+". Inscris tes initiales au classement.", renderEnd);
@@ -398,7 +407,8 @@ function renderEnd(){
     " · "+pluriel(run.log.fierce, "rencontre féroce remportée", "rencontres féroces remportées") +
     (run.practice ? "<br><b>Entraînement</b> : cette victoire ne débloque rien." : "");
   $("#end-msg").textContent = "";
-  $("#btn-next-route").hidden = $("#btn-beyond").hidden = !!run.practice;
+  // Le défi du jour se joue une fois : ni Route suivante, ni mode infini derrière (D50).
+  $("#btn-next-route").hidden = $("#btn-beyond").hidden = !!run.practice || !!run.quotidien;
   renderReserve();
   show("#v-route-end");
 }

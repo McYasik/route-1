@@ -49,12 +49,13 @@ function entreEnLigne(liste, e){
   const s = classementEnLigne?.[liste];
   if(!s) return false;
   if(s.length < 10) return true;
-  return (liste === "routes" ? triRoutes : triInfini)(e, s[s.length - 1]) < 0;
+  return triDe(liste)(e, s[s.length - 1]) < 0;
 }
 // Envoi du score : le serveur refuse ce qui n'est pas vraisemblable, sans conséquence pour la partie.
 async function envoyerScore(liste, e){
   if(!EN_LIGNE) return;
   const corps = liste === "routes" ? {tableau: liste, nom: e.nom, routes: e.routes, temps: Math.round(e.temps)}
+    : liste === "quotidien" ? {tableau: liste, nom: e.nom, jour: e.jour, gagne: e.gagne, rangee: e.rangee, temps: Math.round(e.temps)}
     : {tableau: liste, nom: e.nom, serie: e.serie};
   try{
     const r = await fetch("/api/classement", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(corps)});

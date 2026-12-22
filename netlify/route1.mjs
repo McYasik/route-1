@@ -30,6 +30,8 @@ const lignee = v => entier(v, 0, LIGNEES.length - 1);
 const equipe = v => Array.isArray(v) && v.length >= 1 && v.length <= 6 && v.every(lignee);
 const alea = maintenant => maintenant.getTime() + '-' + Math.random().toString(36).slice(2, 8);
 const jourDe = d => d.toISOString().slice(0, 10);
+// Défi du jour : la veille est encore acceptée, pour une partie commencée avant minuit (UTC).
+const jourValide = (jour, maintenant) => jour === jourDe(maintenant) || jour === jourDe(new Date(maintenant.getTime() - 86_400_000));
 
 function json(texte) {
     if (typeof texte !== 'string' || texte.length > 600) {
@@ -138,7 +140,7 @@ export async function resumer(store, maintenant = new Date()) {
  * Valide un score envoyé par le jeu : initiales de 3 lettres et nombres vraisemblables.
  * @returns {{tableau: string, nom: string, routes?: number, temps?: number, serie?: number}|null}
  */
-export function lireScore(texte) {
+export function lireScore(texte, maintenant = new Date()) {
     const s = json(texte);
     if (!s || !/^[A-Z]{3}$/.test(s.nom ?? '')) {
         return null;
@@ -149,18 +151,30 @@ export function lireScore(texte) {
     if (s.tableau === 'infini' && entier(s.serie, 1, 9999)) {
         return {tableau: 'infini', nom: s.nom, serie: s.serie};
     }
+    // Défi du jour (D50) : gagné (rangée 10, temps vraisemblable) ou rangée atteinte.
+    if (s.tableau === 'quotidien' && typeof s.jour === 'string' && jourValide(s.jour, maintenant)
+        && entier(s.gagne, 0, 1) && entier(s.rangee, 0, 10) && (!s.gagne || s.rangee === 10)
+        && entier(s.temps, s.gagne ? ROUTE_MIN_MS : 0, 86_400_000)) {
+        return {tableau: 'quotidien', nom: s.nom, jour: s.jour, gagne: s.gagne, rangee: s.rangee, temps: s.temps};
+    }
     return null;
 }
 
 // Clé de classement : le meilleur score a la plus petite clé (compléments à zéro en tête).
 const zeros = (n, l) => String(n).padStart(l, '0');
 function cleScore(s, maintenant) {
+    if (s.tableau === 'quotidien') {
+        return ['quotidien', s.jour, 1 - s.gagne, zeros(10 - s.rangee, 2), zeros(s.temps, 9), s.nom, alea(maintenant)].join('/');
+    }
     return s.tableau === 'routes'
         ? ['routes', zeros(99 - s.routes, 2), zeros(s.temps, 9), s.nom, alea(maintenant)].join('/')
         : ['infini', zeros(9999 - s.serie, 4), s.nom, alea(maintenant)].join('/');
 }
 function lireCle(key) {
     const c = key.split('/');
+    if (c[0] === 'quotidien') {
+        return {nom: c[5], jour: c[1], gagne: 1 - Number(c[2]), rangee: 10 - Number(c[3]), temps: Number(c[4]), date: Number(c[6].split('-')[0])};
+    }
     return c[0] === 'routes'
         ? {nom: c[3], routes: 99 - Number(c[1]), temps: Number(c[2]), date: Number(c[4].split('-')[0])}
         : {nom: c[2], serie: 9999 - Number(c[1]), date: Number(c[3].split('-')[0])};
@@ -175,17 +189,19 @@ async function tableau(store, nom) {
 /** Ajoute un score validé, puis ne garde que les PLACES meilleurs du tableau. */
 export async function ajouterScore(store, score, maintenant = new Date()) {
     await store.set(cleScore(score, maintenant), '');
-    const cles = await tableau(store, score.tableau);
+    // Le défi du jour garde ses places jour par jour.
+    const cles = await tableau(store, score.tableau === 'quotidien' ? 'quotidien/' + score.jour : score.tableau);
     for (const cle of cles.slice(PLACES)) {
         await store.delete(cle);
     }
 }
 
-/** Les 10 premiers de chaque tableau. */
-export async function classement(store) {
+/** Les 10 premiers de chaque tableau ; pour le défi, ceux du jour. */
+export async function classement(store, maintenant = new Date()) {
     const out = {};
     for (const nom of ['routes', 'infini']) {
         out[nom] = (await tableau(store, nom)).slice(0, 10).map(lireCle);
     }
+    out.quotidien = (await tableau(store, 'quotidien/' + jourDe(maintenant))).slice(0, 10).map(lireCle);
     return out;
 }
