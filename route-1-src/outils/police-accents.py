@@ -1,7 +1,7 @@
 # Complète une police pixel pour le français : lettres accentuées (minuscules et capitales), dessinées
 # sur la grille de la police, au-dessus de chaque lettre de base (cédille dessous). Avec --extras,
 # ajoute aussi Œ, « », …, ·, tirets, / + % = et les espaces insécables (Early GameBoy, qui n'en a pas).
-# Usage : python3 outils/police-accents.py SOURCE.ttf SORTIE.ttf "Nom de famille" [--extras]
+# Usage : python3 outils/police-accents.py SOURCE.ttf SORTIE.ttf "Nom de famille" [--extras] [--capitales]
 import sys, math
 from fontTools.ttLib import TTFont
 from fontTools.pens.ttGlyphPen import TTGlyphPen
@@ -10,6 +10,7 @@ from fontTools.pens.recordingPen import RecordingPen
 
 src, dst, famille = sys.argv[1], sys.argv[2], sys.argv[3]
 extras = '--extras' in sys.argv
+capitales = '--capitales' in sys.argv
 t = TTFont(src)
 glyf, hmtx = t['glyf'], t['hmtx']
 order = t.getGlyphOrder()
@@ -67,7 +68,12 @@ def sans_point(g):
         if op in ('closePath', 'endPath'): contours.append(cur); cur = []
     if len(contours) < 2: return g
     bas = lambda c: min(pt[1] for _, pts in c for pt in pts)
-    contours.remove(max(contours, key=bas))
+    haut_de = lambda c: max(pt[1] for _, pts in c for pt in pts)
+    point = max(contours, key=bas)
+    autres = [c for c in contours if c is not point]
+    # Un vrai point est séparé du reste par du vide ; sinon (i dessiné comme un I), on garde tout.
+    if bas(point) <= max(haut_de(c) for c in autres): return g
+    contours.remove(point)
     tp = TTGlyphPen(None)
     for c in contours:
         for op, pts in c: getattr(tp, op)(*pts)
@@ -79,6 +85,9 @@ haut = 0
 for minus, (base, acc) in LETTRES.items():
     for ch, b in ((minus, base), (minus.upper(), base.upper())):
         if ord(b) not in best: continue
+        # Lettre accentuée déjà dessinée : on la garde, sauf les capitales avec --capitales (Cartouche
+        # dessine ses capitales accentuées à la hauteur des minuscules).
+        if ord(ch) in best and boite(best[ord(ch)]) is not None and not (capitales and ch.isupper()): continue
         g = best[ord(b)]
         if b == 'i': g = sans_point(g)
         xmin, ymin, xmax, ymax = boite(g)
@@ -128,6 +137,16 @@ for table in t['cmap'].tables:
 # Place au-dessus des capitales pour les accents.
 if haut > t['hhea'].ascent:
     t['hhea'].ascent = haut; t['OS/2'].usWinAscent = haut; t['OS/2'].sTypoAscender = haut
+# Hauteurs réelles des capitales et des minuscules dans OS/2 : font-size-adjust:cap-height s'y
+# fie pour égaliser les polices. Certaines sources les omettent (table OS/2 ancienne) ou les
+# déclarent fausses (Pokemon GB annonce 1875 pour un H de 877).
+def hauteur(car):
+    stylo = BoundsPen(gs); gs[best[ord(car)]].draw(stylo); return round(stylo.bounds[3])
+os2 = t['OS/2']
+if os2.version < 2:
+    os2.version = 2
+    os2.usDefaultChar, os2.usBreakChar, os2.usMaxContext = 0, 0x20, 0
+os2.sCapHeight, os2.sxHeight = hauteur('H'), hauteur('x')
 for rec in t['name'].names:
     if rec.nameID in (1, 4, 16):
         rec.string = famille

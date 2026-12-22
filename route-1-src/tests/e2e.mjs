@@ -648,11 +648,31 @@ try{
     await s.cdp("Input.dispatchKeyEvent", {type:"keyDown", key:"ArrowRight", code:"ArrowRight", windowsVirtualKeyCode:39});
     await s.cdp("Input.dispatchKeyEvent", {type:"keyUp", key:"ArrowRight", code:"ArrowRight", windowsVirtualKeyCode:39});
     const options = await s.js(`(() => { const f = getComputedStyle(document.querySelector(".screen")).fontFamily;
-      const ok = document.activeElement.id === "opt-police" && localStorage.getItem("route1.police") === "gbboot" && f.includes("GB Boot")
-        && document.querySelector("#opt-police .opt-val").textContent === "GB Boot";
+      const ok = document.activeElement.id === "opt-police" && localStorage.getItem("route1.police") === POLICES[1].id && f.includes(POLICES[1].famille.replace(/"/g, ""))
+        && document.querySelector("#opt-police .opt-val").textContent === POLICES[1].nom;
       changerPolice(-1); document.querySelector("#btn-options-back").click();
       return ok && document.activeElement.id === "btn-options" && localStorage.getItem("route1.police") === "early"; })()`);
     verifier(options && avantPolice.includes("Early"), "options : ▶ change la police de l'écran, gardée ; Retour revient sur Options");
+    // Polices (D54) : cinq au choix, même hauteur de capitale à l'écran (font-size-adjust), et des
+    // accents qui existent et passent au-dessus de la lettre, pour chaque police.
+    const polices = await s.js(`(async () => { await document.fonts.ready; const out = [];
+      if(POLICES.length !== 5 || !POLICES.some(p => p.nom === "Cartouche")) out.push("liste");
+      if(!/cap-height/.test(getComputedStyle(document.querySelector(".screen")).fontSizeAdjust)) out.push("ajustement");
+      // Les boutons remettent la police à zéro (raccourci font du navigateur) : ils doivent hériter.
+      if(!/cap-height/.test(getComputedStyle(document.querySelector("#opt-police")).fontSizeAdjust)) out.push("ajustement bouton");
+      const c = document.createElement("canvas").getContext("2d");
+      for(const p of POLICES.filter(p => p.id !== "navigateur")){
+        const fam = p.famille.split(",")[0];
+        await document.fonts.load("64px " + fam, "ÉÎîé");
+        c.font = "64px " + fam;
+        const h = t => c.measureText(t).actualBoundingBoxAscent;
+        if(!(h("É") > h("E") + 2)) out.push(p.id + " É");
+        if(!(h("Î") > h("I") + 2)) out.push(p.id + " Î");
+        if(!(h("î") > h("ı") - 1 && c.measureText("î").width > 0 && h("î") >= h("i") - 1)) out.push(p.id + " î");
+        if(!(c.measureText("é").width > 0 && h("é") > h("e") + 2)) out.push(p.id + " é");
+      }
+      return out.join(", "); })()`);
+    verifier(!polices, "polices : cinq au choix, capitales de même hauteur, accents au-dessus des lettres" + (polices ? " [" + polices + "]" : ""));
     // Retour des menus (Yasik) : le curseur revient sur le choix qui a ouvert l'écran ; à l'arrivée
     // sur un écran, il est sur le premier choix, pas sur le titre.
     const retourFocus = await s.js(`(() => { show("#v-title"); document.querySelector("#btn-load").focus(); document.querySelector("#btn-load").click();

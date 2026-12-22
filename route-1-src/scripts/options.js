@@ -7,6 +7,7 @@ const CLE_POLICE = "route1.police";
 // serre : écart entre les lettres. Early GameBoy a une chasse d'un cadratin, resserrée d'un pixel.
 const POLICES = [
   {id:"early", nom:"Early GameBoy", famille:'"Early GameBoy FR"', serre:"-.125em"},
+  {id:"cartouche", nom:"Cartouche", famille:'"Cartouche FR"', serre:"-.125em"},
   {id:"gbboot", nom:"GB Boot", famille:'"GB Boot FR"', serre:"0"},
   {id:"raster", nom:"Raster Forge", famille:'"Raster Forge FR"', serre:"0"},
   {id:"navigateur", nom:"Police du navigateur", famille:'"Courier New", ui-monospace, monospace', serre:"0"},

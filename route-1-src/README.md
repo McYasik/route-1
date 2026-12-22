@@ -80,6 +80,8 @@ version tout-en-un, tout est normal.
 ## Tests
 
 Depuis `route-1-src`, sans dépendance (Node 22 ou plus, Chrome pour le bout en bout) :
+- `python3 -I tests/polices.py` : chaque police d'écran déclare la vraie hauteur de ses capitales
+  (nécessaire à leur mise à la même taille, demande fontTools).
 - `node tests/run.js` : tests unitaires.
   - `rules.test.js` rejoue 699 scénarios de règles et les compare aux valeurs de référence
     (`tests/fixtures/regles.json`).

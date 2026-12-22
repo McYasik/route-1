@@ -552,6 +552,23 @@ Le Quotidien prendra la troisième ligne du menu quand il existera.
   de chaque police (GB Boot avait des accents vides, Raster Forge n'en avait pas).
 - **Écarté : Pokémon GB.** Police gratuite mais faite d'après la police d'un jeu Nintendo, sous un
   nom déposé, dans un dépôt public : risque de droits, et elle rapprocherait Route 1 d'un jeu
-  existant précis. À réintroduire seulement si Yasik le décide en connaissance de cause.
+  existant précis. À réintroduire seulement si Yasik le décide en connaissance de cause. Réintroduite
+  sous le nom Cartouche (D54).
 - **Licences** : `fonts/LICENCES.md`. GB Boot interdit l'usage commercial sans accord de
   l'auteur : à revoir si Route 1 devenait payant.
+
+## D54. Cartouche et polices de même taille (2026-12-22)
+
+- **Cartouche** : Pokemon GB entre dans les Options sous ce nom, à la demande de Yasik et en
+  connaissance du risque de droits noté en D53. Le nom ne renvoie à aucun jeu existant ; l'auteur
+  et la police d'origine restent cités dans les crédits et dans `fonts/LICENCES.md`.
+- **Même hauteur pour toutes** : l'écran règle `font-size-adjust:cap-height .75`, soit la hauteur
+  de capitale d'Early GameBoy (6 pixels sur 8). GB Boot, petite, grandit ; les autres s'alignent.
+  Les boutons héritent du réglage, que le navigateur leur retirait.
+- **Hauteurs déclarées** : ce réglage lit la hauteur de capitale déclarée par la police. Pokemon GB
+  annonçait 1 875 pour un H de 877 et sortait deux fois trop petite ; GB Boot n'en déclarait aucune.
+  `outils/police-accents.py` écrit maintenant les vraies hauteurs, et `tests/polices.py` le vérifie.
+- **Accents** : le script ne remplace plus un accent déjà dessiné, et `--capitales` impose les siens
+  sur les capitales (ceux de Pokemon GB avaient la hauteur des minuscules). Le point du i n'est
+  retiré que s'il est séparé de la lettre (le î de Raster Forge perdait la barre du I).
+

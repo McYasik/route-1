@@ -7,6 +7,7 @@
    tailles de l'écran sont réduites d'autant et l'écart entre lettres resserré d'un pixel. */
 @font-face{font-family:"Early GameBoy FR"; src:url("../fonts/EarlyGameBoyFR.ttf") format("truetype"); font-display:block;}
 /* Autres polices d'écran au choix (écran Options), licences dans fonts/LICENCES.md. */
+@font-face{font-family:"Cartouche FR"; src:url("../fonts/CartoucheFR.ttf") format("truetype"); font-display:block;}
 @font-face{font-family:"GB Boot FR"; src:url("../fonts/GBBootFR.ttf") format("truetype"); font-display:block;}
 @font-face{font-family:"Raster Forge FR"; src:url("../fonts/RasterForgeFR.ttf") format("truetype"); font-display:block;}
 :root{
@@ -55,9 +56,14 @@ body{
 .screen, .msgbox, .actions{
   font-family:var(--police-ecran, "Early GameBoy FR"), "Pixelify Sans", monospace; letter-spacing:var(--police-serre, -.125em); word-spacing:.25em;
   /* La police n'a pas de gras : un gras imité élargit et bave les lettres. */
-  font-synthesis:none;}
+  font-synthesis:none;
+  /* Toutes les polices à la même hauteur de capitale que Early GameBoy (6 pixels sur 8) : GB Boot,
+     petite, grandit ; les autres s'alignent. */
+  font-size-adjust:cap-height .75;}
 /* Une seule chasse à l'écran : les espacements pensés pour l'ancienne police ne s'appliquent plus. */
-:is(.screen, .msgbox, .actions) *{letter-spacing:inherit;}
+/* Les boutons et champs remettent la police à zéro (raccourci font du navigateur) : ils héritent
+   de la chasse et de l'ajustement de taille, sinon leur texte change de hauteur avec la police. */
+:is(.screen, .msgbox, .actions) *{letter-spacing:inherit; font-size-adjust:inherit;}
 .screen{
   position:relative; background:var(--lcd);
   background-image:linear-gradient(180deg, #f0ecd6 0%, var(--lcd) 30%, var(--lcd2) 100%);
