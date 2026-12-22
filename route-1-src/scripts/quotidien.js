@@ -42,10 +42,8 @@ function ouvrirQuotidien(){
   if(code) oublierPartie("quotidien");
   startQuotidien();
 }
-// Sous l'entrée du titre : le compagnon du jour, ou le résultat.
+// L'entrée du titre dit « Quotidien » tout court (Yasik) ; les aides techniques savent s'il est fait.
 function majQuotidien(){
-  const fait = defiDuJour(), b = $("#titre-quotidien");
-  const quoi = fait ? "fait · " + resumeDefi(fait) : "avec " + compagnonDuJour(jourDuDefi()).stages[0].name;
-  b.querySelector("small").textContent = quoi;
-  b.setAttribute("aria-label", "Défi du jour, " + quoi);
+  const fait = defiDuJour();
+  $("#titre-quotidien").setAttribute("aria-label", "Quotidien" + (fait ? ", fait : " + resumeDefi(fait) : ""));
 }

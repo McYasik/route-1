@@ -620,9 +620,20 @@ try{
       ajouterScore("quotidien", {...r, nom: "DEF", id: 1}); renderClassement();
       const classe = document.querySelector("#cl-quotidien").textContent.includes("DEF");
       show("#v-title"); majTitre(); const avant = run; ouvrirQuotidien(); const refuse = run === avant && document.querySelector("#v-title").classList.contains("on") && document.querySelector("#title-save").textContent.includes("demain");
-      const fait = document.querySelector("#titre-quotidien").textContent.includes("fait");
+      const fait = document.querySelector("#titre-quotidien").getAttribute("aria-label").includes("fait");
       return [memes, separe, note, classe, refuse, fait, routeSauvee].join(); })()`);
     verifier(defi === "true,true,true,true,true,true,true", "défi du jour : même départ et mêmes dés, sauvegarde à part, noté, classé, une seule tentative [" + defi + "]");
+    // Étape 7 : le Monstridex montre l'inconnu en silhouette sans nom, compte les vues et les obtenues
+    // (gardées dans le profil), et la police pixel embarquée est chargée.
+    const dex = await s.js(`(async () => {
+      stats.seen = {}; stats.caught = {}; team = [makeMon(LINES[0], 0, 5)]; box = [];
+      show("#v-title"); document.querySelector("#btn-dex").click();
+      const cartes = document.querySelectorAll("#dex-lines .card");
+      const ok = cartes[0].classList.contains("obtenu") && cartes[1].classList.contains("inconnu")
+        && !cartes[1].textContent.includes(LINES[0].stages[1].name)
+        && document.querySelector("#dex-compte").textContent === "Vus 1 / 27 · Obtenus 1 / 27" && !!stats.caught[LINES[0].stages[0].id];
+      await document.fonts.ready; return ok && document.fonts.check('12px "Pixelify Sans"'); })()`);
+    verifier(dex, "Monstridex : silhouette sans nom pour l'inconnu, vus et obtenus comptés ; police pixel chargée");
     // Feuillets : ▼ passe à la page suivante, le numéro suit, et rouvrir l'écran repart de la première.
     verifier(await s.js(`(() => { show("#v-modes"); const v = document.querySelector("#v-modes");
       v.querySelector(".btn-suite").click(); const deux = v.querySelector(".feuillet-num").textContent === "2 / 3" && v.querySelectorAll(".feuillet")[1].hidden === false;

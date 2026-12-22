@@ -368,6 +368,7 @@ async function tryCapture(){
     enemy.status = null;
     stats.captures++;
     stats.caughtLines[enemy.line.type] = 1;
+    (stats.caught || (stats.caught = {}))[stage(enemy).id] = 1;
     checkAch();
     if(team.length < 3){
       team.push(enemy);

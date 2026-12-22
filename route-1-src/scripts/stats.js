@@ -10,6 +10,14 @@ function freshStats(){
     maxStreak:0, drops:0, quests:0, dmgDealt:0, dmgTaken:0, capsThrown:0, statusInflicted:0,
     seen:{}, caughtLines:{}, playMs:0};
 }
+// Monstridex (étape 7) : une forme est « obtenue » dès qu'elle a été dans l'équipe ou la Boîte
+// (départ, capture, évolution). Gardé dans le profil, d'une partie à l'autre.
+function noterObtenus(){
+  const c = stats.caught || (stats.caught = {});
+  for(const m of [...(typeof team !== "undefined" ? team : []), ...(typeof box !== "undefined" ? box : [])]){
+    c[stage(m).id] = 1; stats.seen[stage(m).id] = 1;
+  }
+}
 function totalPlayMs(){ return stats.playMs + (playStart ? Date.now()-playStart : 0); }
 function fmtTime(ms){
   const s = Math.floor(ms/1000), h = Math.floor(s/3600), m = Math.floor((s%3600)/60), x = s%60;

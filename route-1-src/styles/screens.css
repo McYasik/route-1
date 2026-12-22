@@ -58,6 +58,11 @@
 .evoarrow{font-size:12px; text-align:center; color:var(--ink2); font-weight:bold;}
 .evoarrow small{display:block; font-size:7.5px; letter-spacing:0;}
 .linecards .card{cursor:default; padding:6px 3px;}
+/* Monstridex (étape 7) : silhouette d'encre pour l'inconnu, capsule pour l'obtenu. */
+.card.inconnu canvas{filter:brightness(0); opacity:.55;}
+.card.inconnu .slot{animation:none;}
+.card .pris{color:var(--ink); margin-right:3px;}
+#dex-compte{min-height:0; margin:2px 0 6px; text-align:center;}
 
 
 /* ---------- BOSS / PNJ / SAUVEGARDE ---------- */

@@ -25,6 +25,9 @@ html = html.replace(/<script src="([^"]+)"><\/script>/g,
 html = html.replace(/(?:\.\.\/)?images\/([\w.-]+)\.(png|ico)/g, (_, nom, ext) =>
   'data:image/' + (ext === 'ico' ? 'x-icon' : 'png') + ';base64,' +
   fs.readFileSync(path.join('images', nom + '.' + ext)).toString('base64'));
+// Police pixel (étape 7) : embarquée elle aussi, le jeu ne contacte aucun serveur de polices.
+html = html.replace(/(?:\.\.\/)?fonts\/([\w.-]+)\.ttf/g, (_, nom) =>
+  'data:font/ttf;base64,' + fs.readFileSync(path.join('fonts', nom + '.ttf')).toString('base64'));
 fs.mkdirSync('dist', {recursive:true});
 fs.writeFileSync('dist/route-1.html', html);
 console.log('dist/route-1.html généré (' + html.length + ' caractères, '

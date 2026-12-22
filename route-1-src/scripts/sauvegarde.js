@@ -23,6 +23,7 @@ function partieEnCours(){
   return team.some(m => m.hp > 0);
 }
 function autoSave(){
+  noterObtenus();
   // Temps de jeu réel de la partie (D44) : il s'accumule entre deux enregistrements, et ne
   // compte ni le temps passé onglet fermé ni la date inscrite dans un code.
   if(run && run.depuis){ run.tempsJeu = (run.tempsJeu || 0) + (Date.now() - run.depuis); run.depuis = Date.now(); }

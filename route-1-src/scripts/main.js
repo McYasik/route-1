@@ -52,27 +52,39 @@ function buildPick(){
     box.appendChild(c);
   });
 }
+// Monstridex comme objectif (étape 7, Q7) : une forme jamais vue reste une silhouette noire sans
+// nom ; vue, elle montre son nom et ses chiffres ; obtenue, elle porte la capsule ◉.
 function buildDex(){
-  const box = $("#dex-lines");
+  noterObtenus();
+  const box = $("#dex-lines"), vu = stats.seen, pris = stats.caught || {};
+  const nb = o => LINES.reduce((n, l) => n + l.stages.filter(st => o[st.id]).length, 0);
+  $("#dex-compte").textContent = "Vus " + nb(vu) + " / 27 · Obtenus " + nb(pris) + " / 27";
   box.innerHTML = "";
   LINES.forEach((l,li)=>{
+    const ligneVue = l.stages.some(st => vu[st.id]);
     const wrap = document.createElement("div");
     wrap.className = "dexline";
     const h = document.createElement("h4");
-    h.innerHTML = 'Lignée n°'+(li+1)+' · '+typeIco(l.type, 12)+' '+l.type;
+    h.innerHTML = 'Lignée n°'+(li+1)+' · '+(ligneVue ? typeIco(l.type, 12)+' '+l.type : '???');
     wrap.appendChild(h);
     const grid = document.createElement("div");
     grid.className = "linecards";
     l.stages.forEach((st,si)=>{
       const c = document.createElement("div");
-      c.className = "card";
-      c.innerHTML = '<div class="nm">'+st.name+'</div>' +
-        '<div class="meta">PV '+st.hp+' · ATQ '+st.atk+'</div>';
+      const connu = !!vu[st.id], obtenu = !!pris[st.id];
+      c.className = "card" + (connu ? "" : " inconnu") + (obtenu ? " obtenu" : "");
+      c.innerHTML = connu
+        ? '<div class="nm">'+(obtenu ? '<span class="pris" aria-hidden="true">◉</span>' : '')+st.name+'</div>' +
+          '<div class="meta">PV '+st.hp+' · ATQ '+st.atk+'</div>'
+        : '<div class="nm">???</div><div class="meta">jamais vu</div>';
+      if(connu) c.setAttribute("aria-label", st.name + (obtenu ? ", obtenu" : ", vu") + ". " + st.desc);
+      else c.setAttribute("aria-label", "Forme jamais vue");
+      c.setAttribute("role", "img");
       const slot = document.createElement("div"); slot.className = "slot";
-      if(l.ghost) slot.classList.add("float");
+      if(l.ghost && connu) slot.classList.add("float");
       slot.appendChild(makeSpriteCanvas(st.id, 54, true));
       c.insertBefore(slot, c.firstChild);
-      c.title = st.desc;
+      if(connu) c.title = st.desc;
       grid.appendChild(c);
       if(si < 2){
         const a = document.createElement("div");
@@ -235,7 +247,7 @@ $("#btn-next-route").onclick = async ()=>{ sfx.click(); await spendReserve(); ne
 $("#camp-title-btn").onclick = ()=>{ sfx.click(); show("#v-title"); };
 $("#btn-reroll").onclick = ()=>{ sfx.click(); autreTrio(); };
 $("#btn-pick-back").onclick = ()=>{ sfx.click(); show("#v-title"); };
-$("#btn-dex").onclick = ()=>{ if(ouvrirPage()) show("#v-dex"); };
+$("#btn-dex").onclick = ()=>{ if(ouvrirPage()){ buildDex(); show("#v-dex"); } };
 $("#btn-dex-back").onclick = ()=>{ sfx.click(); fermerPage(); };
 $("#confirm-non").onclick = ()=>{ sfx.click(); fermerConfirm(); };
 $("#btn-retry").onclick = ()=>{ sfx.click(); show("#v-title"); };

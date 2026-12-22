@@ -509,3 +509,15 @@ Le Quotidien prendra la troisième ligne du menu quand il existera.
 - **Écarté** : rejouer le défi autant qu'on veut (le meilleur score irait à qui recharge le plus).
 - **Limite** : un joueur peut effacer ses données et rejouer le défi. Le classement en ligne
   l'accepte ; la vraie protection demanderait de rejouer la partie côté serveur.
+
+## D51. Étape 7 : Monstridex comme objectif, police pixel, barres de console (2026-12-22)
+
+- **Monstridex** : une forme jamais vue est une silhouette d'encre, sans nom (« ??? », « jamais
+  vu ») ; vue, elle montre nom et chiffres ; obtenue (passée dans l'équipe ou la Boîte : départ,
+  capture, évolution), elle porte la capsule ◉. Un compteur « Vus x / 27 · Obtenus y / 27 » en
+  tête. Tout est gardé dans le profil, d'une partie à l'autre : c'est ce qui reste après une défaite.
+- **Police** : Pixelify Sans (SIL OFL 1.1), embarquée dans le fichier, sans serveur de polices.
+  Les symboles qu'elle n'a pas (◉ ▼ ▲ →) viennent de la police suivante.
+- **Barres de défilement** : épaisses, carrées, à l'encre, sur une glissière en pointillés
+  (Chrome, Safari) ; Firefox ne prend que les couleurs.
+- **Titre** : « Quotidien » tout court, sans compagnon annoncé (Yasik).

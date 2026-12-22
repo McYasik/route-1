@@ -45,6 +45,7 @@ architecture détaillée : `../docs/ARCHITECTURE.md`.
 - `scripts/sauvegarde.js` : sauvegarde automatique (stockage du navigateur), reprise, bouton Menu,
   classement local et saisie des initiales.
 - `scripts/en-ligne.js` : sur Netlify seulement, mesure anonyme et classement en ligne (D41).
+- `fonts/` : Pixelify Sans et sa licence SIL OFL (D51), embarquée par le build comme les images.
 - `scripts/quotidien.js` : défi du jour (D50) : graine de la date, compagnon imposé, une tentative.
 - `scripts/pad.js` : clavier façon console (flèches, A, B), pavé cliquable, pilules du bas.
 - `scripts/main.js` : construction des écrans, boutons, démarrage d'une partie.
