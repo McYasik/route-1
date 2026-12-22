@@ -153,7 +153,7 @@ function loadCode(code){
   if(d.v === 2 && d.run && d.run.mode === "route"){
     const r = d.run;
     if(!ROUTES[r.routeId] || !Number.isInteger(r.seed)) return {ok:false, err:CODE_ILLISIBLE};
-    if(r.gen !== ROUTE_GEN) return {ok:false, err:CODE_VERSION};
+    if(!GENS_CONNUS.includes(r.gen)) return {ok:false, err:CODE_VERSION};
     if(r.palier !== undefined && !entier(r.palier, 0, 50)) return {ok:false, err:CODE_ILLISIBLE};
     carte = genRoute(r.routeId, r.seed, r.gen, {guardian: r.guardianChoice ?? undefined, palier: r.palier || 0});
     const chemin = Array.isArray(r.path) ? r.path : [];
@@ -285,8 +285,8 @@ function campRow(m, where, idx){
   const info = document.createElement("div");
   info.className = "cinfo";
   const isLead = (where==="team" && idx===active);
-  info.innerHTML = '<div class="cname">'+(isLead?'<span class="lead">★</span> ':'')+stage(m).name+(m.alpha?' <span style="color:#8a2a20">α</span>':'')+
-    ' <span style="color:'+TYPE_COLORS[m.line.type]+'">·</span> N.'+m.lvl+'</div>'+
+  info.innerHTML = '<div class="cname">'+(isLead?'<span class="lead">★</span> ':'')+typeIco(m.line.type, 12)+' '+stage(m).name+(m.alpha?' <span style="color:#8a2a20">α</span>':'')+
+    ' N.'+m.lvl+'</div>'+
     '<div class="chp">'+m.hp+'/'+m.maxhp+' PV · '+m.line.type+'</div>'+
     '<div class="minihp"><i style="width:'+(m.hp/m.maxhp*100)+'%"></i></div>';
   row.appendChild(info);

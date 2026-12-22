@@ -41,15 +41,18 @@ h1.brand{margin:0; font-size:13px;}
 .map-paths line.done{stroke:var(--ink); stroke-width:4; stroke-dasharray:none; opacity:1;}
 .map-paths line.lit{stroke:var(--ink); stroke-width:3; stroke-dasharray:none; opacity:1;}
 
-.map-node{position:absolute; transform:translate(-50%, -50%); max-width:92px; min-height:44px;
-  display:flex; align-items:center; justify-content:center; gap:3px;
+/* Case compacte (D42) : pictogramme au-dessus, mot dessous, jamais coupé (bug 24). Les cases
+   étroites laissent voir les sentiers entre elles. */
+.map-node{position:absolute; transform:translate(-50%, -50%); max-width:68px; min-height:44px;
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px;
   font-family:inherit; font-size:9px; line-height:1.15; color:var(--ink); text-align:center;
   background:var(--lcd); border:1.5px dashed var(--ink2); border-radius:0; padding:3px 2px;
   cursor:default; overflow:hidden;}
 .map-node .ic{font-size:13px; font-weight:bold;}
 .map-node .mk{font-size:10px;}
 .map-node .mk:empty{display:none;}
-.map-node .lb{overflow-wrap:anywhere;}
+.map-node .lb{white-space:nowrap; font-size:8px;}
+.map-node .mk{position:absolute; top:1px; left:3px;}
 .map-node.s-hors{opacity:.45; background:transparent; border-style:dotted;}
 .map-node.s-parcourue{border:2px solid var(--ink); background:#d6d1b4;}
 /* La marque ● et la double bordure portent l'état ; la pulsation ne joue que 3 fois (WCAG 2.2.2). */

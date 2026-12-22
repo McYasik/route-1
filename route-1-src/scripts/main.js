@@ -30,7 +30,7 @@ function buildPick(){
     c.type = "button";
     c.className = "card";
     c.innerHTML = '<span class="nm">'+d.name+'</span>' +
-      '<span class="tpill" style="background:'+TYPE_COLORS[l.type]+'">'+l.type+'</span>';
+      typeIco(l.type, 14)+' <span class="tpill" style="background:'+TYPE_COLORS[l.type]+'">'+l.type+'</span>';
     c.setAttribute("aria-label", d.name+", type "+l.type+". "+d.desc);
     const slot = document.createElement("span"); slot.className = "slot";
     slot.appendChild(makeSpriteCanvas(d.id, 72));
@@ -47,7 +47,7 @@ function buildDex(){
     const wrap = document.createElement("div");
     wrap.className = "dexline";
     const h = document.createElement("h4");
-    h.innerHTML = 'Lignée n°'+(li+1)+' · <span style="color:'+TYPE_COLORS[l.type]+'">'+l.type+'</span>';
+    h.innerHTML = 'Lignée n°'+(li+1)+' · '+typeIco(l.type, 12)+' '+l.type;
     wrap.appendChild(h);
     const grid = document.createElement("div");
     grid.className = "linecards";
@@ -184,6 +184,13 @@ $("#btn-ap-projet").onclick = ()=>{ sfx.click(); show("#v-projet"); };
 $("#btn-ap-donnees").onclick = ()=>{ sfx.click(); $("#effacer-msg").textContent = ""; show("#v-donnees"); };
 $("#btn-ap-credits").onclick = ()=>{ sfx.click(); show("#v-credits"); };
 $("#btn-ap-commandes").onclick = ()=>{ sfx.click(); show("#v-commandes"); };
+$("#btn-ap-types").onclick = ()=>{ sfx.click(); show("#v-types"); };
+// Table des types : une ligne par type d'attaque des lignées, lue dans EFF (×2 et ×0,5).
+(() => {
+  const types = LINES.map(l => l.type), nom = t => typeIco(t, 12)+" "+t;
+  const liste = (t, f) => types.filter(d => f(effMult(t, d))).map(nom).join("<br>") || "—";
+  $("#types-body").innerHTML = types.map(t => '<tr><th scope="row">'+nom(t)+'</th><td>'+liste(t, m => m > 1)+'</td><td>'+liste(t, m => m < 1)+'</td></tr>').join("");
+})();
 document.querySelectorAll("[data-vers]").forEach(b => b.onclick = ()=>{ sfx.click(); show(b.dataset.vers); });
 // Effacer ses données : parties, classement, initiales ; seconde validation demandée.
 let effacerOk = 0;

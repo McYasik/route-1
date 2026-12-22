@@ -252,6 +252,12 @@ canvas.sprite{image-rendering:pixelated; image-rendering:crisp-edges; display:bl
 /* Message de combat qui attend A (D42) : la flèche de console en bas à droite. */
 .msgbox.attente::after{content:"▼"; position:absolute; right:8px; bottom:4px; font-size:9px;}
 .lcd-btn[hidden], .mini-btn[hidden]{display:none;}
+/* Icône de type (D42) : pixels nets, alignée sur le texte. */
+.tico{display:inline-block; vertical-align:-2px; image-rendering:pixelated; flex:none;}
+/* Table des types (D42) : compacte, lisible dans l'écran fixe. */
+.types{width:100%; border-collapse:collapse; font-size:9.5px; margin:4px 0;}
+.types th, .types td{border:1px solid var(--ink2); padding:2px 4px; text-align:left; vertical-align:top;}
+.types thead th{font-size:8.5px;}
 
 </style>
 <style>
@@ -435,15 +441,18 @@ h1.brand{margin:0; font-size:13px;}
 .map-paths line.done{stroke:var(--ink); stroke-width:4; stroke-dasharray:none; opacity:1;}
 .map-paths line.lit{stroke:var(--ink); stroke-width:3; stroke-dasharray:none; opacity:1;}
 
-.map-node{position:absolute; transform:translate(-50%, -50%); max-width:92px; min-height:44px;
-  display:flex; align-items:center; justify-content:center; gap:3px;
+/* Case compacte (D42) : pictogramme au-dessus, mot dessous, jamais coupé (bug 24). Les cases
+   étroites laissent voir les sentiers entre elles. */
+.map-node{position:absolute; transform:translate(-50%, -50%); max-width:68px; min-height:44px;
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px;
   font-family:inherit; font-size:9px; line-height:1.15; color:var(--ink); text-align:center;
   background:var(--lcd); border:1.5px dashed var(--ink2); border-radius:0; padding:3px 2px;
   cursor:default; overflow:hidden;}
 .map-node .ic{font-size:13px; font-weight:bold;}
 .map-node .mk{font-size:10px;}
 .map-node .mk:empty{display:none;}
-.map-node .lb{overflow-wrap:anywhere;}
+.map-node .lb{white-space:nowrap; font-size:8px;}
+.map-node .mk{position:absolute; top:1px; left:3px;}
 .map-node.s-hors{opacity:.45; background:transparent; border-style:dotted;}
 .map-node.s-parcourue{border:2px solid var(--ink); background:#d6d1b4;}
 /* La marque ● et la double bordure portent l'état ; la pulsation ne joue que 3 fois (WCAG 2.2.2). */
@@ -564,13 +573,14 @@ h1.brand{margin:0; font-size:13px;}
         </div>
       </div>
 
-      <!-- À PROPOS (D39, D40) : un menu à quatre entrées, chacune sa page dans l'écran. -->
+      <!-- À PROPOS (D39, D40, D42) : un menu à cinq entrées, chacune sa page dans l'écran. -->
       <div class="view" id="v-apropos">
         <h2 class="h-lcd" tabindex="-1">À propos</h2>
         <div class="menu-gb">
           <button class="lcd-btn alt" id="btn-ap-projet">▸ Le projet</button>
           <button class="lcd-btn alt" id="btn-ap-donnees">▸ Accessibilité et données</button>
           <button class="lcd-btn alt" id="btn-ap-commandes">▸ Commandes</button>
+          <button class="lcd-btn alt" id="btn-ap-types">▸ Types</button>
           <button class="lcd-btn alt" id="btn-ap-credits">▸ Crédits et contact</button>
         </div>
         <div class="center-row"><button class="lcd-btn alt" id="btn-ap-back" data-retour>Retour</button></div>
@@ -634,8 +644,20 @@ h1.brand{margin:0; font-size:13px;}
           <dt>Pavé sous l'écran</dt><dd>les mêmes touches à la souris ou au doigt</dd>
           <dt>Boutons du bas</dt><dd>Monstridex, Classement, À propos, depuis le titre</dd>
           <dt>Menu</dt><dd>en haut de la console : retour au titre, la partie reste enregistrée</dd>
-          <dt>Initiales</dt><dd>▲ ▼ change la lettre, ◀ ▶ passe à la suivante, ou tape-la</dd>
+          <dt>Initiales</dt><dd>▲ ▼ change la lettre, ◀ ▶ ou A passe à la suivante, ou tape-la ; « Valider » inscrit</dd>
         </dl>
+        <div class="center-row"><button class="lcd-btn alt" data-retour data-vers="#v-apropos">Retour</button></div>
+      </div>
+
+      <!-- Types (D42, Q1) : table construite depuis EFF au démarrage, toujours à jour des règles. -->
+      <div class="view page-gb" id="v-types">
+        <h2 class="h-lcd" tabindex="-1">Types</h2>
+        <table class="types">
+          <caption class="sr-only">Efficacité des attaques selon leur type</caption>
+          <thead><tr><th scope="col">Attaque</th><th scope="col">Super efficace contre</th><th scope="col">Peu efficace contre</th></tr></thead>
+          <tbody id="types-body"></tbody>
+        </table>
+        <p class="dexdesc">Super efficace : dégâts doublés. Peu efficace : dégâts divisés par deux.</p>
         <div class="center-row"><button class="lcd-btn alt" data-retour data-vers="#v-apropos">Retour</button></div>
       </div>
 
@@ -1321,7 +1343,9 @@ const ROUTES = {
 };
 
 // Version du générateur de carte : une graine ne redonne la même carte qu'à version égale.
-const ROUTE_GEN = 2; // 2 : deux sentiers sœurs n'ont jamais la même nature (D29)
+const ROUTE_GEN = 3; // 2 : deux sentiers sœurs n'ont jamais la même nature (D29) ; 3 : sentiers courts (D42)
+// Générateurs encore acceptés : une Route commencée avec le 2 se recharge à l'identique.
+const GENS_CONNUS = [2, 3];
 
 </script>
 <script>
@@ -1355,7 +1379,13 @@ function nodeById(map, id){
 // Relie deux rangées sans croisement : un chemin monotone dans la grille (i, j), chaque pas
 // avance i, j ou les deux, et chaque couple visité devient un sentier. Les sentiers suivent donc
 // l'ordre des colonnes. Une case a 1 ou 2 successeurs, toute case d'arrivée un prédécesseur.
-function relier(a, b, rng){
+// Générateur 3 (D42) : les testeurs voyaient des sentiers qui traversaient la carte. Un pas qui
+// créerait un sentier parti loin sur le côté est écarté quand un autre est possible.
+// Plus d'embranchements a été essayé : avec « 4 combats par chemin » et « sœurs de natures
+// différentes », presque aucune carte ne passait le contrôle. Les règles de chemin priment.
+// Le générateur 2 reste tel quel : une partie commencée avec lui se recharge à l'identique.
+const ecartX = (a, b, i, j) => Math.abs((i + .5) / a.length - (j + .5) / b.length);
+function relier(a, b, rng, gen){
   for(;;){
     const aretes = [[0, 0]];
     let i = 0, j = 0, ok = true;
@@ -1366,7 +1396,11 @@ function relier(a, b, rng){
       if(j < b.length - 1 && sorties < 2) pas.push([0, 1]);
       if(i === a.length - 1 && j < b.length - 1 && sorties >= 2){ ok = false; break; }
       const valides = pas.filter(([di, dj]) => j + dj < b.length);
-      const [di, dj] = rng.pick(valides);
+      let di, dj;
+      if(gen >= 3){
+        const proches = valides.filter(([x, y]) => ecartX(a, b, i + x, j + y) <= 0.34);
+        [di, dj] = rng.pick(proches.length ? proches : valides);
+      }else [di, dj] = rng.pick(valides);
       i += di; j += dj;
       aretes.push([i, j]);
     }
@@ -1402,13 +1436,13 @@ function famille(n){
 }
 
 // Une tentative de carte, de l'étape 2 à l'étape 5 de l'ordre de génération.
-function construire(R, gardien, rng){
+function construire(R, gardien, rng, gen){
   const rows = [];
   for(let r = 0; r < ROWS; r++){
     const n = r === 0 || r >= 9 ? 1 : r === 1 ? 2 : r === 5 ? 3 + rng.int(2) : 2 + rng.int(3);
     rows.push(Array.from({length:n}, (_, c) => ({id:nodeId(r, c), row:r, col:c, kind:"", next:[]})));
   }
-  for(let r = 0; r < ROWS - 1; r++) relier(rows[r], rows[r + 1], rng);
+  for(let r = 0; r < ROWS - 1; r++) relier(rows[r], rows[r + 1], rng, gen);
   const parents = id => rows.flat().filter(n => n.next.includes(id));
 
   rows[0][0].kind = "start";
@@ -1571,7 +1605,7 @@ function routeViolations(map){
 }
 
 function genRoute(routeId, seed, gen = ROUTE_GEN, opts = {}){
-  if(gen !== ROUTE_GEN) throw new Error(`version de générateur inconnue : ${gen}`);
+  if(!GENS_CONNUS.includes(gen)) throw new Error(`version de générateur inconnue : ${gen}`);
   const R = ROUTES[routeId];
   const rng = makeRng(routeSeed(routeId, seed));
   // Le gardien est toujours tiré, même s'il est choisi : le reste de la carte ne dépend pas du choix.
@@ -1590,13 +1624,13 @@ function genRoute(routeId, seed, gen = ROUTE_GEN, opts = {}){
   };
   // opts.essais ne sert qu'aux tests, pour forcer la carte de secours.
   for(let k = 0; k < (opts.essais ?? ESSAIS); k++){
-    const map = habiller(construire(R, gardien, rng), false);
+    const map = habiller(construire(R, gardien, rng, gen), false);
     if(!routeViolations(map).length) return monter(map);
   }
   // Carte de secours : la première carte valide d'une suite de graines fixe, pour ce gardien.
   for(let s = 1; s < 100000; s++){
     const r2 = makeRng(routeSeed(routeId, s * 7919));
-    const map = habiller(construire(R, gardien, r2), true);
+    const map = habiller(construire(R, gardien, r2, gen), true);
     if(!routeViolations(map).length) return monter(map);
   }
   throw new Error("aucune carte valide");
@@ -1740,6 +1774,35 @@ function drawSprite(canvas, id, flip=false){
 }
 // Vignette : les créatures passent par leur bande pixel art (sprites.js), les PNJ et la capsule
 // gardent leur grille 16x16.
+// Icônes de type (D42) : un pictogramme de 7×7 pixels sur une tuile de la couleur du type, cadre
+// d'encre. Le dessin prend l'encre ou le blanc de l'écran selon ce qui ressort le mieux sur la
+// couleur. Le type est aussi écrit à côté, ou lu par les aides techniques (lu = true).
+const GLYPHES_TYPE = {
+  Son:      ["...XX..","...X.X.","...X...","...X...",".XXX...","XXXX...",".XX...."],
+  Eau:      ["...X...","..XXX..","..XXX..",".XXXXX.",".XXXXX.",".XXXXX.","..XXX.."],
+  Plante:   ["....XXX","..XXXXX",".XXXX.X",".XXX.XX",".XX.XXX",".X.XXX.","X......"],
+  "Électrik":["...XXX.","..XXX..",".XXX...",".XXXXX.","...XX..","..XX...",".X....."],
+  Roche:    [".......","..XXX..",".XXXXX.","XX.XXXX","XXXX.XX","XXXXXXX","......."],
+  Spectre:  ["..XXX..",".XXXXX.","XX.X.XX","XXXXXXX","XXXXXXX","XXXXXXX","X.X.X.X"],
+  Glace:    ["X..X..X",".X.X.X.","..XXX..","XXXXXXX","..XXX..",".X.X.X.","X..X..X"],
+  Dragon:   ["X.....X","XX...XX",".XXXXX.",".X.X.X.",".XXXXX.","..X.X..","..XXX.."],
+  Poison:   ["..XXX..","...X...","...X...","..XXX..",".XXXXX.","XXXXXXX",".XXXXX."],
+};
+function typeIco(type, px = 14, lu = false){
+  const g = GLYPHES_TYPE[type];
+  if(!g) return "";
+  const fond = TYPE_COLORS[type];
+  // Luminance relative de la tuile : encre sur les couleurs claires, blanc d'écran sur les foncées.
+  const lin = c => { c = parseInt(c, 16) / 255; return c <= .03928 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4; };
+  const L = .2126*lin(fond.slice(1,3)) + .7152*lin(fond.slice(3,5)) + .0722*lin(fond.slice(5,7));
+  const trait = L > .18 ? "#2c3324" : "#f4f0dc";
+  let r = "";
+  g.forEach((ligne, y) => [...ligne].forEach((c, x) => { if(c === "X") r += '<rect x="'+(x+1)+'" y="'+(y+1)+'" width="1" height="1"/>'; }));
+  return '<svg class="tico" width="'+px+'" height="'+px+'" viewBox="0 0 9 9" shape-rendering="crispEdges" '+
+    (lu ? 'role="img" aria-label="type '+type+'"' : 'aria-hidden="true"')+'>'+
+    '<rect x=".5" y=".5" width="8" height="8" fill="'+fond+'" stroke="#2c3324" stroke-width="1"/>'+
+    '<g fill="'+trait+'">'+r+'</g></svg>';
+}
 function makeSpriteCanvas(id, size, echelleCommune){
   const c = document.createElement("canvas");
   c.className = "sprite";
@@ -1769,7 +1832,7 @@ const player = () => team[active];
 
 /* =================== ÉCRANS =================== */
 // Écrans du menu de la console, hors partie (D40).
-const VUES_MENU = ["#v-title", "#v-apropos", "#v-projet", "#v-donnees", "#v-commandes", "#v-credits",
+const VUES_MENU = ["#v-title", "#v-apropos", "#v-projet", "#v-donnees", "#v-commandes", "#v-types", "#v-credits",
   "#v-dex", "#v-classement", "#v-load"];
 function show(viewId){
   fermerConfirm(false);
@@ -1907,7 +1970,7 @@ function refreshBars(){
   $("#p-hp").style.width = (pr*100)+"%";
   $("#p-hp").style.background = hpColor(pr);
   $("#p-hptxt").textContent = Math.max(0,p.hp)+" / "+p.maxhp+" PV";
-  $("#p-name").textContent = stage(p).name + (p.alpha ? " α" : "");
+  $("#p-name").innerHTML = typeIco(p.line.type, 12, true)+" "+stage(p).name + (p.alpha ? " α" : "");
   $("#p-lvl").textContent = "N."+p.lvl;
   setStag("#p-status", p.status);
   $("#p-xp").style.width = (p.xp/xpNeed(p)*100)+"%";
@@ -1919,7 +1982,8 @@ function refreshBars(){
     const er = Math.max(0,enemy.hp)/enemy.maxhp;
     $("#e-hp").style.width = (er*100)+"%";
     $("#e-hp").style.background = hpColor(er);
-    $("#e-name").textContent = stage(enemy).name + (enemy.boss ? " ALPHA" : "");
+    // Le type de l'adversaire se voit dès son apparition (D42, Q1).
+    $("#e-name").innerHTML = typeIco(enemy.line.type, 12, true)+" "+stage(enemy).name + (enemy.boss ? " ALPHA" : "");
     $("#e-lvl").textContent = "N."+enemy.lvl;
     setStag("#e-status", enemy.status);
   }
@@ -2698,7 +2762,7 @@ function loadCode(code){
   if(d.v === 2 && d.run && d.run.mode === "route"){
     const r = d.run;
     if(!ROUTES[r.routeId] || !Number.isInteger(r.seed)) return {ok:false, err:CODE_ILLISIBLE};
-    if(r.gen !== ROUTE_GEN) return {ok:false, err:CODE_VERSION};
+    if(!GENS_CONNUS.includes(r.gen)) return {ok:false, err:CODE_VERSION};
     if(r.palier !== undefined && !entier(r.palier, 0, 50)) return {ok:false, err:CODE_ILLISIBLE};
     carte = genRoute(r.routeId, r.seed, r.gen, {guardian: r.guardianChoice ?? undefined, palier: r.palier || 0});
     const chemin = Array.isArray(r.path) ? r.path : [];
@@ -2830,8 +2894,8 @@ function campRow(m, where, idx){
   const info = document.createElement("div");
   info.className = "cinfo";
   const isLead = (where==="team" && idx===active);
-  info.innerHTML = '<div class="cname">'+(isLead?'<span class="lead">★</span> ':'')+stage(m).name+(m.alpha?' <span style="color:#8a2a20">α</span>':'')+
-    ' <span style="color:'+TYPE_COLORS[m.line.type]+'">·</span> N.'+m.lvl+'</div>'+
+  info.innerHTML = '<div class="cname">'+(isLead?'<span class="lead">★</span> ':'')+typeIco(m.line.type, 12)+' '+stage(m).name+(m.alpha?' <span style="color:#8a2a20">α</span>':'')+
+    ' N.'+m.lvl+'</div>'+
     '<div class="chp">'+m.hp+'/'+m.maxhp+' PV · '+m.line.type+'</div>'+
     '<div class="minihp"><i style="width:'+(m.hp/m.maxhp*100)+'%"></i></div>';
   row.appendChild(info);
@@ -3089,7 +3153,7 @@ function renderMap(){
       b.dataset.id = n.id;
       const p = pos(n);
       b.style.left = p.x+"%"; b.style.top = p.y+"px";
-      b.style.width = "calc("+(100 / routeMap.rows[r].length)+"% - 10px)";
+      b.style.width = "min(68px, calc("+(100 / routeMap.rows[r].length)+"% - 10px))";
       const marque = etat === "parcourue" ? "✓" : etat === "ici" ? "●" : "";
       const icone = n.kind === "camp" || n.kind === "vigil" ? ico("camp") : '<span class="ic">'+ICONES[n.kind]+'</span>';
       b.innerHTML = '<span class="mk" aria-hidden="true">'+marque+'</span><span aria-hidden="true">'+icone+'</span><span class="lb" aria-hidden="true">'+shortLabel(n)+'</span>';
@@ -3106,12 +3170,15 @@ function renderMap(){
       el.appendChild(b);
     }
   }
+  highlight(null);
 }
 
-// Affordance sans texte : au survol ou au focus, les sentiers encore possibles s'éclairent.
+// Affordance sans texte (D42) : les sentiers encore possibles sont toujours éclairés, sans survol.
+// Sans curseur sur la carte, tout l'avenir depuis la position ; avec le curseur sur une case,
+// seulement ce que cette case ouvre jusqu'au gardien.
 function highlight(id){
   const el = $("#map-inner");
-  const lit = id ? descendants(routeMap, id) : null;
+  const lit = descendants(routeMap, id || run.pos);
   const row = rowOf(run.pos);
   el.querySelectorAll(".map-node").forEach(b => {
     const r = rowOf(b.dataset.id);
@@ -3174,7 +3241,7 @@ function equipeHtml(){
   let h = '<ul class="map-team">';
   team.forEach((m, i) => {
     const etat = m.hp <= 0 ? " · K.O." : m.status ? " · "+STATUS[m.status.k].tag : "";
-    h += '<li class="'+(m.hp <= 0 ? "ko" : "")+'"><span class="nm">'+(i === active ? '<span aria-hidden="true">★ </span><span class="sr-only">En tête : </span>' : "")+stage(m).name+" N."+m.lvl+'</span>' +
+    h += '<li class="'+(m.hp <= 0 ? "ko" : "")+'"><span class="nm">'+(i === active ? '<span aria-hidden="true">★ </span><span class="sr-only">En tête : </span>' : "")+typeIco(m.line.type, 12, true)+" "+stage(m).name+" N."+m.lvl+'</span>' +
       '<span class="hp">'+Math.max(0, m.hp)+"/"+m.maxhp+" PV"+etat+'</span>' +
       '<span class="minihp" aria-hidden="true"><i style="width:'+Math.max(0, m.hp)/m.maxhp*100+'%"></i></span></li>';
   });
@@ -3361,7 +3428,7 @@ function renderReserve(){
   ul.className = "map-team";
   [...team, ...box].forEach(m => {
     const li = document.createElement("li");
-    li.innerHTML = '<span class="nm">'+stage(m).name+(m.alpha ? " α" : "")+" N."+m.lvl+'</span><span class="hp">'+m.line.type+(box.includes(m) ? " · Boîte" : "")+'</span>';
+    li.innerHTML = '<span class="nm">'+typeIco(m.line.type, 12)+" "+stage(m).name+(m.alpha ? " α" : "")+" N."+m.lvl+'</span><span class="hp">'+m.line.type+(box.includes(m) ? " · Boîte" : "")+'</span>';
     if(run.reserve > 0){
       const don = Math.min(run.part, run.reserve);
       const b = document.createElement("button");
@@ -3972,7 +4039,7 @@ function buildPick(){
     c.type = "button";
     c.className = "card";
     c.innerHTML = '<span class="nm">'+d.name+'</span>' +
-      '<span class="tpill" style="background:'+TYPE_COLORS[l.type]+'">'+l.type+'</span>';
+      typeIco(l.type, 14)+' <span class="tpill" style="background:'+TYPE_COLORS[l.type]+'">'+l.type+'</span>';
     c.setAttribute("aria-label", d.name+", type "+l.type+". "+d.desc);
     const slot = document.createElement("span"); slot.className = "slot";
     slot.appendChild(makeSpriteCanvas(d.id, 72));
@@ -3989,7 +4056,7 @@ function buildDex(){
     const wrap = document.createElement("div");
     wrap.className = "dexline";
     const h = document.createElement("h4");
-    h.innerHTML = 'Lignée n°'+(li+1)+' · <span style="color:'+TYPE_COLORS[l.type]+'">'+l.type+'</span>';
+    h.innerHTML = 'Lignée n°'+(li+1)+' · '+typeIco(l.type, 12)+' '+l.type;
     wrap.appendChild(h);
     const grid = document.createElement("div");
     grid.className = "linecards";
@@ -4126,6 +4193,13 @@ $("#btn-ap-projet").onclick = ()=>{ sfx.click(); show("#v-projet"); };
 $("#btn-ap-donnees").onclick = ()=>{ sfx.click(); $("#effacer-msg").textContent = ""; show("#v-donnees"); };
 $("#btn-ap-credits").onclick = ()=>{ sfx.click(); show("#v-credits"); };
 $("#btn-ap-commandes").onclick = ()=>{ sfx.click(); show("#v-commandes"); };
+$("#btn-ap-types").onclick = ()=>{ sfx.click(); show("#v-types"); };
+// Table des types : une ligne par type d'attaque des lignées, lue dans EFF (×2 et ×0,5).
+(() => {
+  const types = LINES.map(l => l.type), nom = t => typeIco(t, 12)+" "+t;
+  const liste = (t, f) => types.filter(d => f(effMult(t, d))).map(nom).join("<br>") || "—";
+  $("#types-body").innerHTML = types.map(t => '<tr><th scope="row">'+nom(t)+'</th><td>'+liste(t, m => m > 1)+'</td><td>'+liste(t, m => m < 1)+'</td></tr>').join("");
+})();
 document.querySelectorAll("[data-vers]").forEach(b => b.onclick = ()=>{ sfx.click(); show(b.dataset.vers); });
 // Effacer ses données : parties, classement, initiales ; seconde validation demandée.
 let effacerOk = 0;

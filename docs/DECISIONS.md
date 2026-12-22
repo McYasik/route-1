@@ -402,3 +402,18 @@ Sept profils, 49 parties, note moyenne 6,1/10. La synthèse annotée par Yasik r
 - **Esthétique** : ni emoji en couleur ; barres de défilement visibles, épaisses, en blocs, aux
   couleurs de l'écran ; une police pixel libre, intégrée au fichier (aucun serveur extérieur).
 - **Plus tard** : un format quotidien, même graine pour tous, avec son classement.
+
+## D43. Générateur de carte 3 : des sentiers courts (2026-12-22)
+
+- **Constat** : les testeurs lisaient mal les sentiers, qui pouvaient traverser la carte d'un bord
+  à l'autre (écart jusqu'à 0,63 de la largeur) et passaient sous des cases larges.
+- **Décision** : `ROUTE_GEN = 3`. Un pas qui créerait un sentier de plus de 0,34 de largeur est
+  écarté quand un autre est possible (écart maximal mesuré 0,38, sentiers longs 7 % au lieu de
+  14 %). Les cases sont plus étroites (68 px au plus, mot dessous jamais coupé), et les sentiers
+  encore possibles restent éclairés en permanence, sans survol.
+- **Compatibilité** : le générateur 2 est conservé à l'identique (vérifié sur 300 graines) ; une
+  Route commencée avec lui se recharge.
+- **Écarté** : forcer plus d'embranchements. Avec « 4 à 8 combats par chemin » et « deux sœurs de
+  natures différentes », moins d'une carte sur sept passait le contrôle. Un chemin offre toujours
+  en moyenne 3 rangées de vrai choix sur 7 ; à revoir avec les statistiques Netlify et la
+  deuxième vague de testeurs, en assouplissant une des deux règles si besoin.

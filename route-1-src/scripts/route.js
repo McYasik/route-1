@@ -28,7 +28,13 @@ function nodeById(map, id){
 // Relie deux rangées sans croisement : un chemin monotone dans la grille (i, j), chaque pas
 // avance i, j ou les deux, et chaque couple visité devient un sentier. Les sentiers suivent donc
 // l'ordre des colonnes. Une case a 1 ou 2 successeurs, toute case d'arrivée un prédécesseur.
-function relier(a, b, rng){
+// Générateur 3 (D42) : les testeurs voyaient des sentiers qui traversaient la carte. Un pas qui
+// créerait un sentier parti loin sur le côté est écarté quand un autre est possible.
+// Plus d'embranchements a été essayé : avec « 4 combats par chemin » et « sœurs de natures
+// différentes », presque aucune carte ne passait le contrôle. Les règles de chemin priment.
+// Le générateur 2 reste tel quel : une partie commencée avec lui se recharge à l'identique.
+const ecartX = (a, b, i, j) => Math.abs((i + .5) / a.length - (j + .5) / b.length);
+function relier(a, b, rng, gen){
   for(;;){
     const aretes = [[0, 0]];
     let i = 0, j = 0, ok = true;
@@ -39,7 +45,11 @@ function relier(a, b, rng){
       if(j < b.length - 1 && sorties < 2) pas.push([0, 1]);
       if(i === a.length - 1 && j < b.length - 1 && sorties >= 2){ ok = false; break; }
       const valides = pas.filter(([di, dj]) => j + dj < b.length);
-      const [di, dj] = rng.pick(valides);
+      let di, dj;
+      if(gen >= 3){
+        const proches = valides.filter(([x, y]) => ecartX(a, b, i + x, j + y) <= 0.34);
+        [di, dj] = rng.pick(proches.length ? proches : valides);
+      }else [di, dj] = rng.pick(valides);
       i += di; j += dj;
       aretes.push([i, j]);
     }
@@ -75,13 +85,13 @@ function famille(n){
 }
 
 // Une tentative de carte, de l'étape 2 à l'étape 5 de l'ordre de génération.
-function construire(R, gardien, rng){
+function construire(R, gardien, rng, gen){
   const rows = [];
   for(let r = 0; r < ROWS; r++){
     const n = r === 0 || r >= 9 ? 1 : r === 1 ? 2 : r === 5 ? 3 + rng.int(2) : 2 + rng.int(3);
     rows.push(Array.from({length:n}, (_, c) => ({id:nodeId(r, c), row:r, col:c, kind:"", next:[]})));
   }
-  for(let r = 0; r < ROWS - 1; r++) relier(rows[r], rows[r + 1], rng);
+  for(let r = 0; r < ROWS - 1; r++) relier(rows[r], rows[r + 1], rng, gen);
   const parents = id => rows.flat().filter(n => n.next.includes(id));
 
   rows[0][0].kind = "start";
@@ -244,7 +254,7 @@ function routeViolations(map){
 }
 
 function genRoute(routeId, seed, gen = ROUTE_GEN, opts = {}){
-  if(gen !== ROUTE_GEN) throw new Error(`version de générateur inconnue : ${gen}`);
+  if(!GENS_CONNUS.includes(gen)) throw new Error(`version de générateur inconnue : ${gen}`);
   const R = ROUTES[routeId];
   const rng = makeRng(routeSeed(routeId, seed));
   // Le gardien est toujours tiré, même s'il est choisi : le reste de la carte ne dépend pas du choix.
@@ -263,13 +273,13 @@ function genRoute(routeId, seed, gen = ROUTE_GEN, opts = {}){
   };
   // opts.essais ne sert qu'aux tests, pour forcer la carte de secours.
   for(let k = 0; k < (opts.essais ?? ESSAIS); k++){
-    const map = habiller(construire(R, gardien, rng), false);
+    const map = habiller(construire(R, gardien, rng, gen), false);
     if(!routeViolations(map).length) return monter(map);
   }
   // Carte de secours : la première carte valide d'une suite de graines fixe, pour ce gardien.
   for(let s = 1; s < 100000; s++){
     const r2 = makeRng(routeSeed(routeId, s * 7919));
-    const map = habiller(construire(R, gardien, r2), true);
+    const map = habiller(construire(R, gardien, r2, gen), true);
     if(!routeViolations(map).length) return monter(map);
   }
   throw new Error("aucune carte valide");

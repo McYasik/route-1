@@ -14,6 +14,35 @@ function drawSprite(canvas, id, flip=false){
 }
 // Vignette : les créatures passent par leur bande pixel art (sprites.js), les PNJ et la capsule
 // gardent leur grille 16x16.
+// Icônes de type (D42) : un pictogramme de 7×7 pixels sur une tuile de la couleur du type, cadre
+// d'encre. Le dessin prend l'encre ou le blanc de l'écran selon ce qui ressort le mieux sur la
+// couleur. Le type est aussi écrit à côté, ou lu par les aides techniques (lu = true).
+const GLYPHES_TYPE = {
+  Son:      ["...XX..","...X.X.","...X...","...X...",".XXX...","XXXX...",".XX...."],
+  Eau:      ["...X...","..XXX..","..XXX..",".XXXXX.",".XXXXX.",".XXXXX.","..XXX.."],
+  Plante:   ["....XXX","..XXXXX",".XXXX.X",".XXX.XX",".XX.XXX",".X.XXX.","X......"],
+  "Électrik":["...XXX.","..XXX..",".XXX...",".XXXXX.","...XX..","..XX...",".X....."],
+  Roche:    [".......","..XXX..",".XXXXX.","XX.XXXX","XXXX.XX","XXXXXXX","......."],
+  Spectre:  ["..XXX..",".XXXXX.","XX.X.XX","XXXXXXX","XXXXXXX","XXXXXXX","X.X.X.X"],
+  Glace:    ["X..X..X",".X.X.X.","..XXX..","XXXXXXX","..XXX..",".X.X.X.","X..X..X"],
+  Dragon:   ["X.....X","XX...XX",".XXXXX.",".X.X.X.",".XXXXX.","..X.X..","..XXX.."],
+  Poison:   ["..XXX..","...X...","...X...","..XXX..",".XXXXX.","XXXXXXX",".XXXXX."],
+};
+function typeIco(type, px = 14, lu = false){
+  const g = GLYPHES_TYPE[type];
+  if(!g) return "";
+  const fond = TYPE_COLORS[type];
+  // Luminance relative de la tuile : encre sur les couleurs claires, blanc d'écran sur les foncées.
+  const lin = c => { c = parseInt(c, 16) / 255; return c <= .03928 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4; };
+  const L = .2126*lin(fond.slice(1,3)) + .7152*lin(fond.slice(3,5)) + .0722*lin(fond.slice(5,7));
+  const trait = L > .18 ? "#2c3324" : "#f4f0dc";
+  let r = "";
+  g.forEach((ligne, y) => [...ligne].forEach((c, x) => { if(c === "X") r += '<rect x="'+(x+1)+'" y="'+(y+1)+'" width="1" height="1"/>'; }));
+  return '<svg class="tico" width="'+px+'" height="'+px+'" viewBox="0 0 9 9" shape-rendering="crispEdges" '+
+    (lu ? 'role="img" aria-label="type '+type+'"' : 'aria-hidden="true"')+'>'+
+    '<rect x=".5" y=".5" width="8" height="8" fill="'+fond+'" stroke="#2c3324" stroke-width="1"/>'+
+    '<g fill="'+trait+'">'+r+'</g></svg>';
+}
 function makeSpriteCanvas(id, size, echelleCommune){
   const c = document.createElement("canvas");
   c.className = "sprite";
@@ -43,7 +72,7 @@ const player = () => team[active];
 
 /* =================== ÉCRANS =================== */
 // Écrans du menu de la console, hors partie (D40).
-const VUES_MENU = ["#v-title", "#v-apropos", "#v-projet", "#v-donnees", "#v-commandes", "#v-credits",
+const VUES_MENU = ["#v-title", "#v-apropos", "#v-projet", "#v-donnees", "#v-commandes", "#v-types", "#v-credits",
   "#v-dex", "#v-classement", "#v-load"];
 function show(viewId){
   fermerConfirm(false);
@@ -181,7 +210,7 @@ function refreshBars(){
   $("#p-hp").style.width = (pr*100)+"%";
   $("#p-hp").style.background = hpColor(pr);
   $("#p-hptxt").textContent = Math.max(0,p.hp)+" / "+p.maxhp+" PV";
-  $("#p-name").textContent = stage(p).name + (p.alpha ? " α" : "");
+  $("#p-name").innerHTML = typeIco(p.line.type, 12, true)+" "+stage(p).name + (p.alpha ? " α" : "");
   $("#p-lvl").textContent = "N."+p.lvl;
   setStag("#p-status", p.status);
   $("#p-xp").style.width = (p.xp/xpNeed(p)*100)+"%";
@@ -193,7 +222,8 @@ function refreshBars(){
     const er = Math.max(0,enemy.hp)/enemy.maxhp;
     $("#e-hp").style.width = (er*100)+"%";
     $("#e-hp").style.background = hpColor(er);
-    $("#e-name").textContent = stage(enemy).name + (enemy.boss ? " ALPHA" : "");
+    // Le type de l'adversaire se voit dès son apparition (D42, Q1).
+    $("#e-name").innerHTML = typeIco(enemy.line.type, 12, true)+" "+stage(enemy).name + (enemy.boss ? " ALPHA" : "");
     $("#e-lvl").textContent = "N."+enemy.lvl;
     setStag("#e-status", enemy.status);
   }

@@ -125,7 +125,7 @@ function renderMap(){
       b.dataset.id = n.id;
       const p = pos(n);
       b.style.left = p.x+"%"; b.style.top = p.y+"px";
-      b.style.width = "calc("+(100 / routeMap.rows[r].length)+"% - 10px)";
+      b.style.width = "min(68px, calc("+(100 / routeMap.rows[r].length)+"% - 10px))";
       const marque = etat === "parcourue" ? "✓" : etat === "ici" ? "●" : "";
       const icone = n.kind === "camp" || n.kind === "vigil" ? ico("camp") : '<span class="ic">'+ICONES[n.kind]+'</span>';
       b.innerHTML = '<span class="mk" aria-hidden="true">'+marque+'</span><span aria-hidden="true">'+icone+'</span><span class="lb" aria-hidden="true">'+shortLabel(n)+'</span>';
@@ -142,12 +142,15 @@ function renderMap(){
       el.appendChild(b);
     }
   }
+  highlight(null);
 }
 
-// Affordance sans texte : au survol ou au focus, les sentiers encore possibles s'éclairent.
+// Affordance sans texte (D42) : les sentiers encore possibles sont toujours éclairés, sans survol.
+// Sans curseur sur la carte, tout l'avenir depuis la position ; avec le curseur sur une case,
+// seulement ce que cette case ouvre jusqu'au gardien.
 function highlight(id){
   const el = $("#map-inner");
-  const lit = id ? descendants(routeMap, id) : null;
+  const lit = descendants(routeMap, id || run.pos);
   const row = rowOf(run.pos);
   el.querySelectorAll(".map-node").forEach(b => {
     const r = rowOf(b.dataset.id);
@@ -210,7 +213,7 @@ function equipeHtml(){
   let h = '<ul class="map-team">';
   team.forEach((m, i) => {
     const etat = m.hp <= 0 ? " · K.O." : m.status ? " · "+STATUS[m.status.k].tag : "";
-    h += '<li class="'+(m.hp <= 0 ? "ko" : "")+'"><span class="nm">'+(i === active ? '<span aria-hidden="true">★ </span><span class="sr-only">En tête : </span>' : "")+stage(m).name+" N."+m.lvl+'</span>' +
+    h += '<li class="'+(m.hp <= 0 ? "ko" : "")+'"><span class="nm">'+(i === active ? '<span aria-hidden="true">★ </span><span class="sr-only">En tête : </span>' : "")+typeIco(m.line.type, 12, true)+" "+stage(m).name+" N."+m.lvl+'</span>' +
       '<span class="hp">'+Math.max(0, m.hp)+"/"+m.maxhp+" PV"+etat+'</span>' +
       '<span class="minihp" aria-hidden="true"><i style="width:'+Math.max(0, m.hp)/m.maxhp*100+'%"></i></span></li>';
   });
@@ -397,7 +400,7 @@ function renderReserve(){
   ul.className = "map-team";
   [...team, ...box].forEach(m => {
     const li = document.createElement("li");
-    li.innerHTML = '<span class="nm">'+stage(m).name+(m.alpha ? " α" : "")+" N."+m.lvl+'</span><span class="hp">'+m.line.type+(box.includes(m) ? " · Boîte" : "")+'</span>';
+    li.innerHTML = '<span class="nm">'+typeIco(m.line.type, 12)+" "+stage(m).name+(m.alpha ? " α" : "")+" N."+m.lvl+'</span><span class="hp">'+m.line.type+(box.includes(m) ? " · Boîte" : "")+'</span>';
     if(run.reserve > 0){
       const don = Math.min(run.part, run.reserve);
       const b = document.createElement("button");

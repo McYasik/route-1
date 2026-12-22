@@ -520,10 +520,25 @@ try{
       show("#v-title"); return t; })()`);
     verifier(rang === "Au classement !", "initiales : « Au classement ! » quand le score n'est pas premier [" + rang + "]");
 
+    // Étape 3 de D42 : types lisibles, carte lisible.
+    const types = await s.js(`(() => { startInfini(LINES[0]); enemy = makeMon(LINES[1], 0, 5); refreshBars();
+      const e = document.querySelector("#e-name svg"), p = document.querySelector("#p-name svg");
+      return !!e && e.getAttribute("aria-label") === "type Eau" && !!p && document.querySelectorAll("#types-body tr").length === 9
+        && document.querySelector("#types-body").textContent.includes("Plante"); })()`);
+    verifier(types, "types : icône lue par les aides techniques en combat, table des 9 types dans À propos");
+    const carteLisible = await s.js(`(() => { show("#v-title"); startGame(LINES[0]);
+      const ns = [...document.querySelectorAll("#map .map-node")];
+      const mots = ns.every(b => { const lb = b.querySelector(".lb"); return lb.scrollWidth <= b.clientWidth; });
+      const etroites = ns.every(b => b.offsetWidth <= 68);
+      const eclairees = document.querySelectorAll("#map line.lit").length > 0 && document.querySelectorAll("#map .map-node.dim").length > 0;
+      return mots && etroites && eclairees; })()`);
+    verifier(carteLisible, "carte : cases étroites, mots entiers, sentiers possibles éclairés sans curseur ni survol");
+    await s.js(`show("#v-title")`);
+
     // À propos (D39) : trois entrées, B ramène au menu, l'effacement demande une seconde validation.
     const vue = `document.querySelector(".view.on").id`;
     await s.js(`show("#v-title"); document.querySelector("#btn-apropos").click()`);
-    const menuAp = await s.js(`document.querySelectorAll("#v-apropos .menu-gb button").length === 4`);
+    const menuAp = await s.js(`document.querySelectorAll("#v-apropos .menu-gb button").length === 5`);
     await s.js(`document.querySelector("#btn-ap-projet").click()`);
     const projet = await s.js(vue) === "v-projet" && await s.js(`/IA|intelligence artificielle/i.test(document.querySelector("#v-projet").textContent)`);
     await s.cdp("Input.dispatchKeyEvent", {type:"keyDown", key:"Escape", code:"Escape", windowsVirtualKeyCode:27});
@@ -535,7 +550,7 @@ try{
     await s.js(`document.querySelector("#btn-effacer").click()`);
     const efface = await s.js(`scores().infini.length === 0 && !lireSauvegarde("route") && !lireSauvegarde("infini")`);
     verifier(menuAp && projet && retourB && garde && efface,
-      "À propos : menu à quatre entrées, B ramène au menu, effacement des données après seconde validation");
+      "À propos : menu à cinq entrées, B ramène au menu, effacement des données après seconde validation");
 
     // Le code v1 de référence se charge dans l'Au-delà.
     const v1 = await chargerCode(s, CODE_V1);

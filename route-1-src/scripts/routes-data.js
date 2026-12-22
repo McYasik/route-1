@@ -54,4 +54,6 @@ const ROUTES = {
 };
 
 // Version du générateur de carte : une graine ne redonne la même carte qu'à version égale.
-const ROUTE_GEN = 2; // 2 : deux sentiers sœurs n'ont jamais la même nature (D29)
+const ROUTE_GEN = 3; // 2 : deux sentiers sœurs n'ont jamais la même nature (D29) ; 3 : sentiers courts (D42)
+// Générateurs encore acceptés : une Route commencée avec le 2 se recharge à l'identique.
+const GENS_CONNUS = [2, 3];

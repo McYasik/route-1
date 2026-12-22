@@ -92,13 +92,14 @@
         </div>
       </div>
 
-      <!-- À PROPOS (D39, D40) : un menu à quatre entrées, chacune sa page dans l'écran. -->
+      <!-- À PROPOS (D39, D40, D42) : un menu à cinq entrées, chacune sa page dans l'écran. -->
       <div class="view" id="v-apropos">
         <h2 class="h-lcd" tabindex="-1">À propos</h2>
         <div class="menu-gb">
           <button class="lcd-btn alt" id="btn-ap-projet">▸ Le projet</button>
           <button class="lcd-btn alt" id="btn-ap-donnees">▸ Accessibilité et données</button>
           <button class="lcd-btn alt" id="btn-ap-commandes">▸ Commandes</button>
+          <button class="lcd-btn alt" id="btn-ap-types">▸ Types</button>
           <button class="lcd-btn alt" id="btn-ap-credits">▸ Crédits et contact</button>
         </div>
         <div class="center-row"><button class="lcd-btn alt" id="btn-ap-back" data-retour>Retour</button></div>
@@ -162,8 +163,20 @@
           <dt>Pavé sous l'écran</dt><dd>les mêmes touches à la souris ou au doigt</dd>
           <dt>Boutons du bas</dt><dd>Monstridex, Classement, À propos, depuis le titre</dd>
           <dt>Menu</dt><dd>en haut de la console : retour au titre, la partie reste enregistrée</dd>
-          <dt>Initiales</dt><dd>▲ ▼ change la lettre, ◀ ▶ passe à la suivante, ou tape-la</dd>
+          <dt>Initiales</dt><dd>▲ ▼ change la lettre, ◀ ▶ ou A passe à la suivante, ou tape-la ; « Valider » inscrit</dd>
         </dl>
+        <div class="center-row"><button class="lcd-btn alt" data-retour data-vers="#v-apropos">Retour</button></div>
+      </div>
+
+      <!-- Types (D42, Q1) : table construite depuis EFF au démarrage, toujours à jour des règles. -->
+      <div class="view page-gb" id="v-types">
+        <h2 class="h-lcd" tabindex="-1">Types</h2>
+        <table class="types">
+          <caption class="sr-only">Efficacité des attaques selon leur type</caption>
+          <thead><tr><th scope="col">Attaque</th><th scope="col">Super efficace contre</th><th scope="col">Peu efficace contre</th></tr></thead>
+          <tbody id="types-body"></tbody>
+        </table>
+        <p class="dexdesc">Super efficace : dégâts doublés. Peu efficace : dégâts divisés par deux.</p>
         <div class="center-row"><button class="lcd-btn alt" data-retour data-vers="#v-apropos">Retour</button></div>
       </div>
 

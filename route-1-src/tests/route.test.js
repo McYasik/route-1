@@ -106,6 +106,21 @@ test(`${GRAINES} graines : toutes les cartes respectent le contrat`, () => {
   assert.equal(fautes.length, 0, fautes.slice(0, 5).join("\n"));
 });
 
+test("générateur 3 : aucun sentier ne part loin sur le côté (D42)", () => {
+  let max = 0;
+  for(const m of cartes.slice(0, 2000)) for(const n of m.rows.flat()) for(const t of n.next){
+    const b = C.nodeById(m, t);
+    max = Math.max(max, Math.abs((n.col + .5) / m.rows[n.row].length - (b.col + .5) / m.rows[b.row].length));
+  }
+  assert.ok(max <= 0.4, `écart maximal ${max.toFixed(2)}`);
+});
+
+test("générateur 2 : une Route commencée avec lui se recharge", () => {
+  const m = C.genRoute("lisiere", 42, 2);
+  assert.equal(m.gen, 2);
+  assert.deepEqual(violations(m), []);
+});
+
 test("même graine, même carte, à l'octet près", () => {
   for(const s of [1, 42, 123456789, 4294967295]){
     const a = JSON.stringify(C.genRoute("lisiere", s, C.ROUTE_GEN));
