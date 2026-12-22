@@ -146,7 +146,7 @@
 .export{border-top:1px dashed var(--ink2); padding-top:4px; margin-top:4px;}
 
 /* ---------- À propos (D39) ---------- */
-.menu-gb{display:flex; flex-direction:column; gap:10px; align-items:stretch; margin:14px 10px;}
+.menu-gb{display:flex; flex-direction:column; gap:6px; align-items:stretch; margin:8px 10px;}
 .menu-gb .lcd-btn{text-align:left;}
 .page-gb{font-size:10.5px; line-height:1.5;}
 .page-gb p, .page-gb ul{margin:4px 0;}
@@ -193,3 +193,9 @@
 .tx.x2{background:#2f7a2a;}
 .tx.x05{background:#a82a2a;}
 span.tx{display:inline-block; min-width:14px; text-align:center; padding:0 2px;}
+/* La grille des types tient dans l'écran, sans défilement (D42) : titre, grille et légende serrés. */
+#v-types .h-lcd{margin-bottom:4px; padding-bottom:4px;}
+#v-types .types th, #v-types .types td{height:17px;}
+#v-types .types thead th, #v-types .types thead td{height:16px;}
+#v-types .dexdesc{font-size:9px; margin:2px 0; text-align:center;}
+#v-types .center-row{margin-top:4px;}

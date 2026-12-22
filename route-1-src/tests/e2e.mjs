@@ -527,6 +527,12 @@ try{
       return !!e && e.getAttribute("aria-label") === "type Eau" && !!p && document.querySelectorAll("#types-body tr").length === 9
         && document.querySelector("#types-body").textContent.includes("Plante"); })()`);
     verifier(types, "types : icône lue par les aides techniques en combat, table des 9 types dans À propos");
+    // Écrans fixes (D42) : un écran simple tient dans l'écran de la console, sans défilement.
+    const debordent = await s.js(`(() => { const out = [];
+      for(const id of ["#v-title", "#v-apropos", "#v-commandes", "#v-types", "#v-credits", "#v-pick", "#v-classement", "#v-nom"]){
+        show(id); const v = document.querySelector(id); if(v.scrollHeight > v.clientHeight + 1) out.push(id); }
+      show("#v-title"); return out.join(" "); })()`);
+    verifier(!debordent, "écrans fixes : titre, menus, types, crédits, choix, classement et initiales sans défilement" + (debordent ? " [" + debordent + "]" : ""));
     // Pilules en combat (D42) : la page s'ouvre quand le menu attend un choix, Retour revient au combat.
     const pilCombat = await s.js(`(() => { show("#v-battle"); busy = false; mainMenu();
       const actif = !document.querySelector("#btn-dex").disabled;

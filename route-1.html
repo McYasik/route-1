@@ -218,7 +218,7 @@ canvas.sprite{image-rendering:pixelated; image-rendering:crisp-edges; display:bl
 .export{border-top:1px dashed var(--ink2); padding-top:4px; margin-top:4px;}
 
 /* ---------- À propos (D39) ---------- */
-.menu-gb{display:flex; flex-direction:column; gap:10px; align-items:stretch; margin:14px 10px;}
+.menu-gb{display:flex; flex-direction:column; gap:6px; align-items:stretch; margin:8px 10px;}
 .menu-gb .lcd-btn{text-align:left;}
 .page-gb{font-size:10.5px; line-height:1.5;}
 .page-gb p, .page-gb ul{margin:4px 0;}
@@ -265,6 +265,12 @@ canvas.sprite{image-rendering:pixelated; image-rendering:crisp-edges; display:bl
 .tx.x2{background:#2f7a2a;}
 .tx.x05{background:#a82a2a;}
 span.tx{display:inline-block; min-width:14px; text-align:center; padding:0 2px;}
+/* La grille des types tient dans l'écran, sans défilement (D42) : titre, grille et légende serrés. */
+#v-types .h-lcd{margin-bottom:4px; padding-bottom:4px;}
+#v-types .types th, #v-types .types td{height:17px;}
+#v-types .types thead th, #v-types .types thead td{height:16px;}
+#v-types .dexdesc{font-size:9px; margin:2px 0; text-align:center;}
+#v-types .center-row{margin-top:4px;}
 
 </style>
 <style>
@@ -382,7 +388,7 @@ span.tx{display:inline-block; min-width:14px; text-align:center; padding:0 2px;}
 .speaker i{width:4px; height:22px; background:#141830; border-radius:2px; display:block;}
 #mute{background:none; border:1px solid #3a4370; color:#7a83b8; border-radius:4px; font-family:inherit; font-size:9px; letter-spacing:2px; padding:4px 8px; cursor:pointer;}
 
-#v-over.on{display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; text-align:center;}
+#v-over.on{display:flex; flex-direction:column; align-items:center; justify-content:center; gap:7px; text-align:center;}
 .bigscore{font-size:30px; font-weight:bold; letter-spacing:4px;}
 
 /* ---------- Pavé de console (hors combat) ---------- */
@@ -670,7 +676,7 @@ h1.brand{margin:0; font-size:13px;}
           <thead id="types-head"></thead>
           <tbody id="types-body"></tbody>
         </table>
-        <p class="dexdesc"><span class="tx x2">2</span> dégâts doublés · <span class="tx x05">½</span> dégâts divisés par deux · case vide : normal. Ligne : l'attaque ; colonne : la créature touchée.</p>
+        <p class="dexdesc">Ligne : l'attaque · colonne : la cible · <span class="tx x2">2</span> double · <span class="tx x05">½</span> moitié</p>
         <div class="center-row"><button class="lcd-btn alt" data-retour data-vers="#v-apropos">Retour</button></div>
       </div>
 
@@ -4231,7 +4237,7 @@ $("#btn-ap-types").onclick = ()=>{ sfx.click(); show("#v-types"); };
 // En tête de colonne, l'icône seule (le nom est lu par les aides techniques).
 (() => {
   const types = LINES.map(l => l.type);
-  $("#types-head").innerHTML = '<tr><td></td>'+types.map(t => '<th scope="col">'+typeIco(t, 14, true)+'</th>').join("")+'</tr>';
+  $("#types-head").innerHTML = '<tr><td></td>'+types.map(t => '<th scope="col">'+typeIco(t, 12, true)+'</th>').join("")+'</tr>';
   $("#types-body").innerHTML = types.map(a => '<tr><th scope="row" style="background:'+TYPE_COLORS[a]+'">'+typeIco(a, 12)+'<span>'+a+'</span></th>'+
     types.map(d => { const m = effMult(a, d);
       return m > 1 ? '<td class="tx x2">2</td>' : m < 1 ? '<td class="tx x05">½</td>' : '<td><span class="sr-only">normal</span></td>'; }).join("")+'</tr>').join("");

@@ -189,7 +189,7 @@ $("#btn-ap-types").onclick = ()=>{ sfx.click(); show("#v-types"); };
 // En tête de colonne, l'icône seule (le nom est lu par les aides techniques).
 (() => {
   const types = LINES.map(l => l.type);
-  $("#types-head").innerHTML = '<tr><td></td>'+types.map(t => '<th scope="col">'+typeIco(t, 14, true)+'</th>').join("")+'</tr>';
+  $("#types-head").innerHTML = '<tr><td></td>'+types.map(t => '<th scope="col">'+typeIco(t, 12, true)+'</th>').join("")+'</tr>';
   $("#types-body").innerHTML = types.map(a => '<tr><th scope="row" style="background:'+TYPE_COLORS[a]+'">'+typeIco(a, 12)+'<span>'+a+'</span></th>'+
     types.map(d => { const m = effMult(a, d);
       return m > 1 ? '<td class="tx x2">2</td>' : m < 1 ? '<td class="tx x05">½</td>' : '<td><span class="sr-only">normal</span></td>'; }).join("")+'</tr>').join("");
