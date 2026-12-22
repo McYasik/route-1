@@ -137,6 +137,98 @@ try{
   await touche(s, "Enter");
   verifier(await s.js(`document.querySelector("#map-over").hidden`), "A ne rouvre pas le panneau");
 
+  // Reprise comme après Menu : la page redémarre, puis « Continuer » du mode.
+  async function relancer(mode){
+    await s.cdp("Page.reload");
+    await attendre(s, `typeof startGame === "function" && document.readyState === "complete" && !!document.querySelector("#btn-reprendre-${mode}")`);
+    await pause(200);
+    await s.js(`document.querySelector("#btn-reprendre-${mode}").click()`);
+    await pause(400);
+  }
+  // Combat de Route sur la première case de combat atteignable, menu prêt.
+  async function combatRoute(){
+    await s.js(`startGame(LINES[0]); team[0] = makeMon(LINES[0], 1, 12)`);
+    await attendre(s, `document.querySelector("#v-map").classList.contains("on") && !busy`);
+    await s.js(`(() => { const c = [...document.querySelectorAll("#map .s-atteignable")];
+      (c.find(b => ["wild", "fierce"].includes(nodeById(routeMap, b.dataset.id).kind)) || c[0]).click(); })()`);
+    return attendre(s, `document.querySelector("#v-battle").classList.contains("on") && !busy && !!enemy`);
+  }
+
+  console.log("B5 : quitter en plein combat reprend au même point");
+  await neuf(s);
+  if(await combatRoute()){
+    await s.js(`enemy.hp = Math.ceil(enemy.maxhp / 2); team[0].hp = team[0].maxhp - 7; mainMenu()`);
+    const avant = await s.js(`JSON.stringify([stage(enemy).name, enemy.hp, team[0].hp])`);
+    await relancer("route");
+    await attendre(s, `!!enemy && !busy`);
+    const apres = await s.js(`JSON.stringify([stage(enemy).name, enemy.hp, team[0].hp])`);
+    verifier(apres === avant, "même adversaire, mêmes PV des deux côtés [" + avant + " → " + apres + "]");
+
+    // Capsule ratée : elle reste dépensée, on ne retente pas.
+    await s.js(`window.captureRoll = () => ({caught: false, wobbles: 1}); capsules = 4; mainMenu();
+      document.querySelector("#actions button:nth-child(2)").click()`);
+    await attendre(s, `capsules === 3`, 3000);
+    await relancer("route");
+    await attendre(s, `!!enemy && !busy`);
+    verifier(await s.js(`capsules === 3 && !!enemy`), "capsule ratée puis reprise : la capsule reste dépensée [" + await s.js("capsules") + "]");
+
+    // Capture réussie, quittée pendant le récit : la créature est gardée, le combat est fini.
+    await s.js(`window.captureRoll = () => ({caught: true, wobbles: 3}); window.__nom = stage(enemy).name;
+      document.querySelector("#actions button:nth-child(2)").click()`);
+    await attendre(s, `team.some(m => stage(m).name === window.__nom && m !== team[0]) || box.length > 0`, 4000);
+    const nom = await s.js(`window.__nom`);
+    await relancer("route");
+    await pause(800);
+    verifier(await s.js(`[...team, ...box].some(m => stage(m).name === ${JSON.stringify(nom)}) && run.path.includes(run.pos)
+      && !document.querySelector("#v-battle").classList.contains("on")`),
+      "capture réussie puis reprise : la créature est gardée et l'étape est faite [" + await s.js(`document.querySelector(".view.on").id + " " + run.path.includes(run.pos)`) + "]");
+  }else verifier(false, "combat de Route lancé");
+
+  console.log("B5 : quitter sur une victoire la garde");
+  await neuf(s);
+  if(await combatRoute()){
+    await s.js(`enemy.hp = 1; window.__xp = [team[0].lvl, team[0].xp]; window.__caps = capsules;
+      document.querySelector("#actions button").click()`);
+    await attendre(s, `[...document.querySelectorAll("#actions button")].some(b => b.textContent.includes("Retour"))`);
+    await s.js(`document.querySelector("#actions button").click()`);
+    await attendre(s, `enemy && enemy.hp <= 0`, 4000);
+    await pause(30);
+    const caps = await s.js(`window.__caps`), xp = await s.js(`window.__xp`);
+    await relancer("route");
+    await pause(800);
+    verifier(await s.js(`run.path.includes(run.pos) && !document.querySelector("#v-battle").classList.contains("on") && capsules > ${caps}
+      && (team[0].lvl > ${xp[0]} || team[0].xp > ${xp[1]})`),
+      "K.O. puis reprise : étape faite, capsule et XP gardées [" + await s.js(`document.querySelector(".view.on").id + " capsules " + capsules + " xp " + team[0].xp`) + "]");
+  }else verifier(false, "combat de Route lancé");
+
+  console.log("B8 : quitter les initiales n'inscrit pas « AAA »");
+  await neuf(s);
+  await s.js(`startInfini(LINES[0]); streak = 4; run.encours = null; gameOver()`);
+  await attendre(s, `[...document.querySelectorAll(".view.on button")].some(x => x.textContent.startsWith("Inscrire"))`, 3000);
+  await s.js(`[...document.querySelectorAll(".view.on button")].find(x => x.textContent.startsWith("Inscrire")).click()`);
+  await attendre(s, `document.querySelector("#v-nom").classList.contains("on")`, 3000);
+  await s.cdp("Page.reload");
+  await attendre(s, `typeof scores === "function" && document.readyState === "complete"`);
+  const noms = await s.js(`scores().infini.map(e => e.nom)`);
+  verifier(noms.length === 1 && !noms.includes("AAA"), "le score est gardé sans initiales inventées [" + noms.join(", ") + "]");
+
+  console.log("B9 : une partie infinie reprise au campement n'a qu'une ligne au classement");
+  await neuf(s);
+  await s.js(`localStorage.setItem("route1.nom", "MAX"); startInfini(LINES[0]); streak = 3; enterCamp()`);
+  await attendre(s, `document.querySelector("#v-camp").classList.contains("on")`);
+  await s.js(`streak = 5; run.encours = null; team.forEach(m => m.hp = 0); gameOver()`);
+  await pause(300);
+  await s.js(`[...document.querySelectorAll(".view.on button")].find(x => x.textContent.startsWith("Inscrire"))?.click(); document.querySelector("#btn-nom-ok")?.click()`);
+  await pause(300);
+  await s.js(`document.querySelector("#btn-lastcamp").click()`);
+  await pause(300);
+  await s.js(`streak = 8; run.encours = null; team.forEach(m => m.hp = 0); gameOver()`);
+  await pause(300);
+  await s.js(`[...document.querySelectorAll(".view.on button")].find(x => x.textContent.startsWith("Inscrire"))?.click(); document.querySelector("#btn-nom-ok")?.click()`);
+  await pause(300);
+  const series = await s.js(`scores().infini.map(e => e.serie)`);
+  verifier(series.length === 1 && series[0] === 8, "une seule ligne, la meilleure série [" + series.join(", ") + "]");
+
   verifier(s.erreurs.length === 0, "aucune erreur dans la console" + (s.erreurs.length ? " : " + s.erreurs.slice(0, 3).join(" | ") : ""));
   s.ws.close();
 }finally{

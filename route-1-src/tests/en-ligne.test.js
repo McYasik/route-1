@@ -102,3 +102,14 @@ test("classement : ordre du meilleur au moins bon, 10 affichés, places limitée
   assert.equal(c.infini[0].serie, PLACES + 5);
   assert.equal([...s.m.keys()].filter(k => k.startsWith("infini/")).length, PLACES);
 });
+
+test("B9 : une partie infinie n'a qu'une ligne en ligne, sa meilleure série", async () => {
+  const {lireScore, ajouterScore, classement} = await module_;
+  const s = faux(), t = new Date("2026-12-22T10:00:00Z");
+  const envoi = (serie, partie) => lireScore(JSON.stringify({tableau: "infini", nom: "MAX", serie, partie}), t);
+  assert.equal(envoi(9, "p1abc9").partie, "p1abc9");
+  assert.equal(lireScore('{"tableau":"infini","nom":"MAX","serie":9,"partie":"<x>"}', t), null);
+  for(const [serie, partie] of [[9, "p1abc9"], [7, "p1abc9"], [12, "p1abc9"], [5, "autre1"]]) await ajouterScore(s, envoi(serie, partie), t);
+  const c = await classement(s, t);
+  assert.deepEqual(c.infini.map(e => e.serie), [12, 5]);
+});

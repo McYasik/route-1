@@ -482,7 +482,7 @@ function nextRoute(){
 // Passage à l'Au-delà (ARCHITECTURE.md 3.8) : équipe, Boîte, objets et bonus temporaires passent ;
 // les bonus durables et la quête de Route restent sur la Route.
 function toBeyond(){
-  run = {mode:"infini"};
+  run = {mode:"infini", partie: nouvellePartieId()};
   soignerTout();
   run.routeBuffs = {force:false, garde:false, charme:false, encens:false};
   streak = 0; camps = 0; bossPending = false; quest = null;

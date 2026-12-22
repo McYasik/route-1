@@ -145,13 +145,16 @@ function reprendre(code = lireSauvegarde()){
     if(run.phase === "end"){ renderEnd(); return r; }
     const n = nodeById(routeMap, run.pos);
     if(run.phase === "node" && (n.kind === "camp" || n.kind === "vigil")){ resumeFromCode(); return r; }
-    // Une étape entamée l'est pour de bon (D44, Q3) : on y revient, même adversaire, même butin.
+    // Une étape entamée l'est pour de bon (D44, Q3) : on y revient, même adversaire, même butin ;
+    // un combat dont l'issue était tirée se termine sans se rejouer (B5).
+    if(run.phase === "node" && run.encours?.id === run.pos && run.encours.issue){ finirCombatRepris(); return r; }
     if(run.phase === "node" && run.encours?.id === run.pos){ reprendreEtape(n); return r; }
     run.phase = "map";
     showMap();
     return r;
   }
   // Mode infini : un adversaire déjà apparu revient, au lieu d'en tirer un autre.
+  if(run.encours?.issue){ finirCombatRepris(); return r; }
   if(run.encours?.spec){ startBattle(run.encours.spec); return r; }
   resumeFromCode();
   return r;
@@ -189,13 +192,20 @@ const triDe = liste => ({routes: triRoutes, infini: triInfini, quotidien: triQuo
 // La liste du défi ne garde que le jour en cours : hier ne se compare pas à aujourd'hui.
 const listeDe = (s, liste) => liste === "quotidien" ? s.quotidien.filter(e => e.jour === jourDuDefi()) : s[liste];
 // Le score entre-t-il dans les 10 premiers de sa liste ?
+// Identifiant d'une partie infinie (B9) : reprise au dernier campement, elle reste la même partie
+// et garde une seule ligne au classement, sa meilleure série.
+const nouvellePartieId = () => Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36);
+const memePartie = (s, liste, e) => e.partie ? listeDe(s, liste).find(x => x.partie === e.partie) : null;
 function entreAuClassement(liste, e){
-  const s = listeDe(scores(), liste);
+  const s = listeDe(scores(), liste), deja = memePartie(scores(), liste, e);
+  if(deja) return triDe(liste)(e, deja) < 0;
   return s.length < 10 || triDe(liste)(e, s[s.length - 1]) < 0;
 }
 function ajouterScore(liste, e){
   const s = scores();
   s[liste] = listeDe(s, liste);
+  const deja = memePartie(s, liste, e);
+  if(deja){ if(triDe(liste)(e, deja) >= 0) return; s[liste] = s[liste].filter(x => x !== deja); }
   s[liste].push(e);
   s[liste].sort(triDe(liste));
   s[liste] = s[liste].slice(0, 10);
@@ -210,9 +220,11 @@ function ajouterScore(liste, e){
 let saisieNom = null;
 function demanderNom(liste, entree, texte, ensuite){
   if(run && run.practice || !(entreAuClassement(liste, entree) || entreEnLigne(liste, entree))){ ensuite(); return; }
-  const dernier = (lire(CLE_NOM) || "AAA").padEnd(3, "A").slice(0, 3);
+  // Sans initiales déjà choisies, le score est gardé sous « --- » le temps de la saisie (B8) :
+  // quitter l'écran n'inscrit plus « AAA », un nom que personne n'a tapé.
+  const connu = lire(CLE_NOM), dernier = (connu || "AAA").padEnd(3, "A").slice(0, 3);
   const id = Date.now()+"-"+Math.random().toString(36).slice(2, 7);
-  if(entreAuClassement(liste, entree)) ajouterScore(liste, Object.assign({nom: dernier, date: Date.now(), id}, entree));
+  if(entreAuClassement(liste, entree)) ajouterScore(liste, Object.assign({nom: connu ? dernier : "---", date: Date.now(), id}, entree));
   saisieNom = {liste, entree, ensuite, id};
   // « Nouveau record » seulement pour une première place ; sinon, on entre au classement (bug 9).
   const premier = listeDe(scores(), liste).find(e => e.id !== id);

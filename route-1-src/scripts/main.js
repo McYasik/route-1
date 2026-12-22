@@ -128,7 +128,7 @@ function startInfini(line){
   buffs = {force:0, garde:0, charme:0, encens:0};
   camps = 0; bossPending = false; quest = null;
   enemy = null;
-  run = {mode:"infini"};
+  run = {mode:"infini", partie: nouvellePartieId()};
   signalPartie("infini", line);
   busy = true;
   show("#v-battle");
@@ -183,7 +183,7 @@ function gameOver(){
   $("#over-msg").textContent = streak === 1 ? "victoire d'affilée" : "victoires d'affilée";
   signalInfini();
   // Une série reprise en cours depuis un code ne classe pas (D44, Q4).
-  if(streak > 0 && !run.importe) bilanPuisNom("#v-over", OVER_BTNS, "infini", {serie:streak}, "Série de "+pluriel(streak, "victoire")+". Inscris tes initiales au classement.", () => show("#v-over"));
+  if(streak > 0 && !run.importe) bilanPuisNom("#v-over", OVER_BTNS, "infini", {serie:streak, partie:run.partie}, "Série de "+pluriel(streak, "victoire")+". Inscris tes initiales au classement.", () => show("#v-over"));
   else show("#v-over");
 }
 

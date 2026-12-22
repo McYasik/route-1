@@ -80,3 +80,13 @@ test("B4 : une évolution garde les bonus d'Alpha (PV ×1,6, attaque ×1,25)", (
   assert.equal(r.atk, Math.round(r.atkT * 1.25));
   assert.equal(r.hp, r.pv);
 });
+
+test("Q2 : le joueur s'arrête au niveau 100, les sauvages de l'infini montent avec la série sans plafond", () => {
+  const r = JSON.parse(js(`(() => { const m = makeMon(LINES[0], 2, 99); applyXp(m, 1e7);
+    const n = s => niveauInfini(s, 10, () => 0);
+    return JSON.stringify({lvl: m.lvl, debut: n(0), serie20: n(20), serie200: n(200)}); })()`));
+  assert.equal(r.lvl, 100);
+  assert.equal(r.debut, 9);
+  assert.equal(r.serie20, 18);
+  assert.equal(r.serie200, 162);
+});

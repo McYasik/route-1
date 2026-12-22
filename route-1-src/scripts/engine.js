@@ -413,6 +413,8 @@ function setActions(list){
   if(list.length && $("#v-battle").classList.contains("on")) box.querySelector("button:not(:disabled)")?.focus({preventScroll:true});
 }
 function mainMenu(){
+  // Chaque tour du joueur est un point de reprise (B5) : PV, état, créature active, objets.
+  sauverCombat();
   const kos = team.filter(m=>m.hp<=0).length;
   setActions([
     {label:"⚔ Attaque", main:true, fn:moveMenu},

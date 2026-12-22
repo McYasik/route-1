@@ -56,7 +56,7 @@ async function envoyerScore(liste, e){
   if(!EN_LIGNE) return;
   const corps = liste === "routes" ? {tableau: liste, nom: e.nom, routes: e.routes, temps: Math.round(e.temps)}
     : liste === "quotidien" ? {tableau: liste, nom: e.nom, jour: e.jour, gagne: e.gagne, rangee: e.rangee, temps: Math.round(e.temps)}
-    : {tableau: liste, nom: e.nom, serie: e.serie};
+    : {tableau: liste, nom: e.nom, serie: e.serie, ...(e.partie ? {partie: e.partie} : {})};
   try{
     const r = await fetch("/api/classement", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(corps)});
     if(r.ok) classementEnLigne = await r.json();

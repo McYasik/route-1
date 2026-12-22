@@ -148,8 +148,10 @@ export function lireScore(texte, maintenant = new Date()) {
     if (s.tableau === 'routes' && entier(s.routes, 1, 50) && entier(s.temps, s.routes * ROUTE_MIN_MS, SEMAINE_MS)) {
         return {tableau: 'routes', nom: s.nom, routes: s.routes, temps: s.temps};
     }
-    if (s.tableau === 'infini' && entier(s.serie, 1, 9999)) {
-        return {tableau: 'infini', nom: s.nom, serie: s.serie};
+    // Une partie infinie porte un identifiant (B9) : reprise au campement, elle garde une seule
+    // ligne, sa meilleure série.
+    if (s.tableau === 'infini' && entier(s.serie, 1, 9999) && (s.partie === undefined || /^[a-z0-9]{4,16}$/.test(s.partie))) {
+        return {tableau: 'infini', nom: s.nom, serie: s.serie, ...(s.partie ? {partie: s.partie} : {})};
     }
     // Défi du jour (D50) : gagné (rangée 10, temps vraisemblable) ou rangée atteinte.
     if (s.tableau === 'quotidien' && typeof s.jour === 'string' && jourValide(s.jour, maintenant)
@@ -168,7 +170,7 @@ function cleScore(s, maintenant) {
     }
     return s.tableau === 'routes'
         ? ['routes', zeros(99 - s.routes, 2), zeros(s.temps, 9), s.nom, alea(maintenant)].join('/')
-        : ['infini', zeros(9999 - s.serie, 4), s.nom, alea(maintenant)].join('/');
+        : ['infini', zeros(9999 - s.serie, 4), s.nom, s.partie ? maintenant.getTime() + '-' + s.partie : alea(maintenant)].join('/');
 }
 function lireCle(key) {
     const c = key.split('/');
@@ -188,7 +190,18 @@ async function tableau(store, nom) {
 
 /** Ajoute un score validé, puis ne garde que les PLACES meilleurs du tableau. */
 export async function ajouterScore(store, score, maintenant = new Date()) {
-    await store.set(cleScore(score, maintenant), '');
+    const cle = cleScore(score, maintenant);
+    // Même partie infinie : la meilleure série reste seule (la plus petite clé est la meilleure).
+    if (score.partie) {
+        const memes = (await tableau(store, 'infini')).filter(k => k.endsWith('-' + score.partie));
+        if (memes.some(k => k <= cle)) {
+            return;
+        }
+        for (const k of memes) {
+            await store.delete(k);
+        }
+    }
+    await store.set(cle, '');
     // Le défi du jour garde ses places jour par jour.
     const cles = await tableau(store, score.tableau === 'quotidien' ? 'quotidien/' + score.jour : score.tableau);
     for (const cle of cles.slice(PLACES)) {

@@ -18,6 +18,11 @@ const stage = m => m.line.stages[m.si];
 const moveOf = (m,i) => { const mv = m.moves[i]; return {n:mv.n, t:mv.t, p:mv.p + m.si*8}; };
 const xpNeed = m => m.lvl*REGLAGES.xpParNiveau;
 const stageForLvl = lvl => lvl>=EVO_AT[1] ? 2 : lvl>=EVO_AT[0] ? 1 : 0;
+// Une créature du joueur s'arrête au niveau maximal (Q2) ; l'XP gagnée au-delà est perdue.
+const auMax = m => m.lvl >= REGLAGES.niveauMax;
+// Niveau d'un sauvage de l'infini (Q2) : la série le fait monter sans plafond, même au-delà du
+// niveau maximal du joueur ; il ne descend jamais à plus d'un niveau sous la créature de référence.
+const niveauInfini = (serie, ref, rnd = Math.random) => Math.max(2, ref - 1, 2 + Math.floor(serie*0.8) + Math.floor(rnd()*2));
 
 /* --- Dégâts --- */
 function effMult(att, def){ return (EFF[att] && EFF[att][def]) || 1; }
@@ -87,7 +92,7 @@ function evolve(m){
 function applyXp(m, gain){
   m.xp += gain;
   const r = {levels:0, evolved:[], learned:[]};
-  while(m.xp >= xpNeed(m)){
+  while(m.xp >= xpNeed(m) && !auMax(m)){
     m.xp -= xpNeed(m);
     levelUp(m);
     r.levels++;
@@ -97,6 +102,7 @@ function applyXp(m, gain){
       r.evolved.push({from, to:stage(m).name, si:m.si});
     }
   }
+  if(auMax(m)) m.xp = 0;
   if(r.levels){ let nm; while((nm = learnNew(m))) r.learned.push(nm); }
   return r;
 }

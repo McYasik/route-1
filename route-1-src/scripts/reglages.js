@@ -50,6 +50,7 @@ const REGLAGES = {
   niveauGardien: 8,        // niveau du gardien de la première Route
   gardienStade: 1,         // stade du gardien : 0, 1 ou 2 (deuxième stade par défaut)
   rangsProteges: 2,        // premières rangées sans sauvage d'un type qui bat le compagnon
+  niveauMax: 100,          // niveau maximal d'une créature du joueur (les sauvages de l'infini le dépassent)
   palierNiveaux: 6,        // niveaux ajoutés à toute la Route à chaque « Route suivante »
   entrainement: 0.5,       // XP d'une séance d'entraînement, en part du niveau à passer
 

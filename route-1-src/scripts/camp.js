@@ -188,7 +188,7 @@ function loadCode(code, opts = {}){
     if(opts.profil && d.stats) appliquerProfil({stats:d.stats, ach:d.ach});
     // Un code v1, ou pris dans l'Au-delà, reprend dans l'Au-delà.
     // L'infini garde son adversaire en cours et sa marque d'import (D44).
-    run = carte ? d.run : Object.assign({mode:"infini"}, d.run?.mode === "infini" ? {encours:d.run.encours || null, importe:!!d.run.importe} : {});
+    run = carte ? d.run : Object.assign({mode:"infini"}, d.run?.mode === "infini" ? {encours:d.run.encours || null, importe:!!d.run.importe, partie:d.run.partie} : {});
     routeMap = carte;
     // Le temps déjà joué reste au profil ; le compteur repart d'ici.
     if(!opts.profil) stats.playMs = totalPlayMs();

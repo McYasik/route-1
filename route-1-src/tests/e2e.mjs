@@ -86,7 +86,8 @@ async function route(s){
     // D37 : record → initiales, validées telles quelles.
     if(v === "v-nom"){ await s.js(`document.querySelector("#btn-nom-ok").click()`); await pause(30); continue; }
     if(v === "v-map"){ if(!(await s.js("busy"))) natures.push(await s.js(CHOIX_CARTE)); await pause(30); continue; }
-    if(v === "v-event"){ await s.js(`document.querySelector("#event-box button").click()`); await pause(30); continue; }
+    // Premier choix possible : un choix grisé (« déjà en pleine forme ») ne fait rien.
+    if(v === "v-event"){ await s.js(`document.querySelector("#event-box button:not(:disabled)")?.click()`); await pause(30); continue; }
     if(v === "v-camp"){
       // D26 : entraînement au premier campement (pas à la Veillée) qui en propose un.
       if(!entrainement && await s.js(`peutEntrainer() && !dejaEntraine()`)){
@@ -644,6 +645,11 @@ try{
       const combat = run.encours?.spec?.evt === "brume" && JSON.parse(lireSauvegarde("route") ? JSON.stringify(lireCode(lireSauvegarde("route")).run.encours.spec) : "null")?.evt === "brume";
       return pasBientot && soigne && combat; })()`);
     verifier(scenes, "scènes : plus de « bientôt », un choix s'applique une fois et résout la case, un combat d'événement est gardé");
+    // Le combat de la brume tourne encore : la page redémarre, comme avec Menu, pour qu'il ne
+    // s'enregistre pas par-dessus les parties suivantes (il s'enregistre à chaque tour depuis B5).
+    await s.cdp("Page.reload");
+    await attendre(s, `typeof startGame === "function" && document.readyState === "complete" && document.querySelectorAll("#pick-cards .card").length === 3`);
+    await s.js(`document.fonts.ready.then(() => 1)`);
     // Pilules en combat (D42) : la page s'ouvre quand le menu attend un choix, Retour revient au combat.
     const pilCombat = await s.js(`(() => { show("#v-battle"); busy = false; mainMenu();
       const actif = !document.querySelector("#btn-dex").disabled;
@@ -658,9 +664,12 @@ try{
       const ns = [...document.querySelectorAll("#map .map-node")];
       const mots = ns.every(b => { const lb = b.querySelector(".lb"); return lb.scrollWidth <= b.clientWidth; });
       const etroites = ns.every(b => b.offsetWidth <= 68);
-      const eclairees = document.querySelectorAll("#map line.lit").length > 0 && document.querySelectorAll("#map .map-node.dim").length > 0;
-      return mots && etroites && eclairees; })()`);
-    verifier(carteLisible, "carte : cases étroites, mots entiers, sentiers possibles éclairés sans curseur ni survol");
+      // Cases estompées : exactement celles qui ne sont plus atteignables (au départ, toutes peuvent l'être).
+      const lit = descendants(routeMap, run.pos), r0 = rowOf(run.pos);
+      const eclairees = document.querySelectorAll("#map line.lit").length > 0
+        && ns.every(b => b.classList.contains("dim") === (rowOf(b.dataset.id) > r0 + 1 && !lit.has(b.dataset.id)));
+      return mots && etroites && eclairees ? true : [mots, etroites, eclairees, policeActuelle().id].join(); })()`);
+    verifier(carteLisible === true, "carte : cases étroites, mots entiers, sentiers possibles éclairés sans curseur ni survol" + (carteLisible === true ? "" : " [" + carteLisible + "]"));
     await s.js(`show("#v-title")`);
 
     // À propos (D39) : trois entrées, B ramène au menu, l'effacement demande une seconde validation.
