@@ -526,6 +526,16 @@ try{
       return !!e && e.getAttribute("aria-label") === "type Eau" && !!p && document.querySelectorAll("#types-body tr").length === 9
         && document.querySelector("#types-body").textContent.includes("Plante"); })()`);
     verifier(types, "types : icône lue par les aides techniques en combat, table des 9 types dans À propos");
+    // Pilules en combat (D42) : la page s'ouvre quand le menu attend un choix, Retour revient au combat.
+    const pilCombat = await s.js(`(() => { show("#v-battle"); busy = false; mainMenu();
+      const actif = !document.querySelector("#btn-dex").disabled;
+      document.querySelector("#btn-apropos").click(); const ouvert = document.querySelector(".view.on").id === "v-apropos";
+      document.querySelector("#btn-ap-types").click(); document.querySelector("#v-types [data-vers]").click();
+      document.querySelector("#btn-ap-back").click();
+      const revenu = document.querySelector(".view.on").id === "v-battle" && document.activeElement.closest("#actions");
+      busy = true; document.querySelector("#btn-dex").click(); const bloque = document.querySelector(".view.on").id === "v-battle";
+      busy = false; return actif && ouvert && !!revenu && bloque; })()`);
+    verifier(pilCombat, "pilules en combat : À propos puis Types, Retour ramène au combat avec le curseur ; rien pendant un récit");
     const carteLisible = await s.js(`(() => { show("#v-title"); startGame(LINES[0]);
       const ns = [...document.querySelectorAll("#map .map-node")];
       const mots = ns.every(b => { const lb = b.querySelector(".lb"); return lb.scrollWidth <= b.clientWidth; });

@@ -19,7 +19,7 @@ function choix(){
   const c = calque();
   if(!c) return [];
   // Hors combat et hors panneau, les pilules sous le pavé sont aussi des choix (D40).
-  const pilules = c.classList.contains("view") ? [...document.querySelectorAll("#pilules button")] : [];
+  const pilules = c.classList.contains("view") || c.id === "actions" ? [...document.querySelectorAll("#pilules button")] : [];
   // Le bouton Menu, en haut de la console, s'atteint aux flèches depuis tout écran (bug 4).
   const menu = c.id === "confirm" || c.id === "scene" ? [] : [$("#btn-menu")];
   return [...c.querySelectorAll("button, a[href], summary, textarea, input"), ...pilules, ...menu]

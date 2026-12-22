@@ -171,12 +171,14 @@
       <!-- Types (D42, Q1) : table construite depuis EFF au démarrage, toujours à jour des règles. -->
       <div class="view page-gb" id="v-types">
         <h2 class="h-lcd" tabindex="-1">Types</h2>
+        <!-- Grille d'efficacité : attaque en ligne, défense en colonne ; 2 = dégâts doublés,
+             ½ = divisés par deux, case vide = normal. -->
         <table class="types">
-          <caption class="sr-only">Efficacité des attaques selon leur type</caption>
-          <thead><tr><th scope="col">Attaque</th><th scope="col">Super efficace contre</th><th scope="col">Peu efficace contre</th></tr></thead>
+          <caption class="sr-only">Efficacité d'une attaque (ligne) contre une créature (colonne)</caption>
+          <thead id="types-head"></thead>
           <tbody id="types-body"></tbody>
         </table>
-        <p class="dexdesc">Super efficace : dégâts doublés. Peu efficace : dégâts divisés par deux.</p>
+        <p class="dexdesc"><span class="tx x2">2</span> dégâts doublés · <span class="tx x05">½</span> dégâts divisés par deux · case vide : normal. Ligne : l'attaque ; colonne : la créature touchée.</p>
         <div class="center-row"><button class="lcd-btn alt" data-retour data-vers="#v-apropos">Retour</button></div>
       </div>
 

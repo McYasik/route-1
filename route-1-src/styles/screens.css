@@ -182,7 +182,14 @@
 .lcd-btn[hidden], .mini-btn[hidden]{display:none;}
 /* Icône de type (D42) : pixels nets, alignée sur le texte. */
 .tico{display:inline-block; vertical-align:-2px; image-rendering:pixelated; flex:none;}
-/* Table des types (D42) : compacte, lisible dans l'écran fixe. */
-.types{width:100%; border-collapse:collapse; font-size:9.5px; margin:4px 0;}
-.types th, .types td{border:1px solid var(--ink2); padding:2px 4px; text-align:left; vertical-align:top;}
-.types thead th{font-size:8.5px;}
+/* Grille des types (D42) : en-têtes de ligne à la couleur du type, 2 sur vert, ½ sur rouge. */
+.types{border-collapse:collapse; margin:2px auto 6px; font-size:9px;}
+.types th, .types td{border:1px solid var(--ink); width:24px; height:20px; padding:0; text-align:center;}
+.types thead th, .types thead td{border:none; height:22px;}
+.types tbody th{width:auto; padding:0 4px; text-align:left; white-space:nowrap; color:#fff; font-weight:bold;
+  text-shadow:1px 1px 0 #2c3324, -1px -1px 0 #2c3324, 1px -1px 0 #2c3324, -1px 1px 0 #2c3324;}
+.types tbody th .tico{margin-right:3px;}
+.tx{font-weight:bold; color:#fff; font-size:10px;}
+.tx.x2{background:#2f7a2a;}
+.tx.x05{background:#a82a2a;}
+span.tx{display:inline-block; min-width:14px; text-align:center; padding:0 2px;}

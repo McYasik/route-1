@@ -254,10 +254,17 @@ canvas.sprite{image-rendering:pixelated; image-rendering:crisp-edges; display:bl
 .lcd-btn[hidden], .mini-btn[hidden]{display:none;}
 /* Icône de type (D42) : pixels nets, alignée sur le texte. */
 .tico{display:inline-block; vertical-align:-2px; image-rendering:pixelated; flex:none;}
-/* Table des types (D42) : compacte, lisible dans l'écran fixe. */
-.types{width:100%; border-collapse:collapse; font-size:9.5px; margin:4px 0;}
-.types th, .types td{border:1px solid var(--ink2); padding:2px 4px; text-align:left; vertical-align:top;}
-.types thead th{font-size:8.5px;}
+/* Grille des types (D42) : en-têtes de ligne à la couleur du type, 2 sur vert, ½ sur rouge. */
+.types{border-collapse:collapse; margin:2px auto 6px; font-size:9px;}
+.types th, .types td{border:1px solid var(--ink); width:24px; height:20px; padding:0; text-align:center;}
+.types thead th, .types thead td{border:none; height:22px;}
+.types tbody th{width:auto; padding:0 4px; text-align:left; white-space:nowrap; color:#fff; font-weight:bold;
+  text-shadow:1px 1px 0 #2c3324, -1px -1px 0 #2c3324, 1px -1px 0 #2c3324, -1px 1px 0 #2c3324;}
+.types tbody th .tico{margin-right:3px;}
+.tx{font-weight:bold; color:#fff; font-size:10px;}
+.tx.x2{background:#2f7a2a;}
+.tx.x05{background:#a82a2a;}
+span.tx{display:inline-block; min-width:14px; text-align:center; padding:0 2px;}
 
 </style>
 <style>
@@ -352,20 +359,24 @@ canvas.sprite{image-rendering:pixelated; image-rendering:crisp-edges; display:bl
   padding:9px 12px; font-size:12.5px; line-height:1.45; font-weight:bold;
   box-shadow:inset 0 2px 6px rgba(0,0,0,.25); border:3px solid var(--ink);
 }
-.actions{display:grid; grid-template-columns:1fr 1fr; grid-template-rows:repeat(3, 1fr); gap:8px; margin-top:10px; height:162px;}
+/* Menu de combat façon console (D42) : un cadre d'écran crème, des choix en texte, la flèche ▶
+   devant celui qui a le curseur. Même hauteur qu'avant : la console ne change jamais de taille. */
+.actions{display:grid; grid-template-columns:1fr 1fr; grid-template-rows:repeat(3, 1fr); gap:6px 14px;
+  margin-top:10px; height:162px; padding:12px 14px; background:var(--lcd); border:3px solid var(--ink);
+  border-radius:6px; box-shadow:inset 0 2px 6px rgba(0,0,0,.25);}
+.actions:empty{visibility:hidden;}
 .act{
-  font-family:inherit; font-size:12px; font-weight:bold; letter-spacing:1px; text-transform:uppercase;
-  border:none; border-radius:8px; padding:11px 8px; cursor:pointer;
-  background:linear-gradient(180deg,#3a4370,#2c3358); color:var(--lcd);
-  box-shadow:0 4px 0 #151a30; transition:transform .06s;
+  position:relative; font-family:inherit; font-size:11px; font-weight:bold; letter-spacing:1px; text-transform:uppercase;
+  text-align:left; border:none; border-radius:0; padding:3px 6px 3px 18px; cursor:pointer;
+  background:transparent; color:var(--ink); box-shadow:none;
 }
-.act:active{transform:translateY(3px); box-shadow:0 1px 0 #151a30;}
-/* Curseur de menu : contour clair épais sur la coque sombre, sans halo. */
-.act:focus-visible{outline:3px solid #fffbe8; outline-offset:2px;}
-.act:disabled{opacity:.6; cursor:default;}  /* la raison (« Il faut encore l'affaiblir. ») reste lisible */
-.act.main{background:linear-gradient(180deg,#ff8a72,var(--accent)); color:#3a1410; box-shadow:0 4px 0 #8a2a20;}
-.act.main:active{box-shadow:0 1px 0 #8a2a20;}
-.act small{display:block; font-size:9px; opacity:.75; margin-top:2px; text-transform:none; letter-spacing:0;}
+.act::before{content:""; position:absolute; left:4px; top:50%; transform:translateY(-50%); font-size:10px;}
+/* Curseur : la flèche de console, et le choix en négatif pour qu'il se voie de loin. */
+.act:focus-visible{outline:none; background:var(--ink); color:var(--lcd);}
+.act:focus-visible::before, .act:hover::before{content:"▶";}
+.act:disabled{color:var(--ink2); cursor:default;}  /* la raison (« Il faut encore l'affaiblir. ») reste lisible */
+
+.act small{display:block; font-size:8.5px; margin-top:1px; text-transform:none; letter-spacing:0; font-weight:normal;}
 .console-bottom{display:flex; justify-content:space-between; align-items:center; margin-top:14px; font-size:9px; letter-spacing:2px; color:#9aa2d4;}
 .speaker{display:flex; gap:4px;}
 .speaker i{width:4px; height:22px; background:#141830; border-radius:2px; display:block;}
@@ -652,12 +663,14 @@ h1.brand{margin:0; font-size:13px;}
       <!-- Types (D42, Q1) : table construite depuis EFF au démarrage, toujours à jour des règles. -->
       <div class="view page-gb" id="v-types">
         <h2 class="h-lcd" tabindex="-1">Types</h2>
+        <!-- Grille d'efficacité : attaque en ligne, défense en colonne ; 2 = dégâts doublés,
+             ½ = divisés par deux, case vide = normal. -->
         <table class="types">
-          <caption class="sr-only">Efficacité des attaques selon leur type</caption>
-          <thead><tr><th scope="col">Attaque</th><th scope="col">Super efficace contre</th><th scope="col">Peu efficace contre</th></tr></thead>
+          <caption class="sr-only">Efficacité d'une attaque (ligne) contre une créature (colonne)</caption>
+          <thead id="types-head"></thead>
           <tbody id="types-body"></tbody>
         </table>
-        <p class="dexdesc">Super efficace : dégâts doublés. Peu efficace : dégâts divisés par deux.</p>
+        <p class="dexdesc"><span class="tx x2">2</span> dégâts doublés · <span class="tx x05">½</span> dégâts divisés par deux · case vide : normal. Ligne : l'attaque ; colonne : la créature touchée.</p>
         <div class="center-row"><button class="lcd-btn alt" data-retour data-vers="#v-apropos">Retour</button></div>
       </div>
 
@@ -1843,10 +1856,10 @@ function show(viewId){
   $("#combat-ui").hidden = viewId !== "#v-battle";
   $("#pad").hidden = viewId === "#v-battle";
   refreshBottom();
-  // Pilules Monstridex, Classement, À propos (D40) : actives depuis le titre et ses pages, grisées
-  // pendant une partie (y compris les Succès ouverts depuis un campement).
-  const menu = VUES_MENU.includes(viewId) || (viewId === "#v-stats" && typeof statsReturn !== "undefined" && statsReturn === "#v-title");
-  document.querySelectorAll("#pilules button").forEach(b => b.disabled = !menu);
+  // Pilules Monstridex, Classement, À propos : actives partout, en partie aussi (D42, comme Select
+  // sur console), sauf pendant la saisie des initiales et le choix du compagnon.
+  if(viewId === "#v-title") retourJeu = null;
+  document.querySelectorAll("#pilules button").forEach(b => b.disabled = ["#v-nom", "#v-pick"].includes(viewId));
   if(viewId === "#v-title" && typeof majTitre === "function") majTitre();
   // Titre : le curseur est posé d'emblée, sur « Continuer » s'il y a une Route, sinon sur
   // « Nouvelle » (bug 18). Le titre de jeu n'a pas de titre d'écran à annoncer.
@@ -1867,6 +1880,26 @@ function show(viewId){
 // Verrou de A (D42, bug 19) : juste après un combat ou à l'arrivée d'un adversaire, un A déjà
 // lancé ne doit pas choisir la case suivante ni lancer une capsule. 0,3 s, pas plus.
 let verrouA = 0;
+// Pages ouvertes par les pilules en pleine partie (D42) : on revient ensuite à l'écran de jeu.
+let retourJeu = null;
+function ouvrirPage(){
+  const ici = "#" + document.querySelector(".view.on").id;
+  // En combat, seulement quand le menu attend un choix : jamais au milieu d'un récit.
+  if(ici === "#v-battle" && busy) return false;
+  sfx.click();
+  if(!VUES_MENU.includes(ici) && ici !== "#v-stats") retourJeu = ici;
+  return true;
+}
+function fermerPage(){
+  const vers = retourJeu;
+  retourJeu = null;
+  if(!vers){ show("#v-title"); return; }
+  show(vers);
+  // Le curseur revient là où l'on jouait.
+  const cible = vers === "#v-battle" ? $("#actions button:not(:disabled)")
+    : vers === "#v-map" ? $("#map .map-node.s-atteignable") : $(vers+" button:not(:disabled)");
+  cible?.focus({preventScroll:true});
+}
 const verrouillerA = () => { verrouA = performance.now() + 300; };
 const aVerrouille = () => performance.now() < verrouA;
 let confirmDepuis = null;
@@ -3870,7 +3903,7 @@ function choix(){
   const c = calque();
   if(!c) return [];
   // Hors combat et hors panneau, les pilules sous le pavé sont aussi des choix (D40).
-  const pilules = c.classList.contains("view") ? [...document.querySelectorAll("#pilules button")] : [];
+  const pilules = c.classList.contains("view") || c.id === "actions" ? [...document.querySelectorAll("#pilules button")] : [];
   // Le bouton Menu, en haut de la console, s'atteint aux flèches depuis tout écran (bug 4).
   const menu = c.id === "confirm" || c.id === "scene" ? [] : [$("#btn-menu")];
   return [...c.querySelectorAll("button, a[href], summary, textarea, input"), ...pilules, ...menu]
@@ -4187,18 +4220,21 @@ for(const m of ["route", "infini"]) $("#btn-reprendre-"+m).onclick = ()=>{ sfx.c
   if(!reprendre(lireSauvegarde(m)).ok){ sfx.fail(); $("#title-save").textContent = "Cette partie ne se charge plus. Ouvre « Sauvegarde » pour en importer une."; } };
 $("#btn-menu").onclick = ()=>{ sfx.click(); quitterVersMenu(); };
 // À propos (D39) : menu à trois entrées ; chaque page revient au menu (data-vers).
-$("#btn-apropos").onclick = ()=>{ sfx.click(); show("#v-apropos"); };
-$("#btn-ap-back").onclick = ()=>{ sfx.click(); show("#v-title"); };
+$("#btn-apropos").onclick = ()=>{ if(ouvrirPage()) show("#v-apropos"); };
+$("#btn-ap-back").onclick = ()=>{ sfx.click(); fermerPage(); };
 $("#btn-ap-projet").onclick = ()=>{ sfx.click(); show("#v-projet"); };
 $("#btn-ap-donnees").onclick = ()=>{ sfx.click(); $("#effacer-msg").textContent = ""; show("#v-donnees"); };
 $("#btn-ap-credits").onclick = ()=>{ sfx.click(); show("#v-credits"); };
 $("#btn-ap-commandes").onclick = ()=>{ sfx.click(); show("#v-commandes"); };
 $("#btn-ap-types").onclick = ()=>{ sfx.click(); show("#v-types"); };
-// Table des types : une ligne par type d'attaque des lignées, lue dans EFF (×2 et ×0,5).
+// Grille des types (D42), façon tableau de console : couleur et multiplicateur, lus dans EFF.
+// En tête de colonne, l'icône seule (le nom est lu par les aides techniques).
 (() => {
-  const types = LINES.map(l => l.type), nom = t => typeIco(t, 12)+" "+t;
-  const liste = (t, f) => types.filter(d => f(effMult(t, d))).map(nom).join("<br>") || "—";
-  $("#types-body").innerHTML = types.map(t => '<tr><th scope="row">'+nom(t)+'</th><td>'+liste(t, m => m > 1)+'</td><td>'+liste(t, m => m < 1)+'</td></tr>').join("");
+  const types = LINES.map(l => l.type);
+  $("#types-head").innerHTML = '<tr><td></td>'+types.map(t => '<th scope="col">'+typeIco(t, 14, true)+'</th>').join("")+'</tr>';
+  $("#types-body").innerHTML = types.map(a => '<tr><th scope="row" style="background:'+TYPE_COLORS[a]+'">'+typeIco(a, 12)+'<span>'+a+'</span></th>'+
+    types.map(d => { const m = effMult(a, d);
+      return m > 1 ? '<td class="tx x2">2</td>' : m < 1 ? '<td class="tx x05">½</td>' : '<td><span class="sr-only">normal</span></td>'; }).join("")+'</tr>').join("");
 })();
 document.querySelectorAll("[data-vers]").forEach(b => b.onclick = ()=>{ sfx.click(); show(b.dataset.vers); });
 // Effacer ses données : parties, classement, initiales ; seconde validation demandée.
@@ -4211,18 +4247,18 @@ $("#btn-effacer").onclick = ()=>{
   $("#effacer-msg").textContent = "Tes données sont effacées.";
 };
 // Classement : en ligne quand le jeu est servi par Netlify (D41), sinon celui de ce navigateur.
-$("#btn-classement").onclick = ()=>{ sfx.click(); voirEnLigne = EN_LIGNE; renderClassement(); show("#v-classement");
+$("#btn-classement").onclick = ()=>{ if(!ouvrirPage()) return; voirEnLigne = EN_LIGNE; renderClassement(); show("#v-classement");
   chargerClassementEnLigne().then(() => { if($("#v-classement").classList.contains("on")) renderClassement(); }); };
 $("#btn-cl-source").onclick = ()=>{ sfx.click(); voirEnLigne = !voirEnLigne; renderClassement(); };
-$("#btn-classement-back").onclick = ()=>{ sfx.click(); show("#v-title"); };
+$("#btn-classement-back").onclick = ()=>{ sfx.click(); fermerPage(); };
 $("#btn-nom-ok").onclick = ()=>validerNom();
 document.querySelectorAll("#v-nom .lettre").forEach(b => b.onclick = ()=>{ sfx.click(); tournerLettre(b, 1); });
 $("#btn-next-route").onclick = async ()=>{ sfx.click(); await spendReserve(); nextRoute(); };
 $("#camp-title-btn").onclick = ()=>{ sfx.click(); show("#v-title"); };
 $("#btn-reroll").onclick = ()=>{ sfx.click(); autreTrio(); };
 $("#btn-pick-back").onclick = ()=>{ sfx.click(); show("#v-title"); };
-$("#btn-dex").onclick = ()=>{ sfx.click(); show("#v-dex"); };
-$("#btn-dex-back").onclick = ()=>{ sfx.click(); show("#v-title"); };
+$("#btn-dex").onclick = ()=>{ if(ouvrirPage()) show("#v-dex"); };
+$("#btn-dex-back").onclick = ()=>{ sfx.click(); fermerPage(); };
 $("#confirm-non").onclick = ()=>{ sfx.click(); fermerConfirm(); };
 $("#btn-retry").onclick = ()=>{ sfx.click(); show("#v-title"); };
 // Même compagnon : celui du départ, retrouvé même quand la partie venait d'un code (bug 10).

@@ -83,10 +83,10 @@ function show(viewId){
   $("#combat-ui").hidden = viewId !== "#v-battle";
   $("#pad").hidden = viewId === "#v-battle";
   refreshBottom();
-  // Pilules Monstridex, Classement, À propos (D40) : actives depuis le titre et ses pages, grisées
-  // pendant une partie (y compris les Succès ouverts depuis un campement).
-  const menu = VUES_MENU.includes(viewId) || (viewId === "#v-stats" && typeof statsReturn !== "undefined" && statsReturn === "#v-title");
-  document.querySelectorAll("#pilules button").forEach(b => b.disabled = !menu);
+  // Pilules Monstridex, Classement, À propos : actives partout, en partie aussi (D42, comme Select
+  // sur console), sauf pendant la saisie des initiales et le choix du compagnon.
+  if(viewId === "#v-title") retourJeu = null;
+  document.querySelectorAll("#pilules button").forEach(b => b.disabled = ["#v-nom", "#v-pick"].includes(viewId));
   if(viewId === "#v-title" && typeof majTitre === "function") majTitre();
   // Titre : le curseur est posé d'emblée, sur « Continuer » s'il y a une Route, sinon sur
   // « Nouvelle » (bug 18). Le titre de jeu n'a pas de titre d'écran à annoncer.
@@ -107,6 +107,26 @@ function show(viewId){
 // Verrou de A (D42, bug 19) : juste après un combat ou à l'arrivée d'un adversaire, un A déjà
 // lancé ne doit pas choisir la case suivante ni lancer une capsule. 0,3 s, pas plus.
 let verrouA = 0;
+// Pages ouvertes par les pilules en pleine partie (D42) : on revient ensuite à l'écran de jeu.
+let retourJeu = null;
+function ouvrirPage(){
+  const ici = "#" + document.querySelector(".view.on").id;
+  // En combat, seulement quand le menu attend un choix : jamais au milieu d'un récit.
+  if(ici === "#v-battle" && busy) return false;
+  sfx.click();
+  if(!VUES_MENU.includes(ici) && ici !== "#v-stats") retourJeu = ici;
+  return true;
+}
+function fermerPage(){
+  const vers = retourJeu;
+  retourJeu = null;
+  if(!vers){ show("#v-title"); return; }
+  show(vers);
+  // Le curseur revient là où l'on jouait.
+  const cible = vers === "#v-battle" ? $("#actions button:not(:disabled)")
+    : vers === "#v-map" ? $("#map .map-node.s-atteignable") : $(vers+" button:not(:disabled)");
+  cible?.focus({preventScroll:true});
+}
 const verrouillerA = () => { verrouA = performance.now() + 300; };
 const aVerrouille = () => performance.now() < verrouA;
 let confirmDepuis = null;

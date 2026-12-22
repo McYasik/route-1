@@ -178,18 +178,21 @@ for(const m of ["route", "infini"]) $("#btn-reprendre-"+m).onclick = ()=>{ sfx.c
   if(!reprendre(lireSauvegarde(m)).ok){ sfx.fail(); $("#title-save").textContent = "Cette partie ne se charge plus. Ouvre « Sauvegarde » pour en importer une."; } };
 $("#btn-menu").onclick = ()=>{ sfx.click(); quitterVersMenu(); };
 // À propos (D39) : menu à trois entrées ; chaque page revient au menu (data-vers).
-$("#btn-apropos").onclick = ()=>{ sfx.click(); show("#v-apropos"); };
-$("#btn-ap-back").onclick = ()=>{ sfx.click(); show("#v-title"); };
+$("#btn-apropos").onclick = ()=>{ if(ouvrirPage()) show("#v-apropos"); };
+$("#btn-ap-back").onclick = ()=>{ sfx.click(); fermerPage(); };
 $("#btn-ap-projet").onclick = ()=>{ sfx.click(); show("#v-projet"); };
 $("#btn-ap-donnees").onclick = ()=>{ sfx.click(); $("#effacer-msg").textContent = ""; show("#v-donnees"); };
 $("#btn-ap-credits").onclick = ()=>{ sfx.click(); show("#v-credits"); };
 $("#btn-ap-commandes").onclick = ()=>{ sfx.click(); show("#v-commandes"); };
 $("#btn-ap-types").onclick = ()=>{ sfx.click(); show("#v-types"); };
-// Table des types : une ligne par type d'attaque des lignées, lue dans EFF (×2 et ×0,5).
+// Grille des types (D42), façon tableau de console : couleur et multiplicateur, lus dans EFF.
+// En tête de colonne, l'icône seule (le nom est lu par les aides techniques).
 (() => {
-  const types = LINES.map(l => l.type), nom = t => typeIco(t, 12)+" "+t;
-  const liste = (t, f) => types.filter(d => f(effMult(t, d))).map(nom).join("<br>") || "—";
-  $("#types-body").innerHTML = types.map(t => '<tr><th scope="row">'+nom(t)+'</th><td>'+liste(t, m => m > 1)+'</td><td>'+liste(t, m => m < 1)+'</td></tr>').join("");
+  const types = LINES.map(l => l.type);
+  $("#types-head").innerHTML = '<tr><td></td>'+types.map(t => '<th scope="col">'+typeIco(t, 14, true)+'</th>').join("")+'</tr>';
+  $("#types-body").innerHTML = types.map(a => '<tr><th scope="row" style="background:'+TYPE_COLORS[a]+'">'+typeIco(a, 12)+'<span>'+a+'</span></th>'+
+    types.map(d => { const m = effMult(a, d);
+      return m > 1 ? '<td class="tx x2">2</td>' : m < 1 ? '<td class="tx x05">½</td>' : '<td><span class="sr-only">normal</span></td>'; }).join("")+'</tr>').join("");
 })();
 document.querySelectorAll("[data-vers]").forEach(b => b.onclick = ()=>{ sfx.click(); show(b.dataset.vers); });
 // Effacer ses données : parties, classement, initiales ; seconde validation demandée.
@@ -202,18 +205,18 @@ $("#btn-effacer").onclick = ()=>{
   $("#effacer-msg").textContent = "Tes données sont effacées.";
 };
 // Classement : en ligne quand le jeu est servi par Netlify (D41), sinon celui de ce navigateur.
-$("#btn-classement").onclick = ()=>{ sfx.click(); voirEnLigne = EN_LIGNE; renderClassement(); show("#v-classement");
+$("#btn-classement").onclick = ()=>{ if(!ouvrirPage()) return; voirEnLigne = EN_LIGNE; renderClassement(); show("#v-classement");
   chargerClassementEnLigne().then(() => { if($("#v-classement").classList.contains("on")) renderClassement(); }); };
 $("#btn-cl-source").onclick = ()=>{ sfx.click(); voirEnLigne = !voirEnLigne; renderClassement(); };
-$("#btn-classement-back").onclick = ()=>{ sfx.click(); show("#v-title"); };
+$("#btn-classement-back").onclick = ()=>{ sfx.click(); fermerPage(); };
 $("#btn-nom-ok").onclick = ()=>validerNom();
 document.querySelectorAll("#v-nom .lettre").forEach(b => b.onclick = ()=>{ sfx.click(); tournerLettre(b, 1); });
 $("#btn-next-route").onclick = async ()=>{ sfx.click(); await spendReserve(); nextRoute(); };
 $("#camp-title-btn").onclick = ()=>{ sfx.click(); show("#v-title"); };
 $("#btn-reroll").onclick = ()=>{ sfx.click(); autreTrio(); };
 $("#btn-pick-back").onclick = ()=>{ sfx.click(); show("#v-title"); };
-$("#btn-dex").onclick = ()=>{ sfx.click(); show("#v-dex"); };
-$("#btn-dex-back").onclick = ()=>{ sfx.click(); show("#v-title"); };
+$("#btn-dex").onclick = ()=>{ if(ouvrirPage()) show("#v-dex"); };
+$("#btn-dex-back").onclick = ()=>{ sfx.click(); fermerPage(); };
 $("#confirm-non").onclick = ()=>{ sfx.click(); fermerConfirm(); };
 $("#btn-retry").onclick = ()=>{ sfx.click(); show("#v-title"); };
 // Même compagnon : celui du départ, retrouvé même quand la partie venait d'un code (bug 10).
