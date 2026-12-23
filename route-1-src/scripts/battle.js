@@ -218,16 +218,18 @@ async function enemyFaints(){
     await checkEvolution(p);
   }
   if(auMax(p)) p.xp = 0;
-  // Soutien : les règles s'appliquent d'un bloc, puis le jeu raconte dans le même ordre
-  // qu'avant (évolutions, niveau atteint, attaques apprises).
+  // Soutien : les règles s'appliquent d'un bloc, puis le jeu raconte le niveau et les attaques.
+  // Q7 (vague 2) : une évolution en soutien a sa scène, comme hors combat, jouée à la fin du
+  // combat (la créature n'est pas à l'écran pendant le combat).
   for(const m of soutien){
+    const siAvant = m.si;
     const r = applyXp(m, Math.round(gain*0.5));
-    for(const ev of r.evolved){
-      sfx.evo();
+    for(const [k, ev] of r.evolved.entries()){
+      evolutionsEnAttente.push({from: ev.from, to: ev.to,
+        idAvant: m.line.stages[siAvant + k].id, idApres: m.line.stages[siAvant + k + 1].id});
       stats.evolutions++;
       if(ev.si === 2) stats.stage3 = 1;
       checkAch();
-      await annonce("Dans l'équipe, "+ev.from+" évolue en "+ev.to+" !", true);
       await questProgress("evolve");
     }
     if(r.levels){
@@ -246,6 +248,7 @@ async function enemyFaints(){
     if(drop) await giveDrop(drop);
   }
   await sleep(300);
+  await jouerEvolutions();
   afterVictory(vaincu);
 }
 /* --- Combat enregistré (B5) ---
@@ -502,7 +505,7 @@ async function nextEnemy(spec){
       sfx.boss();
       $("#f-enemy").classList.add("bosshalo");
       refreshBars();
-      await say(spec.ctx === "guardian" ? "La forêt se tait. Le "+stage(enemy).name+" ALPHA t'a vu·e arriver depuis longtemps."
+      await say(spec.ctx === "guardian" ? phraseGardien(line, stage(enemy).name)
         : "⚠ GRONDEMENT… Un "+stage(enemy).name+" ALPHA surgit !! (N."+enemy.lvl+")", 1100);
     }else{
       const moi = enemy;

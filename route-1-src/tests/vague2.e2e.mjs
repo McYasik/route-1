@@ -353,6 +353,50 @@ try{
   await attendre(s, `document.querySelector("#v-map").classList.contains("on") && !busy`);
   verifier(await s.js(`routeMap.rows.length === 11 && document.querySelector("#bar-route").textContent.includes("/10")`), "le Quotidien garde 10 rangées");
 
+  console.log("Q7 : une évolution en soutien a sa scène à la fin du combat");
+  await neuf(s); await combat(s);
+  // Le soutien est à 1 XP de son niveau d'évolution ; l'adversaire tombe au premier coup.
+  await s.js(`team[0] = makeMon(LINES[0], 2, 30); team[0].atk = 999; active = 0; spawnPlayer();
+    const m = makeMon(LINES[1], 0, 8); m.xp = xpNeed(m) - 1; team.push(m); window.__soutien = stage(m).name;
+    [...document.querySelectorAll("#actions button")].find(b => b.textContent.includes("Attaque")).click()`);
+  await attendre(s, `[...document.querySelectorAll("#actions button")].some(b => b.textContent.includes("Retour"))`);
+  await s.js(`document.querySelector("#actions button:not([disabled])").click()`);
+  const vuScene = await attendre(s, `!document.querySelector("#scene").hidden`, 15000);
+  verifier(vuScene && await s.js(`document.querySelector("#scene-txt").textContent.includes(window.__soutien)`),
+    "la scène d'évolution s'ouvre pour la créature en soutien");
+  for(let k = 0; k < 100 && await s.js(`document.querySelector("#scene-ok").hidden`); k++) await pause(100);
+  await s.js(`document.querySelector("#scene-ok").click()`);
+  verifier(await s.js(`team[1].si === 1 && document.querySelector("#scene").hidden`), "après la scène, la créature a évolué et le jeu reprend");
+
+  console.log("Q9 : choix de scène en négatif, chiffres de dégâts à l'encre");
+  await neuf(s);
+  // Sans fenêtre, la page n'a pas le focus et :focus ne s'applique pas : on l'émule.
+  await s.cdp("Emulation.setFocusEmulationEnabled", {enabled: true});
+  const q9 = JSON.parse(await s.js(`(() => { startGame(LINES[0]); show("#v-event");
+    const zone = document.querySelector("#event-box"); zone.replaceChildren(npcBox(0, "Test", [{label: "Un", fn(){}}, {label: "Deux", fn(){}}]));
+    const [a, b] = zone.querySelectorAll("button"); a.focus();
+    const fa = getComputedStyle(a).backgroundColor, fb = getComputedStyle(b).backgroundColor;
+    floatText("#f-enemy", "-12", "#e8d84a"); const t = document.querySelector(".zztxt");
+    const encre = getComputedStyle(document.documentElement).getPropertyValue("--ink").trim();
+    return JSON.stringify({fa, fb, couleur: getComputedStyle(t).color, encre, actif: document.activeElement === a, vue: document.querySelector(".view.on").id}); })()`));
+  verifier(q9.fa !== q9.fb, "le choix sous le curseur change de fond [" + q9.fa + " / " + q9.fb + " / actif " + q9.actif + " " + q9.vue + "]");
+  verifier(q9.fb === "rgba(0, 0, 0, 0)" || q9.fb === "transparent", "les autres choix sont en encre sur l'écran [" + q9.fb + "]");
+  verifier(q9.couleur !== "rgb(232, 216, 74)", "le chiffre de dégâts n'est pas en couleur pâle [" + q9.couleur + "]");
+
+  console.log("Q9 : avec chaque police, aucun écran fixe ne défile");
+  await neuf(s);
+  const deb = await s.js(`(async () => { const out = [];
+    const feuillet = (v, i) => v.querySelectorAll(":scope > .feuillet").forEach((f, k) => f.hidden = k !== i);
+    for(const p of POLICES){
+      appliquerPolice(p); await document.fonts.ready;
+      for(const id of ["#v-title", "#v-apropos", "#v-commandes", "#v-types", "#v-credits", "#v-pick", "#v-modes", "#v-projet", "#v-donnees", "#v-load"]){
+        show(id); const v = document.querySelector(id), n = Math.max(1, v.querySelectorAll(":scope > .feuillet").length);
+        for(let i = 0; i < n; i++){ if(n > 1) feuillet(v, i); if(v.scrollHeight > v.clientHeight + 1) out.push(p.nom + " " + id + (n > 1 ? "#" + (i + 1) : "")); }
+      }
+    }
+    appliquerPolice(POLICES[0]); show("#v-title"); return out.join(", "); })()`);
+  verifier(!deb, "aucun débordement, toutes polices [" + deb + "]");
+
   console.log("Q8 : un bouton du jeu ouvre le fichier");
   await neuf(s);
   verifier(await s.js(`(() => { let ouvert = false; const f = document.querySelector("#save-file");

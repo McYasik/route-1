@@ -21,7 +21,7 @@ h1.brand{margin:0; font-size:13px;}
 .map-head{display:flex; align-items:center; gap:6px;}
 .map-head .h-lcd{flex:1; margin:0; border:none; padding:0;}
 .map-head .mini-btn{min-height:28px; min-width:28px;}
-.map-guardian{font-size:9px; margin:2px 0 4px; color:#8a2a20; font-weight:bold;}
+.map-guardian{font-size:10px; margin:2px 0 4px; color:#8a2a20; font-weight:bold;}
 /* Fenêtre de 4 rangées de 62 px : la carte glisse dessous, la page ne bouge jamais. */
 .map{position:relative; height:248px; border-radius:6px; overflow:hidden;
   /* Herbes en bas (rangées 1-4), forêt plus sombre en haut (rangées 5-8). */
@@ -98,3 +98,8 @@ h1.brand{margin:0; font-size:13px;}
 .end-reserve{font-size:12px; margin:4px 0;}
 /* Case de départ : « toi · Départ » tient dans la case étroite. */
 .map-node.k-start .lb{letter-spacing:-.3em; max-width:100%;}
+/* Q9 (vague 2) : les choix d'une scène ou d'un PNJ se lisent comme un menu de console : encre sur
+   l'écran, et le choix sous le curseur en négatif (il n'était marqué que d'un mince liseré). */
+.nbtns .mini-btn{background:transparent; color:var(--ink); border:2px solid var(--ink); box-shadow:none;}
+.nbtns .mini-btn:focus-visible, .nbtns .mini-btn:focus{background:var(--ink); color:var(--lcd); outline:none;}
+.nbtns .mini-btn:disabled{border:1.5px dashed var(--ink2); color:var(--ink2); background:transparent;}

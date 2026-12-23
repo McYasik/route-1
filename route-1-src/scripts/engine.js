@@ -384,7 +384,9 @@ function sparkles(x, y, n=8){
 function floatText(targetSel, txt, color){
   const arena = $("#arena"), c = arenaPos($(targetSel));
   const d = document.createElement("div");
-  d.className = "zztxt"; d.textContent = txt; d.style.color = color || "var(--ink)";
+  // Q9 (vague 2) : toujours à l'encre, comme sur un écran monochrome ; les couleurs de type
+  // (jaune, bleu glacier) étaient illisibles sur l'écran crème. `color` n'est plus utilisé.
+  d.className = "zztxt"; d.textContent = txt; d.style.color = "var(--ink)";
   d.style.left = (c.x-14)+"px"; d.style.top = (c.y-44)+"px";
   arena.appendChild(d);
   setTimeout(()=>d.remove(), 800);

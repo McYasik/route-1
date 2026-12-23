@@ -614,3 +614,23 @@ Réponses de Yasik à la synthèse de la vague 2 (Q1, Q3, Q4, Q6), mesurées par
   plus d'écart qu'avant : un milieu peut servir ou gêner le compagnon. C'est voulu.
 - **Plus tard** : des icônes et décors propres à chaque milieu (images pixel à générer).
 
+## D57. Vague 2, fin : scènes, phrases de gardien, illusion de console, lisibilité (2026-12-23)
+
+- **Q7 : évolution en soutien** : sa scène (les deux formes qui alternent) se joue à la fin du
+  combat, comme hors combat ; avant, une seule ligne pendant qu'on voyait une autre créature.
+- **Q5 : phrases de gardien** : une par lignée (`PHRASES_GARDIEN`, `scripts/data.js`) ; l'ancienne
+  parlait de forêt même ailleurs. La vraie variété des Routes vient de D56.
+- **Q8 : illusion de console** : plus aucun emoji en couleur (⛺ 💾 📊 🏆), un test l'interdit ;
+  les symboles de texte (▲ ◉ ⚔ ✚…) restent, à l'encre. Le bouton natif « Choisir un fichier » est
+  caché derrière « Ouvrir un fichier ». Les chiffres flottants restent (ils existaient sur
+  console), mais toujours à l'encre (Q9).
+- **Q10 : annonce du Quotidien** : avant de partir, « Défi du 23/12 : Givrette. Une Route de 10
+  rangées, la même pour tous. Une seule tentative. » A part, B renonce.
+- **Q9 : lisibilité** : les choix de scène et de PNJ se lisent comme un menu (encre, négatif sous le
+  curseur) ; les textes de page, de carte et de choix du compagnon passent de 9 à 10 px. Les
+  listes (crédits, commandes) restent à 9 px : à 10, elles débordent l'écran fixe. Un test vérifie
+  qu'aucun écran ne défile, avec chacune des cinq polices.
+- **Écarté** : l'indice quand une Capsule rate (assistance, section 5 de la synthèse).
+- **À faire en images** : les symboles de texte restants de la carte et du sac pourraient devenir
+  des icônes pixel générées.
+

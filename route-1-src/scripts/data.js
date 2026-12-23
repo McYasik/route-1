@@ -219,3 +219,19 @@ const STATUS = {
  para:  {tag:"PARA",   c:"#d8a818", onset:" est paralysé !",    dot:0},
 };
 const TYPE_TO_STATUS = {Son:"assourdi", Poison:"poison", Glace:"freeze", "Électrik":"para"};
+
+// Phrase d'entrée du gardien de Route, une par lignée (vague 2, Q5 : la même phrase revenait pour
+// chaque Alpha). Le nom de la créature remplace {nom}.
+const PHRASES_GARDIEN = {
+  "Son":      "Un écho grave fait trembler le sentier. {nom} ALPHA chante pour toi seul.",
+  "Eau":      "La brume monte du sol. {nom} ALPHA sort de l'eau sans un bruit.",
+  "Plante":   "Les feuilles se referment derrière toi. {nom} ALPHA attendait à l'ombre.",
+  "Électrik": "L'air pique la peau. {nom} ALPHA crépite au sommet de la Route.",
+  "Roche":    "Le sol gronde sous tes pas. {nom} ALPHA se dresse comme un rempart.",
+  "Spectre":  "Les ombres s'allongent d'un coup. {nom} ALPHA était là depuis le début.",
+  "Glace":    "Ton souffle fume. {nom} ALPHA fige le chemin derrière lui.",
+  "Dragon":   "Un battement d'ailes couvre le ciel. {nom} ALPHA descend te barrer la route.",
+  "Poison":   "Une odeur âcre emplit l'air. {nom} ALPHA sort des fourrés.",
+};
+const phraseGardien = (ligne, nom) => (PHRASES_GARDIEN[ligne.type] || "{nom} ALPHA t'attend.").replace("{nom}", nom);
+

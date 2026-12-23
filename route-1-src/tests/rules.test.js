@@ -130,3 +130,11 @@ test("Q1 : la montée de niveau ne soigne qu'en infini", () => {
   assert.equal(r.route, 10);
   assert.ok(r.infini > 10);
 });
+
+// Vague 2, Q5 : chaque lignée d'Alpha a sa phrase d'entrée de gardien, qui cite la créature.
+test("Q5 : une phrase de gardien par lignée, toutes différentes", () => {
+  const r = JSON.parse(js(`JSON.stringify(LINES.map(l => phraseGardien(l, "Truc")))`));
+  assert.equal(r.length, 9);
+  assert.equal(new Set(r).size, 9, "toutes différentes");
+  for(const p of r) assert.ok(p.includes("Truc") && p.length < 110, p);
+});

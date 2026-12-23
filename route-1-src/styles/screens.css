@@ -44,7 +44,7 @@
 .card:nth-child(2n) .slot{animation-delay:.4s}
 .card:nth-child(3n) .slot{animation-delay:.8s}
 .card .nm{font-weight:bold; font-size:11px; margin-top:4px; letter-spacing:.5px;}
-.card .meta{font-size:9px; color:var(--ink2); margin-top:2px;}
+.card .meta{font-size:10px; color:var(--ink2); margin-top:2px;}
 /* Texte foncé : le blanc n'atteignait pas 4,5:1 sur les couleurs de type (Eau, Plante). */
 .tpill{display:inline-block; font-size:9px; font-weight:bold; letter-spacing:1px; color:var(--ink);
   padding:2px 7px; border-radius:8px; margin-top:4px; text-transform:uppercase;}
@@ -158,12 +158,12 @@
 /* ---------- À propos (D39) ---------- */
 .menu-gb{display:flex; flex-direction:column; gap:4px; align-items:stretch; margin:4px 10px;}  /* six entrées tiennent dans l'écran */
 .menu-gb .lcd-btn{text-align:left;}
-.page-gb{font-size:9px; line-height:1.5;}
+.page-gb{font-size:10px; line-height:1.5;}  /* Q9 : 9 → 10 px */
 .page-gb p, .page-gb ul{margin:4px 0;}
 .page-gb ul{padding-left:16px;}
 .page-gb a{color:var(--ink); font-weight:bold;}
 .page-gb a:focus-visible{outline:3px solid var(--ink); outline-offset:2px;}
-.credits{display:grid; grid-template-columns:auto 1fr; gap:3px 8px; font-size:9px;}
+.credits{display:grid; grid-template-columns:auto 1fr; gap:3px 8px; font-size:9px;}  /* 10 px : Commandes et Crédits débordent */
 .credits dt{font-weight:bold;}
 .credits dd{margin:0;}
 

@@ -169,7 +169,7 @@ canvas.sprite{image-rendering:pixelated; image-rendering:crisp-edges; display:bl
 .card:nth-child(2n) .slot{animation-delay:.4s}
 .card:nth-child(3n) .slot{animation-delay:.8s}
 .card .nm{font-weight:bold; font-size:11px; margin-top:4px; letter-spacing:.5px;}
-.card .meta{font-size:9px; color:var(--ink2); margin-top:2px;}
+.card .meta{font-size:10px; color:var(--ink2); margin-top:2px;}
 /* Texte foncé : le blanc n'atteignait pas 4,5:1 sur les couleurs de type (Eau, Plante). */
 .tpill{display:inline-block; font-size:9px; font-weight:bold; letter-spacing:1px; color:var(--ink);
   padding:2px 7px; border-radius:8px; margin-top:4px; text-transform:uppercase;}
@@ -283,12 +283,12 @@ canvas.sprite{image-rendering:pixelated; image-rendering:crisp-edges; display:bl
 /* ---------- À propos (D39) ---------- */
 .menu-gb{display:flex; flex-direction:column; gap:4px; align-items:stretch; margin:4px 10px;}  /* six entrées tiennent dans l'écran */
 .menu-gb .lcd-btn{text-align:left;}
-.page-gb{font-size:9px; line-height:1.5;}
+.page-gb{font-size:10px; line-height:1.5;}  /* Q9 : 9 → 10 px */
 .page-gb p, .page-gb ul{margin:4px 0;}
 .page-gb ul{padding-left:16px;}
 .page-gb a{color:var(--ink); font-weight:bold;}
 .page-gb a:focus-visible{outline:3px solid var(--ink); outline-offset:2px;}
-.credits{display:grid; grid-template-columns:auto 1fr; gap:3px 8px; font-size:9px;}
+.credits{display:grid; grid-template-columns:auto 1fr; gap:3px 8px; font-size:9px;}  /* 10 px : Commandes et Crédits débordent */
 .credits dt{font-weight:bold;}
 .credits dd{margin:0;}
 
@@ -552,7 +552,7 @@ h1.brand{margin:0; font-size:13px;}
 .map-head{display:flex; align-items:center; gap:6px;}
 .map-head .h-lcd{flex:1; margin:0; border:none; padding:0;}
 .map-head .mini-btn{min-height:28px; min-width:28px;}
-.map-guardian{font-size:9px; margin:2px 0 4px; color:#8a2a20; font-weight:bold;}
+.map-guardian{font-size:10px; margin:2px 0 4px; color:#8a2a20; font-weight:bold;}
 /* Fenêtre de 4 rangées de 62 px : la carte glisse dessous, la page ne bouge jamais. */
 .map{position:relative; height:248px; border-radius:6px; overflow:hidden;
   /* Herbes en bas (rangées 1-4), forêt plus sombre en haut (rangées 5-8). */
@@ -629,6 +629,11 @@ h1.brand{margin:0; font-size:13px;}
 .end-reserve{font-size:12px; margin:4px 0;}
 /* Case de départ : « toi · Départ » tient dans la case étroite. */
 .map-node.k-start .lb{letter-spacing:-.3em; max-width:100%;}
+/* Q9 (vague 2) : les choix d'une scène ou d'un PNJ se lisent comme un menu de console : encre sur
+   l'écran, et le choix sous le curseur en négatif (il n'était marqué que d'un mince liseré). */
+.nbtns .mini-btn{background:transparent; color:var(--ink); border:2px solid var(--ink); box-shadow:none;}
+.nbtns .mini-btn:focus-visible, .nbtns .mini-btn:focus{background:var(--ink); color:var(--lcd); outline:none;}
+.nbtns .mini-btn:disabled{border:1.5px dashed var(--ink2); color:var(--ink2); background:transparent;}
 
 </style>
 </head>
@@ -1404,6 +1409,22 @@ const STATUS = {
  para:  {tag:"PARA",   c:"#d8a818", onset:" est paralysé !",    dot:0},
 };
 const TYPE_TO_STATUS = {Son:"assourdi", Poison:"poison", Glace:"freeze", "Électrik":"para"};
+
+// Phrase d'entrée du gardien de Route, une par lignée (vague 2, Q5 : la même phrase revenait pour
+// chaque Alpha). Le nom de la créature remplace {nom}.
+const PHRASES_GARDIEN = {
+  "Son":      "Un écho grave fait trembler le sentier. {nom} ALPHA chante pour toi seul.",
+  "Eau":      "La brume monte du sol. {nom} ALPHA sort de l'eau sans un bruit.",
+  "Plante":   "Les feuilles se referment derrière toi. {nom} ALPHA attendait à l'ombre.",
+  "Électrik": "L'air pique la peau. {nom} ALPHA crépite au sommet de la Route.",
+  "Roche":    "Le sol gronde sous tes pas. {nom} ALPHA se dresse comme un rempart.",
+  "Spectre":  "Les ombres s'allongent d'un coup. {nom} ALPHA était là depuis le début.",
+  "Glace":    "Ton souffle fume. {nom} ALPHA fige le chemin derrière lui.",
+  "Dragon":   "Un battement d'ailes couvre le ciel. {nom} ALPHA descend te barrer la route.",
+  "Poison":   "Une odeur âcre emplit l'air. {nom} ALPHA sort des fourrés.",
+};
+const phraseGardien = (ligne, nom) => (PHRASES_GARDIEN[ligne.type] || "{nom} ALPHA t'attend.").replace("{nom}", nom);
+
 
 </script>
 <script>
@@ -2550,7 +2571,9 @@ function sparkles(x, y, n=8){
 function floatText(targetSel, txt, color){
   const arena = $("#arena"), c = arenaPos($(targetSel));
   const d = document.createElement("div");
-  d.className = "zztxt"; d.textContent = txt; d.style.color = color || "var(--ink)";
+  // Q9 (vague 2) : toujours à l'encre, comme sur un écran monochrome ; les couleurs de type
+  // (jaune, bleu glacier) étaient illisibles sur l'écran crème. `color` n'est plus utilisé.
+  d.className = "zztxt"; d.textContent = txt; d.style.color = "var(--ink)";
   d.style.left = (c.x-14)+"px"; d.style.top = (c.y-44)+"px";
   arena.appendChild(d);
   setTimeout(()=>d.remove(), 800);
@@ -2908,16 +2931,18 @@ async function enemyFaints(){
     await checkEvolution(p);
   }
   if(auMax(p)) p.xp = 0;
-  // Soutien : les règles s'appliquent d'un bloc, puis le jeu raconte dans le même ordre
-  // qu'avant (évolutions, niveau atteint, attaques apprises).
+  // Soutien : les règles s'appliquent d'un bloc, puis le jeu raconte le niveau et les attaques.
+  // Q7 (vague 2) : une évolution en soutien a sa scène, comme hors combat, jouée à la fin du
+  // combat (la créature n'est pas à l'écran pendant le combat).
   for(const m of soutien){
+    const siAvant = m.si;
     const r = applyXp(m, Math.round(gain*0.5));
-    for(const ev of r.evolved){
-      sfx.evo();
+    for(const [k, ev] of r.evolved.entries()){
+      evolutionsEnAttente.push({from: ev.from, to: ev.to,
+        idAvant: m.line.stages[siAvant + k].id, idApres: m.line.stages[siAvant + k + 1].id});
       stats.evolutions++;
       if(ev.si === 2) stats.stage3 = 1;
       checkAch();
-      await annonce("Dans l'équipe, "+ev.from+" évolue en "+ev.to+" !", true);
       await questProgress("evolve");
     }
     if(r.levels){
@@ -2936,6 +2961,7 @@ async function enemyFaints(){
     if(drop) await giveDrop(drop);
   }
   await sleep(300);
+  await jouerEvolutions();
   afterVictory(vaincu);
 }
 /* --- Combat enregistré (B5) ---
@@ -3192,7 +3218,7 @@ async function nextEnemy(spec){
       sfx.boss();
       $("#f-enemy").classList.add("bosshalo");
       refreshBars();
-      await say(spec.ctx === "guardian" ? "La forêt se tait. Le "+stage(enemy).name+" ALPHA t'a vu·e arriver depuis longtemps."
+      await say(spec.ctx === "guardian" ? phraseGardien(line, stage(enemy).name)
         : "⚠ GRONDEMENT… Un "+stage(enemy).name+" ALPHA surgit !! (N."+enemy.lvl+")", 1100);
     }else{
       const moi = enemy;

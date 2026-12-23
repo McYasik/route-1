@@ -35,6 +35,8 @@ function charger(){
       "setActions","mainMenu","checkAch","toast","afterVictory","spawnPlayer","renderCamp",
       "renderQuestLine","maybeNpc","throwCapsule","capsuleDrop","gameOver"]) globalThis[f] = () => {};
     globalThis.say = async () => {}; globalThis.anim = async () => {};
+    // Les scènes d'évolution attendent un clic : le banc vide la file sans les jouer.
+    globalThis.jouerEvolutions = async () => { evolutionsEnAttente.length = 0; };
     globalThis.arenaPos = () => ({x:0, y:0});`, ctx);
   return {
     ctx,
