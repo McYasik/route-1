@@ -118,3 +118,9 @@ dans Netlify Blobs. Ouvert en fichier ou sur un autre serveur, le jeu ne contact
   - `docs/CONTENU.md` : événements, PNJ, récompenses ;
   - `docs/FEUILLE-DE-ROUTE.md` : les lots de travail ;
   - `docs/DECISIONS.md` : chaque décision, sa raison et ce qui a été écarté (D1 à D41).
+
+## Licence
+
+Le code est réutilisable sans usage commercial ([PolyForm Noncommercial 1.0.0](LICENSE.md)). Les images,
+les créatures, les textes et le nom du jeu sont réservés, et chaque police garde sa licence. `route-1.html`
+se partage librement tel quel. Détail : [LICENCE-CONTENU.md](LICENCE-CONTENU.md).
