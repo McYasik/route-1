@@ -7,7 +7,7 @@ let routeMap = null;   // carte de la Route en cours, régénérée depuis run.s
 
 const ROW_H = 62;      // hauteur d'une rangée, en pixels
 const PNJ_COURTS = ["Marcel", "Hortense", "Lou"];
-const ICONES = {start:"⌂", wild:"⚔", fierce:"☠", event:"?", npc:"☺", loot:"▣", camp:"⛺", vigil:"⛺", guardian:"Ω"};
+const ICONES = {start:"⌂", wild:"⚔", fierce:"☠", event:"?", npc:"☺", loot:"▣", camp:"▲", vigil:"▲", guardian:"Ω"};   // ▲ : une tente, en symbole de texte (pas d'emoji, Q8)
 
 // D32 : sur les premières rangées, un sauvage d'un type qui bat le compagnon de départ est remplacé
 // par la première lignée qui ne le bat pas (ni celle du gardien). Décidé à l'entrée, la carte étant

@@ -118,9 +118,11 @@
         <h3 class="h2-lcd">Importer</h3>
         <label class="sr-only" for="load-input">Code de sauvegarde à charger</label>
         <textarea class="codearea" id="load-input" placeholder="Colle ton code ici…"></textarea>
-        <label class="dexdesc file-lb">Ou ouvre un fichier : <input type="file" id="save-file" accept=".txt,text/plain"></label>
+        <!-- Q8 : le bouton natif « Choisir un fichier » cassait l'illusion de console ; il reste
+             dans la page, caché, et un bouton du jeu l'ouvre. -->
+        <input type="file" id="save-file" accept=".txt,text/plain" hidden>
         <div class="loaderr" id="load-err" role="status"></div>
-        <div class="center-row"><button class="lcd-btn" id="btn-do-load">Charger</button></div>
+        <div class="center-row"><button class="lcd-btn alt" id="btn-ouvrir-fichier">Ouvrir un fichier</button><button class="lcd-btn" id="btn-do-load">Charger</button></div>
         </section>
         <div class="center-row feuillets-nav">
           <button class="lcd-btn alt btn-prec">▲ Avant</button>
@@ -411,7 +413,7 @@
 
       <!-- CAMPEMENT -->
       <div class="view" id="v-camp">
-        <h2 class="h-lcd" id="camp-title" tabindex="-1">⛺ Campement</h2>
+        <h2 class="h-lcd" id="camp-title" tabindex="-1">Campement</h2>
         <div class="campnote" id="camp-note">Toute l'équipe est soignée et réanimée !</div>
         <div id="camp-npc"></div>
         <div id="camp-quest"></div>
@@ -423,8 +425,8 @@
         <div id="camp-box"></div>
         <div class="center-row">
           <button class="lcd-btn" id="btn-resume">▶ Reprendre la route</button>
-          <button class="lcd-btn alt" id="btn-save">💾 Code</button>
-          <button class="lcd-btn alt" id="btn-camp-stats" aria-label="Stats et succès">📊</button>
+          <button class="lcd-btn alt" id="btn-save">Code</button>
+          <button class="lcd-btn alt" id="btn-camp-stats" aria-label="Stats et succès">Stats</button>
           <button class="lcd-btn alt" id="camp-title-btn" hidden>Menu titre</button>
         </div>
         <textarea class="codearea" id="save-output" readonly aria-label="Code de sauvegarde de la partie" style="display:none;"></textarea>
@@ -436,9 +438,9 @@
         <div class="bigscore" id="over-score">0</div>
         <div class="tagline" id="over-msg">victoires</div>
         <p class="dexdesc" id="over-note" style="text-align:center;"></p>
-        <button class="lcd-btn" id="btn-lastcamp">⛺ Reprendre au dernier camp</button>
+        <button class="lcd-btn" id="btn-lastcamp">Reprendre au dernier camp</button>
         <button class="lcd-btn alt" id="btn-quick">↺ Recommencer (même compagnon)</button>
-        <button class="lcd-btn alt" id="btn-over-stats">📊 Stats</button>
+        <button class="lcd-btn alt" id="btn-over-stats">Stats</button>
         <button class="lcd-btn alt" id="btn-retry">Menu titre</button>
       </div>
 

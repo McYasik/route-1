@@ -347,6 +347,31 @@ try{
   await attendre(s, `document.querySelector("#v-map").classList.contains("on") && !busy`);
   verifier(await s.js(`routeMap.rows.length === 11 && document.querySelector("#bar-route").textContent.includes("/10")`), "le Quotidien garde 10 rangées");
 
+  console.log("Q8 : un bouton du jeu ouvre le fichier");
+  await neuf(s);
+  verifier(await s.js(`(() => { let ouvert = false; const f = document.querySelector("#save-file");
+    f.click = () => { ouvert = true; }; document.querySelector("#btn-ouvrir-fichier").click();
+    return ouvert && f.hidden; })()`), "« Ouvrir un fichier » ouvre le sélecteur, le champ natif reste caché");
+
+  console.log("Q10 : le Quotidien s'annonce avant de partir");
+  await neuf(s);
+  await s.js(`show("#v-title"); document.querySelector("#titre-quotidien").focus(); ouvrirQuotidien()`);
+  const annonce = JSON.parse(await s.js(`JSON.stringify({ouvert: !document.querySelector("#confirm").hidden,
+    texte: document.querySelector("#confirm-txt").textContent, focus: document.activeElement.id,
+    carte: document.querySelector("#v-map").classList.contains("on")})`));
+  verifier(annonce.ouvert && !annonce.carte && /une seule tentative/i.test(annonce.texte) && /\d\d\/\d\d/.test(annonce.texte),
+    "annonce : date et une seule tentative, avant la carte [" + annonce.texte + "]");
+  verifier(annonce.focus === "confirm-oui", "le curseur est sur « Partir » [" + annonce.focus + "]");
+  await pause(350);
+  await touche(s, "Enter");
+  verifier(await attendre(s, `document.querySelector("#v-map").classList.contains("on") && run.quotidien`, 3000), "A part sur la carte du jour");
+  // B renonce : retour au titre, rien n'est lancé.
+  await neuf(s);
+  await s.js(`show("#v-title"); document.querySelector("#titre-quotidien").focus(); ouvrirQuotidien()`);
+  await touche(s, "Escape");
+  verifier(await s.js(`document.querySelector("#confirm").hidden && document.querySelector("#v-title").classList.contains("on") && !lireSauvegarde("quotidien")`),
+    "B renonce sans lancer le défi");
+
   verifier(s.erreurs.length === 0, "aucune erreur dans la console" + (s.erreurs.length ? " : " + s.erreurs.slice(0, 3).join(" | ") : ""));
   s.ws.close();
 }finally{

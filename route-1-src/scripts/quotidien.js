@@ -29,7 +29,7 @@ function finirQuotidien(gagne){
   oublierPartie("quotidien");
   return r;
 }
-const resumeDefi = r => r.gagne ? "gagné en " + fmtTime(r.temps) : "perdu, " + r.rangee + "/10 rangées franchies";
+const resumeDefi = r => r.gagne ? "gagné en " + fmtTime(r.temps) : "perdu, " + r.rangee + "/10 rangées franchies";   // le Quotidien garde 10 rangées (D55)
 // A sur « Quotidien » : déjà joué, on le dit ; en cours, on reprend ; sinon on le lance.
 function ouvrirQuotidien(){
   sfx.click();
@@ -40,7 +40,10 @@ function ouvrirQuotidien(){
   if(d && d.run?.quotidien === jourDuDefi()){ reprendre(code); return; }
   // Un défi d'hier jamais fini ne se reprend plus : un nouveau jour, un nouveau défi.
   if(code) oublierPartie("quotidien");
-  startQuotidien();
+  // Q10 : la règle du mode se dit avant de partir, pas après. A part, B renonce.
+  const [, mois, jour] = jourDuDefi().split("-");
+  confirmer("Défi du " + jour + "/" + mois + " : " + compagnonDuJour(jourDuDefi()).stages[0].name +
+    ". Une Route de 10 rangées, la même pour tous. Une seule tentative.", "Partir", startQuotidien, {surOui: true, non: "Plus tard"});
 }
 // L'entrée du titre dit « Quotidien » tout court (Yasik) ; les aides techniques savent s'il est fait.
 function majQuotidien(){

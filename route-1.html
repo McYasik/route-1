@@ -269,7 +269,6 @@ canvas.sprite{image-rendering:pixelated; image-rendering:crisp-edges; display:bl
 /* ---------- Sauvegarde, classement, initiales (D37) ---------- */
 .title-save{font-size:9.5px; text-align:center; min-height:12px; color:var(--ink);}
 #v-load .h2-lcd, #v-classement .h2-lcd{margin-top:8px;}
-.file-lb{display:block; margin-top:4px;}
 .classement{font-size:10.5px; line-height:1.6; padding-left:0; list-style:none;}
 .classement .rg{display:inline-block; width:22px; color:var(--ink2);}
 .lettres{display:flex; justify-content:center; gap:10px; margin:12px 0 6px;}
@@ -724,9 +723,11 @@ h1.brand{margin:0; font-size:13px;}
         <h3 class="h2-lcd">Importer</h3>
         <label class="sr-only" for="load-input">Code de sauvegarde à charger</label>
         <textarea class="codearea" id="load-input" placeholder="Colle ton code ici…"></textarea>
-        <label class="dexdesc file-lb">Ou ouvre un fichier : <input type="file" id="save-file" accept=".txt,text/plain"></label>
+        <!-- Q8 : le bouton natif « Choisir un fichier » cassait l'illusion de console ; il reste
+             dans la page, caché, et un bouton du jeu l'ouvre. -->
+        <input type="file" id="save-file" accept=".txt,text/plain" hidden>
         <div class="loaderr" id="load-err" role="status"></div>
-        <div class="center-row"><button class="lcd-btn" id="btn-do-load">Charger</button></div>
+        <div class="center-row"><button class="lcd-btn alt" id="btn-ouvrir-fichier">Ouvrir un fichier</button><button class="lcd-btn" id="btn-do-load">Charger</button></div>
         </section>
         <div class="center-row feuillets-nav">
           <button class="lcd-btn alt btn-prec">▲ Avant</button>
@@ -1017,7 +1018,7 @@ h1.brand{margin:0; font-size:13px;}
 
       <!-- CAMPEMENT -->
       <div class="view" id="v-camp">
-        <h2 class="h-lcd" id="camp-title" tabindex="-1">⛺ Campement</h2>
+        <h2 class="h-lcd" id="camp-title" tabindex="-1">Campement</h2>
         <div class="campnote" id="camp-note">Toute l'équipe est soignée et réanimée !</div>
         <div id="camp-npc"></div>
         <div id="camp-quest"></div>
@@ -1029,8 +1030,8 @@ h1.brand{margin:0; font-size:13px;}
         <div id="camp-box"></div>
         <div class="center-row">
           <button class="lcd-btn" id="btn-resume">▶ Reprendre la route</button>
-          <button class="lcd-btn alt" id="btn-save">💾 Code</button>
-          <button class="lcd-btn alt" id="btn-camp-stats" aria-label="Stats et succès">📊</button>
+          <button class="lcd-btn alt" id="btn-save">Code</button>
+          <button class="lcd-btn alt" id="btn-camp-stats" aria-label="Stats et succès">Stats</button>
           <button class="lcd-btn alt" id="camp-title-btn" hidden>Menu titre</button>
         </div>
         <textarea class="codearea" id="save-output" readonly aria-label="Code de sauvegarde de la partie" style="display:none;"></textarea>
@@ -1042,9 +1043,9 @@ h1.brand{margin:0; font-size:13px;}
         <div class="bigscore" id="over-score">0</div>
         <div class="tagline" id="over-msg">victoires</div>
         <p class="dexdesc" id="over-note" style="text-align:center;"></p>
-        <button class="lcd-btn" id="btn-lastcamp">⛺ Reprendre au dernier camp</button>
+        <button class="lcd-btn" id="btn-lastcamp">Reprendre au dernier camp</button>
         <button class="lcd-btn alt" id="btn-quick">↺ Recommencer (même compagnon)</button>
-        <button class="lcd-btn alt" id="btn-over-stats">📊 Stats</button>
+        <button class="lcd-btn alt" id="btn-over-stats">Stats</button>
         <button class="lcd-btn alt" id="btn-retry">Menu titre</button>
       </div>
 
@@ -2293,14 +2294,17 @@ function fermerPage(){
 const verrouillerA = (ms = 300) => { verrouA = Math.max(verrouA, performance.now() + ms); };
 const aVerrouille = () => performance.now() < verrouA;
 let confirmDepuis = null;
-function confirmer(texte, oui, action){
+// Par défaut le curseur va sur « Non » : tapoter A ne détruit rien. opts.surOui : une annonce
+// sans risque (le Quotidien, Q10), où A part tout de suite ; opts.non renomme « Non ».
+function confirmer(texte, oui, action, opts = {}){
   confirmDepuis = document.activeElement;
   $("#confirm-txt").textContent = texte;
   $("#confirm-oui").textContent = oui;
+  $("#confirm-non").textContent = opts.non || "Non";
   $("#confirm-oui").onclick = () => { sfx.click(); fermerConfirm(false); action(); };
   document.querySelectorAll(".view.on, #pilules, #btn-menu").forEach(e => e.inert = true);
   $("#confirm").hidden = false;
-  $("#confirm-non").focus();
+  (opts.surOui ? $("#confirm-oui") : $("#confirm-non")).focus();
 }
 function fermerConfirm(rendre = true){
   if($("#confirm").hidden) return;
@@ -3422,7 +3426,7 @@ function enterCamp(kind){
   busy = true;
   // En infini, être au campement veut dire qu'aucun combat n'est engagé : la reprise y revient (D44).
   if(run && run.mode === "infini") run.encours = null;
-  $("#camp-title").textContent = kind === "vigil" ? "⛺ Veillée" : "⛺ Campement";
+  $("#camp-title").textContent = kind === "vigil" ? "Veillée" : "Campement";
   if(kind === "vigil"){
     // La Veillée conclut la Route sans l'effacer : 50 % des PV, réanimation à 25 %, états retirés.
     [...team, ...box].forEach(m=>{
@@ -3457,7 +3461,7 @@ function enterCamp(kind){
 }
 function resumeFromCode(){
   busy = true;
-  $("#camp-title").textContent = inRoute() && rowOf(run.pos) === longueurRun() - 1 ? "⛺ Veillée" : "⛺ Campement";
+  $("#camp-title").textContent = inRoute() && rowOf(run.pos) === longueurRun() - 1 ? "Veillée" : "Campement";
   $("#camp-note").innerHTML = (inRoute() && run.practice ? "<b>Entraînement.</b> Une victoire ici ne débloque rien.<br>" : "") +
     (inRoute() && run.practice ? "" : "<b>Partie reprise.</b> ") + "Organise ton équipe, puis reprends la route." +
     (bossPending ? "<br><b style='color:#8a2a20'>⚠ Une créature ALPHA t'attend dehors…</b>" : "");
@@ -3640,7 +3644,7 @@ let routeMap = null;   // carte de la Route en cours, régénérée depuis run.s
 
 const ROW_H = 62;      // hauteur d'une rangée, en pixels
 const PNJ_COURTS = ["Marcel", "Hortense", "Lou"];
-const ICONES = {start:"⌂", wild:"⚔", fierce:"☠", event:"?", npc:"☺", loot:"▣", camp:"⛺", vigil:"⛺", guardian:"Ω"};
+const ICONES = {start:"⌂", wild:"⚔", fierce:"☠", event:"?", npc:"☺", loot:"▣", camp:"▲", vigil:"▲", guardian:"Ω"};   // ▲ : une tente, en symbole de texte (pas d'emoji, Q8)
 
 // D32 : sur les premières rangées, un sauvage d'un type qui bat le compagnon de départ est remplacé
 // par la première lignée qui ne le bat pas (ni celle du gardien). Décidé à l'entrée, la carte étant
@@ -4457,7 +4461,7 @@ function checkAch(){
   for(const a of ACH){
     if(!unlocked[a.id] && a.test(stats)){
       unlocked[a.id] = 1;
-      toast("🏆 Succès débloqué : "+a.name);
+      toast("★ Succès débloqué : "+a.name);
       sfx.lvl();
     }
   }
@@ -4936,7 +4940,7 @@ function finirQuotidien(gagne){
   oublierPartie("quotidien");
   return r;
 }
-const resumeDefi = r => r.gagne ? "gagné en " + fmtTime(r.temps) : "perdu, " + r.rangee + "/10 rangées franchies";
+const resumeDefi = r => r.gagne ? "gagné en " + fmtTime(r.temps) : "perdu, " + r.rangee + "/10 rangées franchies";   // le Quotidien garde 10 rangées (D55)
 // A sur « Quotidien » : déjà joué, on le dit ; en cours, on reprend ; sinon on le lance.
 function ouvrirQuotidien(){
   sfx.click();
@@ -4947,7 +4951,10 @@ function ouvrirQuotidien(){
   if(d && d.run?.quotidien === jourDuDefi()){ reprendre(code); return; }
   // Un défi d'hier jamais fini ne se reprend plus : un nouveau jour, un nouveau défi.
   if(code) oublierPartie("quotidien");
-  startQuotidien();
+  // Q10 : la règle du mode se dit avant de partir, pas après. A part, B renonce.
+  const [, mois, jour] = jourDuDefi().split("-");
+  confirmer("Défi du " + jour + "/" + mois + " : " + compagnonDuJour(jourDuDefi()).stages[0].name +
+    ". Une Route de 10 rangées, la même pour tous. Une seule tentative.", "Partir", startQuotidien, {surOui: true, non: "Plus tard"});
 }
 // L'entrée du titre dit « Quotidien » tout court (Yasik) ; les aides techniques savent s'il est fait.
 function majQuotidien(){
@@ -5336,7 +5343,7 @@ function gameOver(){
       pluriel(run.log.captures.length, "capture")+" · "+pluriel(run.log.fierce, "rencontre féroce remportée", "rencontres féroces remportées")+
       (run.quotidien ? ". Une seule tentative par jour : reviens demain."
         : campSnapshot ? ". Le dernier campement reste ouvert pour t'entraîner." : ".");
-    $("#btn-lastcamp").textContent = "⛺ S'entraîner depuis le dernier campement";
+    $("#btn-lastcamp").textContent = "S'entraîner depuis le dernier campement";
     $("#btn-quick").textContent = "↺ Nouvelle Route, même compagnon";
     $("#btn-lastcamp").style.display = campSnapshot ? "" : "none";
     // Défi du jour : une seule tentative, ni entraînement ni nouvelle partie derrière (D50).
@@ -5350,7 +5357,7 @@ function gameOver(){
   }
   $("#over-title").textContent = "Défaite";
   $("#over-note").textContent = parQui().trim();
-  $("#btn-lastcamp").textContent = "⛺ Reprendre au dernier campement";
+  $("#btn-lastcamp").textContent = "Reprendre au dernier campement";
   $("#btn-quick").textContent = "↺ Recommencer, même compagnon";
   $("#btn-lastcamp").style.display = campSnapshot ? "" : "none";
   $("#over-score").textContent = streak;
@@ -5529,6 +5536,7 @@ function telechargerCode(code){
   URL.revokeObjectURL(a.href);
   $("#save-msg").textContent = "Fichier "+nom+" enregistré.";
 }
+$("#btn-ouvrir-fichier").onclick = () => { sfx.click(); $("#save-file").click(); };
 $("#save-file").onchange = async e=>{
   const f = e.target.files[0];
   if(f) $("#load-input").value = (await f.text()).trim();

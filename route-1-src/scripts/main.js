@@ -162,7 +162,7 @@ function gameOver(){
       pluriel(run.log.captures.length, "capture")+" · "+pluriel(run.log.fierce, "rencontre féroce remportée", "rencontres féroces remportées")+
       (run.quotidien ? ". Une seule tentative par jour : reviens demain."
         : campSnapshot ? ". Le dernier campement reste ouvert pour t'entraîner." : ".");
-    $("#btn-lastcamp").textContent = "⛺ S'entraîner depuis le dernier campement";
+    $("#btn-lastcamp").textContent = "S'entraîner depuis le dernier campement";
     $("#btn-quick").textContent = "↺ Nouvelle Route, même compagnon";
     $("#btn-lastcamp").style.display = campSnapshot ? "" : "none";
     // Défi du jour : une seule tentative, ni entraînement ni nouvelle partie derrière (D50).
@@ -176,7 +176,7 @@ function gameOver(){
   }
   $("#over-title").textContent = "Défaite";
   $("#over-note").textContent = parQui().trim();
-  $("#btn-lastcamp").textContent = "⛺ Reprendre au dernier campement";
+  $("#btn-lastcamp").textContent = "Reprendre au dernier campement";
   $("#btn-quick").textContent = "↺ Recommencer, même compagnon";
   $("#btn-lastcamp").style.display = campSnapshot ? "" : "none";
   $("#over-score").textContent = streak;
@@ -355,6 +355,7 @@ function telechargerCode(code){
   URL.revokeObjectURL(a.href);
   $("#save-msg").textContent = "Fichier "+nom+" enregistré.";
 }
+$("#btn-ouvrir-fichier").onclick = () => { sfx.click(); $("#save-file").click(); };
 $("#save-file").onchange = async e=>{
   const f = e.target.files[0];
   if(f) $("#load-input").value = (await f.text()).trim();

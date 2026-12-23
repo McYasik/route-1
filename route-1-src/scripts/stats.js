@@ -42,7 +42,7 @@ function checkAch(){
   for(const a of ACH){
     if(!unlocked[a.id] && a.test(stats)){
       unlocked[a.id] = 1;
-      toast("🏆 Succès débloqué : "+a.name);
+      toast("★ Succès débloqué : "+a.name);
       sfx.lvl();
     }
   }

@@ -174,14 +174,17 @@ function fermerPage(){
 const verrouillerA = (ms = 300) => { verrouA = Math.max(verrouA, performance.now() + ms); };
 const aVerrouille = () => performance.now() < verrouA;
 let confirmDepuis = null;
-function confirmer(texte, oui, action){
+// Par défaut le curseur va sur « Non » : tapoter A ne détruit rien. opts.surOui : une annonce
+// sans risque (le Quotidien, Q10), où A part tout de suite ; opts.non renomme « Non ».
+function confirmer(texte, oui, action, opts = {}){
   confirmDepuis = document.activeElement;
   $("#confirm-txt").textContent = texte;
   $("#confirm-oui").textContent = oui;
+  $("#confirm-non").textContent = opts.non || "Non";
   $("#confirm-oui").onclick = () => { sfx.click(); fermerConfirm(false); action(); };
   document.querySelectorAll(".view.on, #pilules, #btn-menu").forEach(e => e.inert = true);
   $("#confirm").hidden = false;
-  $("#confirm-non").focus();
+  (opts.surOui ? $("#confirm-oui") : $("#confirm-non")).focus();
 }
 function fermerConfirm(rendre = true){
   if($("#confirm").hidden) return;

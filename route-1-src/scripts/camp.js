@@ -238,7 +238,7 @@ function enterCamp(kind){
   busy = true;
   // En infini, être au campement veut dire qu'aucun combat n'est engagé : la reprise y revient (D44).
   if(run && run.mode === "infini") run.encours = null;
-  $("#camp-title").textContent = kind === "vigil" ? "⛺ Veillée" : "⛺ Campement";
+  $("#camp-title").textContent = kind === "vigil" ? "Veillée" : "Campement";
   if(kind === "vigil"){
     // La Veillée conclut la Route sans l'effacer : 50 % des PV, réanimation à 25 %, états retirés.
     [...team, ...box].forEach(m=>{
@@ -273,7 +273,7 @@ function enterCamp(kind){
 }
 function resumeFromCode(){
   busy = true;
-  $("#camp-title").textContent = inRoute() && rowOf(run.pos) === longueurRun() - 1 ? "⛺ Veillée" : "⛺ Campement";
+  $("#camp-title").textContent = inRoute() && rowOf(run.pos) === longueurRun() - 1 ? "Veillée" : "Campement";
   $("#camp-note").innerHTML = (inRoute() && run.practice ? "<b>Entraînement.</b> Une victoire ici ne débloque rien.<br>" : "") +
     (inRoute() && run.practice ? "" : "<b>Partie reprise.</b> ") + "Organise ton équipe, puis reprends la route." +
     (bossPending ? "<br><b style='color:#8a2a20'>⚠ Une créature ALPHA t'attend dehors…</b>" : "");
