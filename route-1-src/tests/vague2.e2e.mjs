@@ -383,19 +383,42 @@ try{
   verifier(q9.fb === "rgba(0, 0, 0, 0)" || q9.fb === "transparent", "les autres choix sont en encre sur l'écran [" + q9.fb + "]");
   verifier(q9.couleur !== "rgb(232, 216, 74)", "le chiffre de dégâts n'est pas en couleur pâle [" + q9.couleur + "]");
 
-  console.log("Q9 : avec chaque police, aucun écran fixe ne défile");
+  console.log("Q9 : avec chaque police, en texte normal et grand, aucun écran fixe ne défile");
   await neuf(s);
   const deb = await s.js(`(async () => { const out = [];
     const feuillet = (v, i) => v.querySelectorAll(":scope > .feuillet").forEach((f, k) => f.hidden = k !== i);
-    for(const p of POLICES){
+    for(const t of TAILLES_TEXTE) for(const p of POLICES){
+      appliquerTexte(t);
       appliquerPolice(p); await document.fonts.ready;
       for(const id of ["#v-title", "#v-apropos", "#v-commandes", "#v-types", "#v-credits", "#v-pick", "#v-modes", "#v-projet", "#v-donnees", "#v-load"]){
         show(id); const v = document.querySelector(id), n = Math.max(1, v.querySelectorAll(":scope > .feuillet").length);
-        for(let i = 0; i < n; i++){ if(n > 1) feuillet(v, i); if(v.scrollHeight > v.clientHeight + 1) out.push(p.nom + " " + id + (n > 1 ? "#" + (i + 1) : "")); }
+        for(let i = 0; i < n; i++){ if(n > 1) feuillet(v, i); if(v.scrollHeight > v.clientHeight + 1) out.push(t.id + " " + p.nom + " " + id + (n > 1 ? "#" + (i + 1) : "")); }
       }
     }
-    appliquerPolice(POLICES[0]); show("#v-title"); return out.join(", "); })()`);
+    appliquerTexte(TAILLES_TEXTE[0]); appliquerPolice(POLICES[0]); show("#v-title"); return out.join(", "); })()`);
   verifier(!deb, "aucun débordement, toutes polices [" + deb + "]");
+  // Combat : chaque action tient dans son bouton, le message dans sa boîte, en normal comme en grand.
+  await combat(s);
+  const debCombat = await s.js(`(async () => { const out = [];
+    for(const t of TAILLES_TEXTE) for(const p of POLICES){
+      appliquerTexte(t); appliquerPolice(p); await document.fonts.ready;
+      for(const b of document.querySelectorAll("#actions, #actions .act, .msgbox"))
+        if(b.scrollWidth > b.clientWidth + 1 || b.scrollHeight > b.clientHeight + 1) out.push(t.id + " " + p.nom + " " + (b.id || b.textContent.trim().slice(0, 12)));
+    }
+    appliquerTexte(TAILLES_TEXTE[0]); appliquerPolice(POLICES[0]); return out.join(", "); })()`);
+  verifier(!debCombat, "combat : actions et message tiennent, toutes polices et tailles [" + debCombat + "]");
+  // Carte : chaque case garde son libellé entier, en normal comme en grand.
+  await neuf(s);
+  await s.js(`startGame(LINES[0])`);
+  await attendre(s, `document.querySelector("#v-map").classList.contains("on")`);
+  const debCarte = await s.js(`(async () => { const out = [];
+    for(const t of TAILLES_TEXTE) for(const p of POLICES){
+      appliquerTexte(t); appliquerPolice(p); await document.fonts.ready;
+      for(const n of document.querySelectorAll("#map .map-node"))
+        if(n.scrollWidth > n.clientWidth + 1) out.push(t.id + " " + p.nom + " " + n.textContent.trim().slice(0, 12));
+    }
+    appliquerTexte(TAILLES_TEXTE[0]); appliquerPolice(POLICES[0]); return [...new Set(out)].join(", "); })()`);
+  verifier(!debCarte, "carte : chaque case garde son libellé entier, toutes polices et tailles [" + debCarte + "]");
 
   console.log("Q8 : un bouton du jeu ouvre le fichier");
   await neuf(s);
@@ -426,9 +449,17 @@ try{
   await neuf(s);
   await s.js(`show("#v-options")`);
   const lignes = await s.js(`[...document.querySelectorAll("#v-options .opt-ligne")].map(b => b.id).join(",")`);
-  verifier(lignes === "opt-police,opt-fond,opt-console", "Options : police, fond, console [" + lignes + "]");
-  // Au clavier : ▼ passe à la ligne Fond, ▶ change de fond.
+  verifier(lignes === "opt-police,opt-texte,opt-fond,opt-console", "Options : police, texte, fond, console [" + lignes + "]");
+  // Au clavier : ▼ passe à la ligne Texte ; ▶ y choisit Grand, ◀ revient à Normal.
   await s.js(`document.querySelector("#opt-police").focus()`);
+  await touche(s, "ArrowDown");
+  await touche(s, "ArrowRight");
+  const grand = JSON.parse(await s.js(`JSON.stringify({f: document.activeElement.id, t: document.documentElement.dataset.texte,
+    adj: getComputedStyle(document.querySelector(".msgbox")).fontSizeAdjust, nom: document.querySelector("#opt-texte").getAttribute("aria-label")})`));
+  verifier(grand.f === "opt-texte" && grand.t === "grand" && /0\.9/.test(grand.adj) && /Taille du texte : Grand/.test(grand.nom),
+    "▼ ▶ : texte Grand, appliqué à l'écran et annoncé [" + grand.t + " " + grand.adj + "]");
+  await touche(s, "ArrowLeft");
+  // ▼ passe à la ligne Fond, ▶ change de fond.
   await touche(s, "ArrowDown");
   verifier(await s.js(`document.activeElement.id`) === "opt-fond", "▼ mène à la ligne Fond");
   await touche(s, "ArrowRight");

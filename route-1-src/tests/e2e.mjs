@@ -485,7 +485,9 @@ try{
     await touche("ArrowDown", "ArrowDown", 40);
     const sorti = await s.js(`document.activeElement.tagName === "BUTTON"`);
     // L'import est sur le second feuillet (D46).
-    await s.js(`(() => { document.querySelector("#v-load .btn-suite").click(); document.querySelector("#load-input").focus(); })()`);
+    // ▼ Suite jusqu'au feuillet Importer.
+    await s.js(`(() => { for(let i = 0; i < 5 && document.querySelector("#load-input").closest(".feuillet").hidden; i++) document.querySelector("#v-load .btn-suite").click();
+      document.querySelector("#load-input").focus(); })()`);
     await touche("Escape", "Escape", 27);
     verifier(sorti && await s.js(`document.activeElement.id !== "load-input" && document.querySelector(".view.on").id === "v-load"`),
       "Sauvegarde : ▼ sort du code exporté, Échap sort du champ d'import sans quitter l'écran");
@@ -635,8 +637,8 @@ try{
     verifier(retourFocus === "true,true,true", "retour des menus : curseur sur le choix d'origine ; premier choix à l'arrivée [" + retourFocus + "]");
     // Feuillets : ▼ passe à la page suivante, le numéro suit, et rouvrir l'écran repart de la première.
     verifier(await s.js(`(() => { show("#v-modes"); const v = document.querySelector("#v-modes");
-      v.querySelector(".btn-suite").click(); const deux = v.querySelector(".feuillet-num").textContent === "2 / 3" && v.querySelectorAll(".feuillet")[1].hidden === false;
-      show("#v-apropos"); show("#v-modes"); return deux && v.querySelector(".feuillet-num").textContent === "1 / 3"; })()`),
+      v.querySelector(".btn-suite").click(); const deux = v.querySelector(".feuillet-num").textContent === "2 / 4" && v.querySelectorAll(".feuillet")[1].hidden === false;
+      show("#v-apropos"); show("#v-modes"); return deux && v.querySelector(".feuillet-num").textContent === "1 / 4"; })()`),
       "feuillets : ▼ Suite passe à la page suivante, rouvrir l'écran repart de la première");
     // Étape 5 (Q11) : de vraies scènes. Un choix s'applique une fois, résout la case et s'enregistre ;
     // un choix de combat garde son adversaire ; un PNJ propose une quête ou une réplique.

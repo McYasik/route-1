@@ -97,6 +97,8 @@
         <h2 class="h-lcd" tabindex="-1">Options</h2>
         <button class="opt-ligne" id="opt-police" data-option="police"><span class="opt-nom">Police</span>
           <span class="opt-choix" aria-hidden="true">◀ <span class="opt-val"></span> ▶</span></button>
+        <button class="opt-ligne" id="opt-texte" data-option="texte"><span class="opt-nom">Texte</span>
+          <span class="opt-choix" aria-hidden="true">◀ <span class="opt-val"></span> ▶</span></button>
         <button class="opt-ligne" id="opt-fond" data-option="fond"><span class="opt-nom">Fond</span>
           <span class="opt-choix" aria-hidden="true">◀ <span class="opt-val"></span> ▶</span></button>
         <button class="opt-ligne" id="opt-console" data-option="console"><span class="opt-nom">Console</span>
@@ -108,10 +110,13 @@
 
       <div class="view" id="v-load">
         <h2 class="h-lcd" tabindex="-1">Sauvegarde</h2>
-        <!-- Écran trop long pour une console : deux feuillets, ▼ passe au suivant (D46). -->
+        <!-- Écran trop long pour une console : trois feuillets, ▼ passe au suivant (D46). En texte
+             Grand, l'explication et l'export ne tenaient plus ensemble. -->
         <section class="feuillet">
         <p class="dexdesc">Tout s'enregistre dans ce navigateur. Un seul code emporte tout : parties,
           statistiques, succès, Monstridex et classement.</p>
+        </section>
+        <section class="feuillet">
         <h3 class="h2-lcd">Exporter</h3>
         <!-- D44 : un code unique, la sauvegarde complète. -->
         <textarea class="codearea" id="save-export" readonly aria-label="Code de sauvegarde complète"></textarea>
@@ -249,6 +254,11 @@
           <dt>Capsule</dt><dd>capture ; plus la cible est affaiblie, mieux ça marche. Une capture ne rapporte pas d'XP</dd>
           <dt>Potion</dt><dd>rend des PV</dd>
           <dt>Rappel</dt><dd>réanime une créature K.O.</dd>
+        </dl>
+        </section>
+        <section class="feuillet">
+        <h3 class="h2-lcd">Sac et effets</h3>
+        <dl class="credits">
           <dt>Bonus</dt><dd>Force, Garde, Charme, Encens : le chiffre dit les combats restants, ∞ dure toute la Route</dd>
           <dt>États</dt><dd>Assourdi et Poison rongent les PV ; Gelé et Paralysé font perdre des tours</dd>
           <dt>Série</dt><dd>victoires d'affilée</dd>
@@ -264,15 +274,27 @@
 
       <div class="view page-gb" id="v-commandes">
         <h2 class="h-lcd" tabindex="-1">Commandes</h2>
+        <!-- Deux feuillets : en texte Grand, la liste ne tient plus sur un écran. -->
+        <section class="feuillet">
         <dl class="credits">
           <dt>Flèches</dt><dd>déplacer le curseur entre les choix</dd>
           <dt>A</dt><dd>Entrée, Espace ou Z : valider</dd>
           <dt>B</dt><dd>Échap, X ou Retour arrière : revenir, fermer</dd>
           <dt>Pavé sous l'écran</dt><dd>les mêmes touches à la souris ou au doigt</dd>
+        </dl>
+        </section>
+        <section class="feuillet">
+        <dl class="credits">
           <dt>Boutons du bas</dt><dd>Monstridex, Classement, À propos, depuis le titre</dd>
           <dt>Menu</dt><dd>en haut de la console : retour au titre, la partie reste enregistrée</dd>
           <dt>Initiales</dt><dd>▲ ▼ change la lettre, ◀ ▶ ou A passe à la suivante, ou tape-la ; « Valider » inscrit</dd>
         </dl>
+        </section>
+        <div class="center-row feuillets-nav">
+          <button class="lcd-btn alt btn-prec">▲ Avant</button>
+          <span class="feuillet-num" aria-live="polite"></span>
+          <button class="lcd-btn alt btn-suite">▼ Suite</button>
+        </div>
         <div class="center-row"><button class="lcd-btn alt" data-retour data-vers="#v-apropos">Retour</button></div>
       </div>
 
@@ -292,15 +314,26 @@
 
       <div class="view page-gb" id="v-credits">
         <h2 class="h-lcd" tabindex="-1">Crédits et contact</h2>
+        <section class="feuillet">
         <dl class="credits">
           <dt>Conception, direction, tests</dt><dd>Yasik</dd>
           <dt>Code</dt><dd>Réalisation IA, sous la direction humaine</dd>
           <dt>Images</dt><dd>Génération par IA, sur choix humains.</dd>
+        </dl>
+        </section>
+        <section class="feuillet">
+        <dl class="credits">
           <dt>Sons</dt><dd>synthèse sonore du navigateur (WebAudio)</dd>
           <dt>Polices</dt><dd>Early GameBoy (LDEJRuff), Cartouche (d'après Pokemon GB), GB Boot, Raster Forge, Pixelify Sans</dd>
         </dl>
         <h3 class="h2-lcd">Contact</h3>
         <p><a href="mailto:contact.route-1@mcyasik.fr">contact.route-1@mcyasik.fr</a></p>
+        </section>
+        <div class="center-row feuillets-nav">
+          <button class="lcd-btn alt btn-prec">▲ Avant</button>
+          <span class="feuillet-num" aria-live="polite"></span>
+          <button class="lcd-btn alt btn-suite">▼ Suite</button>
+        </div>
         <div class="center-row"><button class="lcd-btn alt" data-retour data-vers="#v-apropos">Retour</button></div>
       </div>
 

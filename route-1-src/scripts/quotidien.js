@@ -12,6 +12,9 @@ function graineDuJour(jour){
   return h >>> 0;
 }
 const compagnonDuJour = jour => LINES[graineDuJour(jour) % LINES.length];
+// Environnement du jour (2026-12-23) : une Route générée, comme les Routes suivantes. La graine est
+// mêlée pour que milieux et compagnon ne varient pas ensemble d'un jour à l'autre.
+const routeDuJour = jour => idRouteGeneree(Math.imul(graineDuJour(jour) ^ 0x9E3779B9, 2654435761));
 // Résultat du défi d'aujourd'hui s'il est déjà joué, sinon null.
 function defiDuJour(){
   try{ const d = JSON.parse(lire(CLE_QUOTIDIEN) || "null"); return d && d.jour === jourDuDefi() ? d : null; }
@@ -19,7 +22,7 @@ function defiDuJour(){
 }
 function startQuotidien(){
   const jour = jourDuDefi();
-  startGame(compagnonDuJour(jour), "lisiere", {seed: graineDuJour(jour), quotidien: jour});
+  startGame(compagnonDuJour(jour), routeDuJour(jour), {seed: graineDuJour(jour), quotidien: jour});
 }
 // Fin du défi, gagné ou perdu : le résultat est gardé pour la journée, la partie effacée.
 function finirQuotidien(gagne){
@@ -42,8 +45,8 @@ function ouvrirQuotidien(){
   if(code) oublierPartie("quotidien");
   // Q10 : la règle du mode se dit avant de partir, pas après. A part, B renonce.
   const [, mois, jour] = jourDuDefi().split("-");
-  confirmer("Défi du " + jour + "/" + mois + " : " + compagnonDuJour(jourDuDefi()).stages[0].name +
-    ". Une Route de 10 rangées, la même pour tous. Une seule tentative.", "Partir", startQuotidien, {surOui: true, non: "Plus tard"});
+  confirmer("Défi du " + jour + "/" + mois + " : " + compagnonDuJour(jourDuDefi()).stages[0].name + ", " +
+    routeDef(routeDuJour(jourDuDefi())).nom + ". Une Route de 10 rangées, la même pour tous. Une seule tentative.", "Partir", startQuotidien, {surOui: true, non: "Plus tard"});
 }
 // L'entrée du titre dit « Quotidien » tout court (Yasik) ; les aides techniques savent s'il est fait.
 function majQuotidien(){

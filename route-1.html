@@ -92,6 +92,15 @@ body{
   /* Toutes les polices à la même hauteur de capitale que Early GameBoy (6 pixels sur 8) : GB Boot,
      petite, grandit ; les autres s'alignent. */
   font-size-adjust:cap-height .75;}
+/* Option Texte « Grand » : même levier, un cinquième plus haut. */
+html[data-texte="grand"] :is(.screen, .msgbox, .actions){font-size-adjust:cap-height .9;}
+/* Sauf le code de sauvegarde, illisible de toute façon (il se copie), et un interligne un peu
+   plus serré dans les pages de texte, pour que chaque feuillet tienne encore sur l'écran. */
+html[data-texte="grand"] .codearea{font-size-adjust:cap-height .75; height:40px; min-height:0;}
+html[data-texte="grand"] .page-gb{line-height:1.3;}
+/* Les libellés courts dessinés à la taille de leur case (actions de combat, cases de la carte)
+   restent en Normal : en Grand, « Événement » sortait de sa case et le menu de son cadre. */
+html[data-texte="grand"] :is(#actions, #map .map-node){font-size-adjust:cap-height .75;}
 /* Une seule chasse à l'écran : les espacements pensés pour l'ancienne police ne s'appliquent plus. */
 /* Les boutons et champs remettent la police à zéro (raccourci font du navigateur) : ils héritent
    de la chasse et de l'ajustement de taille, sinon leur texte change de hauteur avec la police. */
@@ -740,6 +749,8 @@ h1.brand{margin:0; font-size:13px;}
         <h2 class="h-lcd" tabindex="-1">Options</h2>
         <button class="opt-ligne" id="opt-police" data-option="police"><span class="opt-nom">Police</span>
           <span class="opt-choix" aria-hidden="true">◀ <span class="opt-val"></span> ▶</span></button>
+        <button class="opt-ligne" id="opt-texte" data-option="texte"><span class="opt-nom">Texte</span>
+          <span class="opt-choix" aria-hidden="true">◀ <span class="opt-val"></span> ▶</span></button>
         <button class="opt-ligne" id="opt-fond" data-option="fond"><span class="opt-nom">Fond</span>
           <span class="opt-choix" aria-hidden="true">◀ <span class="opt-val"></span> ▶</span></button>
         <button class="opt-ligne" id="opt-console" data-option="console"><span class="opt-nom">Console</span>
@@ -751,10 +762,13 @@ h1.brand{margin:0; font-size:13px;}
 
       <div class="view" id="v-load">
         <h2 class="h-lcd" tabindex="-1">Sauvegarde</h2>
-        <!-- Écran trop long pour une console : deux feuillets, ▼ passe au suivant (D46). -->
+        <!-- Écran trop long pour une console : trois feuillets, ▼ passe au suivant (D46). En texte
+             Grand, l'explication et l'export ne tenaient plus ensemble. -->
         <section class="feuillet">
         <p class="dexdesc">Tout s'enregistre dans ce navigateur. Un seul code emporte tout : parties,
           statistiques, succès, Monstridex et classement.</p>
+        </section>
+        <section class="feuillet">
         <h3 class="h2-lcd">Exporter</h3>
         <!-- D44 : un code unique, la sauvegarde complète. -->
         <textarea class="codearea" id="save-export" readonly aria-label="Code de sauvegarde complète"></textarea>
@@ -892,6 +906,11 @@ h1.brand{margin:0; font-size:13px;}
           <dt>Capsule</dt><dd>capture ; plus la cible est affaiblie, mieux ça marche. Une capture ne rapporte pas d'XP</dd>
           <dt>Potion</dt><dd>rend des PV</dd>
           <dt>Rappel</dt><dd>réanime une créature K.O.</dd>
+        </dl>
+        </section>
+        <section class="feuillet">
+        <h3 class="h2-lcd">Sac et effets</h3>
+        <dl class="credits">
           <dt>Bonus</dt><dd>Force, Garde, Charme, Encens : le chiffre dit les combats restants, ∞ dure toute la Route</dd>
           <dt>États</dt><dd>Assourdi et Poison rongent les PV ; Gelé et Paralysé font perdre des tours</dd>
           <dt>Série</dt><dd>victoires d'affilée</dd>
@@ -907,15 +926,27 @@ h1.brand{margin:0; font-size:13px;}
 
       <div class="view page-gb" id="v-commandes">
         <h2 class="h-lcd" tabindex="-1">Commandes</h2>
+        <!-- Deux feuillets : en texte Grand, la liste ne tient plus sur un écran. -->
+        <section class="feuillet">
         <dl class="credits">
           <dt>Flèches</dt><dd>déplacer le curseur entre les choix</dd>
           <dt>A</dt><dd>Entrée, Espace ou Z : valider</dd>
           <dt>B</dt><dd>Échap, X ou Retour arrière : revenir, fermer</dd>
           <dt>Pavé sous l'écran</dt><dd>les mêmes touches à la souris ou au doigt</dd>
+        </dl>
+        </section>
+        <section class="feuillet">
+        <dl class="credits">
           <dt>Boutons du bas</dt><dd>Monstridex, Classement, À propos, depuis le titre</dd>
           <dt>Menu</dt><dd>en haut de la console : retour au titre, la partie reste enregistrée</dd>
           <dt>Initiales</dt><dd>▲ ▼ change la lettre, ◀ ▶ ou A passe à la suivante, ou tape-la ; « Valider » inscrit</dd>
         </dl>
+        </section>
+        <div class="center-row feuillets-nav">
+          <button class="lcd-btn alt btn-prec">▲ Avant</button>
+          <span class="feuillet-num" aria-live="polite"></span>
+          <button class="lcd-btn alt btn-suite">▼ Suite</button>
+        </div>
         <div class="center-row"><button class="lcd-btn alt" data-retour data-vers="#v-apropos">Retour</button></div>
       </div>
 
@@ -935,15 +966,26 @@ h1.brand{margin:0; font-size:13px;}
 
       <div class="view page-gb" id="v-credits">
         <h2 class="h-lcd" tabindex="-1">Crédits et contact</h2>
+        <section class="feuillet">
         <dl class="credits">
           <dt>Conception, direction, tests</dt><dd>Yasik</dd>
           <dt>Code</dt><dd>Réalisation IA, sous la direction humaine</dd>
           <dt>Images</dt><dd>Génération par IA, sur choix humains.</dd>
+        </dl>
+        </section>
+        <section class="feuillet">
+        <dl class="credits">
           <dt>Sons</dt><dd>synthèse sonore du navigateur (WebAudio)</dd>
           <dt>Polices</dt><dd>Early GameBoy (LDEJRuff), Cartouche (d'après Pokemon GB), GB Boot, Raster Forge, Pixelify Sans</dd>
         </dl>
         <h3 class="h2-lcd">Contact</h3>
         <p><a href="mailto:contact.route-1@mcyasik.fr">contact.route-1@mcyasik.fr</a></p>
+        </section>
+        <div class="center-row feuillets-nav">
+          <button class="lcd-btn alt btn-prec">▲ Avant</button>
+          <span class="feuillet-num" aria-live="polite"></span>
+          <button class="lcd-btn alt btn-suite">▼ Suite</button>
+        </div>
         <div class="center-row"><button class="lcd-btn alt" data-retour data-vers="#v-apropos">Retour</button></div>
       </div>
 
@@ -5062,6 +5104,9 @@ function graineDuJour(jour){
   return h >>> 0;
 }
 const compagnonDuJour = jour => LINES[graineDuJour(jour) % LINES.length];
+// Environnement du jour (2026-12-23) : une Route générée, comme les Routes suivantes. La graine est
+// mêlée pour que milieux et compagnon ne varient pas ensemble d'un jour à l'autre.
+const routeDuJour = jour => idRouteGeneree(Math.imul(graineDuJour(jour) ^ 0x9E3779B9, 2654435761));
 // Résultat du défi d'aujourd'hui s'il est déjà joué, sinon null.
 function defiDuJour(){
   try{ const d = JSON.parse(lire(CLE_QUOTIDIEN) || "null"); return d && d.jour === jourDuDefi() ? d : null; }
@@ -5069,7 +5114,7 @@ function defiDuJour(){
 }
 function startQuotidien(){
   const jour = jourDuDefi();
-  startGame(compagnonDuJour(jour), "lisiere", {seed: graineDuJour(jour), quotidien: jour});
+  startGame(compagnonDuJour(jour), routeDuJour(jour), {seed: graineDuJour(jour), quotidien: jour});
 }
 // Fin du défi, gagné ou perdu : le résultat est gardé pour la journée, la partie effacée.
 function finirQuotidien(gagne){
@@ -5092,8 +5137,8 @@ function ouvrirQuotidien(){
   if(code) oublierPartie("quotidien");
   // Q10 : la règle du mode se dit avant de partir, pas après. A part, B renonce.
   const [, mois, jour] = jourDuDefi().split("-");
-  confirmer("Défi du " + jour + "/" + mois + " : " + compagnonDuJour(jourDuDefi()).stages[0].name +
-    ". Une Route de 10 rangées, la même pour tous. Une seule tentative.", "Partir", startQuotidien, {surOui: true, non: "Plus tard"});
+  confirmer("Défi du " + jour + "/" + mois + " : " + compagnonDuJour(jourDuDefi()).stages[0].name + ", " +
+    routeDef(routeDuJour(jourDuDefi())).nom + ". Une Route de 10 rangées, la même pour tous. Une seule tentative.", "Partir", startQuotidien, {surOui: true, non: "Plus tard"});
 }
 // L'entrée du titre dit « Quotidien » tout court (Yasik) ; les aides techniques savent s'il est fait.
 function majQuotidien(){
@@ -5142,6 +5187,18 @@ function changerPolice(pas){
   sfx.click();
 }
 appliquerPolice(policeActuelle());
+
+// Taille du texte (vague 2, Karim) : Grand agrandit d'un cinquième tout ce qui s'écrit à l'écran,
+// d'un seul levier (font-size-adjust, styles/console.css). La console garde sa taille : les
+// écrans longs passent par feuillets, comme en Normal.
+const CLE_TEXTE = "route1.texte";
+const TAILLES_TEXTE = [{id:"normal", nom:"Normal"}, {id:"grand", nom:"Grand"}];
+const texteActuel = () => TAILLES_TEXTE.find(t => t.id === lire(CLE_TEXTE)) || TAILLES_TEXTE[0];
+function appliquerTexte(t){
+  if(!document.documentElement) return;
+  document.documentElement.dataset.texte = t.id;
+  majLigne("#opt-texte", "Taille du texte", t.nom);
+}
 
 // Fond de page (2026-12-23) : le décor derrière la console. La nuit, le fond d'origine avec son
 // sentier, reste le premier choix ; les autres sont dessinés (images/fond-page-<id>.png) et
@@ -5226,9 +5283,10 @@ function majLigne(sel, nom, val){
   b.setAttribute("aria-label", nom + " : " + val + ". Flèches gauche et droite pour changer.");
 }
 
-// Les trois réglages, changés de la même façon par ◀ ▶ ou un clic (pad.js, main.js).
+// Les réglages, changés de la même façon par ◀ ▶ ou un clic (pad.js, main.js).
 const REGLAGES_JOUEUR = {
   police: {liste: POLICES, actuel: policeActuelle, cle: CLE_POLICE, appliquer: appliquerPolice},
+  texte: {liste: TAILLES_TEXTE, actuel: texteActuel, cle: CLE_TEXTE, appliquer: appliquerTexte},
   fond: {liste: FONDS, actuel: fondActuel, cle: CLE_FOND, appliquer: appliquerFond},
   console: {liste: CONSOLES, actuel: consoleActuelle, cle: CLE_CONSOLE, appliquer: appliquerConsole},
 };
@@ -5241,6 +5299,7 @@ function changerOption(nom, pas){
   $("#opt-live").textContent = v.nom;
   sfx.click();
 }
+appliquerTexte(texteActuel());
 appliquerFond(fondActuel());
 appliquerConsole(consoleActuelle());
 

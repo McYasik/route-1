@@ -56,6 +56,13 @@ test("Console : l'indigo actuel en premier, chaque couleur garde un texte lisibl
   }
 });
 
+test("Texte : Normal puis Grand, le Grand agrandit tout l'écran d'un seul réglage", () => {
+  assert.equal(B.js("TAILLES_TEXTE.map(t => t.id).join()"), "normal,grand");
+  assert.ok(B.js("!!REGLAGES_JOUEUR.texte"), "réglé comme les autres options, par ◀ ▶");
+  // Un seul levier : la hauteur de capitale de la police d'écran (font-size-adjust).
+  assert.match(lireSrc("styles/console.css"), /html\[data-texte="grand"\][^{]*\{[^}]*font-size-adjust:cap-height/);
+});
+
 test("Console : la coque passe par des variables, plus de couleur d'indigo écrite en dur", () => {
   // Couleurs de l'indigo qui habillaient la coque, ses textes et ses touches.
   // Les valeurs par défaut des variables (:root) sont les seules à garder ces couleurs.

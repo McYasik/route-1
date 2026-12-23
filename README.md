@@ -21,8 +21,8 @@ comprises, à partager tel quel. Le contact est dans « À propos ».
   tirés au hasard (Marais, Grotte, Glacier…), leurs lignées et leur gardien.
 - **Mode infini** : le jeu d'origine. Des combats sans fin, un campement toutes les 3 victoires,
   des ALPHA qui rôdent, et une série à battre.
-- **Quotidien** : le défi du jour. Une Route, la même pour tout le monde (carte, gardien,
-  compagnon imposé, dés), une seule tentative par jour.
+- **Quotidien** : le défi du jour. Une Route générée, la même pour tout le monde (milieux, carte,
+  gardien, compagnon imposé, dés), une seule tentative par jour.
 
 ## Une Route
 
@@ -64,8 +64,8 @@ la console, ramène au titre de partout, combat compris. Le détail est dans À 
 Le titre est un menu de console : le logo, une fenêtre Route, Infini, Quotidien, Sauvegarde,
 Succès, Options, et un curseur ▶. A sur un mode qui a une partie ouvre Continuer (avec son résumé)
 et Nouvelle ; sans partie, A lance directement une nouvelle. B referme. Le Quotidien déjà joué est
-grisé. Options : ◀ ▶ changent la police de l'écran, le fond de page (neuf décors) et la couleur de
-la console (neuf coques classiques ; l'écran ne change pas). Les choix sont gardés dans le navigateur.
+grisé. Options : ◀ ▶ changent la police de l'écran, la taille du texte (Normal ou Grand), le fond
+de page (neuf décors) et la couleur de la console (onze coques ; l'écran ne change pas). Les choix sont gardés dans le navigateur.
 
 ## Sauvegarde et classement
 

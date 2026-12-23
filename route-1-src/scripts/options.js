@@ -35,6 +35,18 @@ function changerPolice(pas){
 }
 appliquerPolice(policeActuelle());
 
+// Taille du texte (vague 2, Karim) : Grand agrandit d'un cinquième tout ce qui s'écrit à l'écran,
+// d'un seul levier (font-size-adjust, styles/console.css). La console garde sa taille : les
+// écrans longs passent par feuillets, comme en Normal.
+const CLE_TEXTE = "route1.texte";
+const TAILLES_TEXTE = [{id:"normal", nom:"Normal"}, {id:"grand", nom:"Grand"}];
+const texteActuel = () => TAILLES_TEXTE.find(t => t.id === lire(CLE_TEXTE)) || TAILLES_TEXTE[0];
+function appliquerTexte(t){
+  if(!document.documentElement) return;
+  document.documentElement.dataset.texte = t.id;
+  majLigne("#opt-texte", "Taille du texte", t.nom);
+}
+
 // Fond de page (2026-12-23) : le décor derrière la console. La nuit, le fond d'origine avec son
 // sentier, reste le premier choix ; les autres sont dessinés (images/fond-page-<id>.png) et
 // portent leur propre sentier. La couleur remplit la fenêtre au-delà de l'image.
@@ -118,9 +130,10 @@ function majLigne(sel, nom, val){
   b.setAttribute("aria-label", nom + " : " + val + ". Flèches gauche et droite pour changer.");
 }
 
-// Les trois réglages, changés de la même façon par ◀ ▶ ou un clic (pad.js, main.js).
+// Les réglages, changés de la même façon par ◀ ▶ ou un clic (pad.js, main.js).
 const REGLAGES_JOUEUR = {
   police: {liste: POLICES, actuel: policeActuelle, cle: CLE_POLICE, appliquer: appliquerPolice},
+  texte: {liste: TAILLES_TEXTE, actuel: texteActuel, cle: CLE_TEXTE, appliquer: appliquerTexte},
   fond: {liste: FONDS, actuel: fondActuel, cle: CLE_FOND, appliquer: appliquerFond},
   console: {liste: CONSOLES, actuel: consoleActuelle, cle: CLE_CONSOLE, appliquer: appliquerConsole},
 };
@@ -133,5 +146,6 @@ function changerOption(nom, pas){
   $("#opt-live").textContent = v.nom;
   sfx.click();
 }
+appliquerTexte(texteActuel());
 appliquerFond(fondActuel());
 appliquerConsole(consoleActuelle());

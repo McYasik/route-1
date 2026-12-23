@@ -667,3 +667,17 @@ Réponses de Yasik à la synthèse de la vague 2 (Q1, Q3, Q4, Q6), mesurées par
 - **Early GameBoy** : ses parenthèses et crochets étaient des ronds barrés, « (N.20) » se lisait
   « 0N.200 ». Redessinés sur sa grille par `outils/police-accents.py --extras` ; un test vérifie
   que ces signes restent plus étroits qu'une lettre, dans chaque police.
+
+## D60. Option « Texte » (Normal, Grand) ; le Quotidien sur une Route générée (2026-12-23, demandé par Yasik)
+
+- **Texte Grand** (retour de Karim, vague 2) : un seul levier, la hauteur de capitale de la police
+  d'écran (`font-size-adjust`, 0,75 → 0,9), donc tout ce qui s'écrit à l'écran grandit d'un
+  cinquième, avec chacune des cinq polices. La console garde sa taille. Pour que rien ne défile,
+  Commandes, Crédits et Sauvegarde passent en feuillets, « Sac et effets » en deux feuillets ; en
+  Grand, le code de sauvegarde garde sa taille (il se copie, il ne se lit pas) et les pages de texte
+  ont un interligne un peu plus serré. Les libellés courts taillés pour leur case (menu de combat,
+  cases de la carte) restent en Normal : en Grand, ils sortaient de leur cadre. Un test mesure
+  chaque écran fixe, le combat et la carte dans les deux tailles, avec chaque police.
+- **Quotidien** : il ne rejoue plus toujours la Lisière. La date choisit une Route générée
+  (`routeDuJour`), deux milieux tirés comme pour les Routes suivantes ; l'annonce du défi les nomme.
+  La graine des milieux est mêlée à part, pour que compagnon et milieux ne varient pas ensemble.

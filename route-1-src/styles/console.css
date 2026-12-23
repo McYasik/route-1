@@ -67,6 +67,15 @@ body{
   /* Toutes les polices à la même hauteur de capitale que Early GameBoy (6 pixels sur 8) : GB Boot,
      petite, grandit ; les autres s'alignent. */
   font-size-adjust:cap-height .75;}
+/* Option Texte « Grand » : même levier, un cinquième plus haut. */
+html[data-texte="grand"] :is(.screen, .msgbox, .actions){font-size-adjust:cap-height .9;}
+/* Sauf le code de sauvegarde, illisible de toute façon (il se copie), et un interligne un peu
+   plus serré dans les pages de texte, pour que chaque feuillet tienne encore sur l'écran. */
+html[data-texte="grand"] .codearea{font-size-adjust:cap-height .75; height:40px; min-height:0;}
+html[data-texte="grand"] .page-gb{line-height:1.3;}
+/* Les libellés courts dessinés à la taille de leur case (actions de combat, cases de la carte)
+   restent en Normal : en Grand, « Événement » sortait de sa case et le menu de son cadre. */
+html[data-texte="grand"] :is(#actions, #map .map-node){font-size-adjust:cap-height .75;}
 /* Une seule chasse à l'écran : les espacements pensés pour l'ancienne police ne s'appliquent plus. */
 /* Les boutons et champs remettent la police à zéro (raccourci font du navigateur) : ils héritent
    de la chasse et de l'ajustement de taille, sinon leur texte change de hauteur avec la police. */
