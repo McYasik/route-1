@@ -103,6 +103,8 @@ try{
   await attendre(s, `document.querySelector("#v-camp").classList.contains("on")`);
   const tete = await s.js(`stage(team[0]).name`);
   console.log("       curseur à l'arrivée : " + await focus(s));
+  // startGame passe par la carte, qui verrouille A 600 ms : un joueur n'arrive pas au campement si vite.
+  await attendre(s, `!aVerrouille()`);
   for(let i = 0; i < 6; i++){ await touche(s, "Enter"); await pause(80); if(await s.js(`!document.querySelector("#v-camp").classList.contains("on")`)) break; }
   verifier(await s.js(`!document.querySelector("#v-camp").classList.contains("on")`), "A en rafale quitte le campement [" + await focus(s) + "]");
   verifier(await s.js(`team.length === 2 && box.length === 0 && stage(team[0]).name === ${JSON.stringify(tete)}`), "l'équipe n'a pas bougé");
