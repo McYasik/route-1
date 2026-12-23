@@ -268,7 +268,7 @@ function routeViolations(map){
 
 function genRoute(routeId, seed, gen = ROUTE_GEN, opts = {}){
   if(!GENS_CONNUS.includes(gen)) throw new Error(`version de générateur inconnue : ${gen}`);
-  const R = ROUTES[routeId];
+  const R = routeDef(routeId);
   const rng = makeRng(routeSeed(routeId, seed));
   // Le gardien est toujours tiré, même s'il est choisi : le reste de la carte ne dépend pas du choix.
   const tire = typeIdx(rng.pick(R.gardiens));
@@ -280,7 +280,8 @@ function genRoute(routeId, seed, gen = ROUTE_GEN, opts = {}){
   // palier. Appliqué après le tirage : la forme de la carte ne dépend pas du palier.
   const palier = opts.palier || 0;
   const monter = map => {
-    if(palier) for(const n of [...map.rows.flat()]) if(n.lvl) n.lvl += PALIER_NIV * palier;
+    // Plafond (vague 2, Yasik) : en Route, aucun adversaire au-dessus du niveau maximal.
+    if(palier) for(const n of [...map.rows.flat()]) if(n.lvl) n.lvl = Math.min(REGLAGES.niveauMax, n.lvl + PALIER_NIV * palier);
     map.guardian.lvl = map.rows[L][0].lvl;
     map.palier = palier;
     return map;

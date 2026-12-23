@@ -55,6 +55,51 @@ const ROUTES = {
   },
 };
 
+// Routes générées (vague 2, D56) : après la Lisière, chaque Route suivante tire son environnement
+// d'une graine, comme les étages d'un jeu à la Isaac. Deux milieux se suivent (la première moitié
+// des rangées, puis la seconde) ; chacun favorise trois lignées. Les gardiens possibles viennent de
+// ces lignées. Les zones internes gardent les noms « herbes » et « foret » : elles choisissent les
+// événements (Source, Nid…), qui restent les mêmes pour toutes les Routes.
+const MILIEUX = [
+  {nom:"la Prairie",    zone:"herbes", types:["Plante", "Électrik", "Son"]},
+  {nom:"le Marais",     zone:"herbes", types:["Eau", "Poison", "Plante"]},
+  {nom:"le Rivage",     zone:"herbes", types:["Eau", "Son", "Glace"]},
+  {nom:"la Lande",      zone:"herbes", types:["Son", "Roche", "Électrik"]},
+  {nom:"le Glacier",    zone:"herbes", types:["Glace", "Eau", "Roche"]},
+  {nom:"la Forêt",      zone:"foret",  types:["Plante", "Poison", "Spectre"]},
+  {nom:"la Grotte",     zone:"foret",  types:["Roche", "Spectre", "Dragon"]},
+  {nom:"la Falaise",    zone:"foret",  types:["Roche", "Dragon", "Électrik"]},
+  {nom:"les Ruines",    zone:"foret",  types:["Spectre", "Son", "Poison"]},
+  {nom:"le Pic gelé",   zone:"foret",  types:["Glace", "Dragon", "Spectre"]},
+];
+const PREFIXE_GEN = "gen-";
+const idRouteGeneree = graine => PREFIXE_GEN + (graine >>> 0).toString(36);
+const routesGenerees = {};
+// Définition d'une Route par son identifiant : « lisiere », ou une Route générée « gen-… ».
+// Renvoie null pour un identifiant inconnu (code de sauvegarde abîmé).
+function routeDef(id){
+  if(ROUTES[id]) return ROUTES[id];
+  if(typeof id !== "string" || !id.startsWith(PREFIXE_GEN)) return null;
+  const graine = parseInt(id.slice(PREFIXE_GEN.length), 36);
+  if(!Number.isFinite(graine)) return null;
+  if(routesGenerees[id]) return routesGenerees[id];
+  const rng = makeRng(graine ^ 0x5A17);
+  const debut = rng.pick(MILIEUX.filter(m => m.zone === "herbes"));
+  const fin = rng.pick(MILIEUX.filter(m => m.zone === "foret"));
+  const pool = [...new Set([...debut.types, ...fin.types])];
+  const gardiens = [];
+  while(gardiens.length < Math.min(4, pool.length)){
+    const t = rng.pick(pool);
+    if(!gardiens.includes(t)) gardiens.push(t);
+  }
+  const L = ROUTES.lisiere;
+  return routesGenerees[id] = Object.assign({}, L, {
+    nom: debut.nom + " et " + fin.nom,
+    groupes: {herbes: debut.types, foret: fin.types},
+    gardiens,
+  });
+}
+
 // Version du générateur de carte : une graine ne redonne la même carte qu'à version égale.
 const ROUTE_GEN = 3; // 2 : deux sentiers sœurs n'ont jamais la même nature (D29) ; 3 : sentiers courts (D42)
 // Générateurs encore acceptés : une Route commencée avec le 2 se recharge à l'identique.

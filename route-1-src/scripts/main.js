@@ -104,7 +104,7 @@ function startGame(line, routeId = "lisiere", opts = {}){
   stats.playMs = totalPlayMs();
   playStart = Date.now();
   campSnapshot = null;
-  team = [makeMon(line, 0, ROUTES[routeId].niveauDepart)];
+  team = [makeMon(line, 0, routeDef(routeId).niveauDepart)];
   box = [];
   active = 0; streak = 0; capsules = 4; potions = 3; rappels = 1; busy = true;
   buffs = {force:0, garde:0, charme:0, encens:0};

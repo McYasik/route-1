@@ -20,7 +20,7 @@ for(const s of ["reglages.js", "data.js", "rules.js", "rng.js", "routes-data.js"
 }
 // La simulation joue en mode Route : levelUp ne soigne pas (vague 2, Q1).
 vm.runInContext("var run = {mode: \"route\"};", ctx);
-const G = vm.runInContext("({REGLAGES, LINES, ROUTES, makeMon, moveOf, damage, effMult, applyXp, xpGain, captureChance, stageForLvl, genRoute, nodeById, ROUTE_GEN})", ctx);
+const G = vm.runInContext("({REGLAGES, LINES, ROUTES, routeDef, idRouteGeneree, makeMon, moveOf, damage, effMult, applyXp, xpGain, captureChance, stageForLvl, genRoute, nodeById, ROUTE_GEN})", ctx);
 if(process.argv[2] !== undefined){
   const [base, pente, garde] = process.argv.slice(2, 5).map(Number);
   G.ROUTES.lisiere.niveau = r => base + Math.floor(r * pente);
@@ -31,7 +31,8 @@ const best = (a, d) => a.moves.map((_, i) => G.moveOf(a, i)).sort((x, y) => G.ef
 // S0 : équipe et sac d'une Route finie (CHAINE), soignés, pour la Route suivante.
 function route(starter, seed, palier = Number(process.env.PALIER || 0), S0 = null){
   const L = Number(process.env.LONG || G.REGLAGES.longueurRoute);
-  const map = G.genRoute("lisiere", seed, G.ROUTE_GEN, {longueur: L, palier});
+  // Après la Lisière, les Routes enchaînées sont générées (D56), comme dans le jeu.
+  const map = G.genRoute(palier ? G.idRouteGeneree(seed * 31 >>> 0) : "lisiere", seed, G.ROUTE_GEN, {longueur: L, palier});
   const S = S0 || {team:[G.makeMon(G.LINES[starter], 0, Number(process.env.DEPART || G.REGLAGES.niveauDepart))], caps:4, pot:3, rap:1, wins:0};
   if(S0) for(const m of S.team) m.hp = m.maxhp;
   const alive = () => S.team.filter(m => m.hp > 0);

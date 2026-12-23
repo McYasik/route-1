@@ -341,6 +341,12 @@ try{
   // Route suivante : même longueur.
   await s.js(`startGame(LINES[0]); nextRoute()`);
   verifier(await s.js(`routeMap.rows.length === 16 && run.palier === 1`), "Route suivante : toujours 15 rangées");
+  // Route suivante générée (D56) : un nouvel environnement, nommé, retrouvé par le code.
+  const gen = JSON.parse(await s.js(`(() => { showMap(); const id = run.routeId, titre = document.querySelector("#map-title").textContent;
+    const c = saveCode(); startGame(LINES[2]); const r = loadCode(c);
+    return JSON.stringify({id, titre, nom: routeDef(id).nom, ok: r.ok && run.routeId === id && routeMap.rows.length === 16}); })()`));
+  verifier(gen.id.startsWith("gen-") && gen.titre.toLowerCase().startsWith(gen.nom.toLowerCase()), "Route suivante : environnement généré, nommé [" + gen.titre + "]");
+  verifier(gen.ok, "une Route générée se recharge depuis son code");
   // Quotidien : 10 rangées.
   await neuf(s);
   await s.js(`startQuotidien()`);

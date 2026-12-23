@@ -274,7 +274,7 @@ function acterVictoire(vaincu){
   if(p.hp / p.maxhp <= 0.10) stats.survivor = 1;
   if(streak > stats.maxStreak) stats.maxStreak = streak;
   // D32 : l'XP des combats de la Route est multipliée (xpRoute), l'Au-delà garde la sienne.
-  const gain = Math.round(xpGain(vaincu, buffActive("encens")) * (inRoute() ? ROUTES[run.routeId].xpRoute : 1));
+  const gain = Math.round(xpGain(vaincu, buffActive("encens")) * (inRoute() ? routeDef(run.routeId).xpRoute : 1));
   // D26 : la moitié de l'XP gagnée sur la Route revient en réserve à la fin, pour toute l'équipe.
   if(inRoute()) run.log.xp = (run.log.xp || 0) + gain;
   vaincu.acte = {gain, wasBoss};

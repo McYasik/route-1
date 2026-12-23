@@ -11,7 +11,7 @@ function soignerPct(m, pct){ if(m && m.hp > 0) m.hp = Math.min(m.maxhp, m.hp + M
 // Une perte hors combat n'est jamais mortelle : on s'arrête à 1 PV.
 function blesser(m, pct){ if(m && m.hp > 0) m.hp = Math.max(1, m.hp - Math.ceil(m.maxhp * pct)); }
 // Niveau d'un combat sauvage de la rangée, sans le bonus aléatoire, palier compris.
-const niveauRangee = n => ROUTES[run.routeId].niveau(n.row) + PALIER_NIV * (run.palier || 0);
+const niveauRangee = n => Math.min(REGLAGES.niveauMax, routeDef(run.routeId).niveau(n.row) + PALIER_NIV * (run.palier || 0));
 const ligneDe = type => LINES.findIndex(l => l.type === type);
 // XP hors combat : toute l'équipe non K.O., avec montées de niveau et évolutions.
 function xpEquipe(xp){ return vivants().map(m => giveXp(m, xp)).join(" "); }
@@ -59,7 +59,7 @@ const SCENES = {
   ]},
   nid: {texte:"Quelque chose remue dans un nid sous les racines.", choix:[
     {label:"Fouiller", fn:n => {
-      const groupe = ROUTES[run.routeId].groupes.foret;
+      const groupe = routeDef(run.routeId).groupes.foret;
       const line = ligneDe(groupe[Math.floor(Math.random() * groupe.length)]), lvl = niveauRangee(n) + 1;
       return {combat:{line, lvl, si:stageForLvl(lvl), ctx:"wild", evt:"nid"}};
     }},
@@ -67,7 +67,7 @@ const SCENES = {
   ]},
   empreintes: {texte:"Des empreintes fraîches s'enfoncent dans les herbes.", choix:[
     {label:"Les suivre", fn:n => {
-      const R = ROUTES[run.routeId], groupe = R.groupes[R.zone(n.row)];
+      const R = routeDef(run.routeId), groupe = R.groupes[R.zone(n.row, longueurRun())];
       const rares = LINES.map((l, i) => i).filter(i => !groupe.includes(LINES[i].type) && i !== routeMap.guardian.line);
       const line = rares[Math.floor(Math.random() * rares.length)], lvl = niveauRangee(n);
       return {combat:{line, lvl, si:stageForLvl(lvl), ctx:"wild", evt:"empreintes"}};

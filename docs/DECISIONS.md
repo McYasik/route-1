@@ -596,3 +596,21 @@ Réponses de Yasik à la synthèse de la vague 2 (Q1, Q3, Q4, Q6), mesurées par
 - **Serveur** : le signal de fin de Route porte la longueur (10 à 20) ; les mesures d'avant
   restent lues comme des Routes de 10.
 
+## D56. Routes générées à chaque palier, niveaux plafonnés à 100 (2026-12-23, demandé par Yasik)
+
+- **Décision** : plutôt que des Routes écrites à la main, la Route suivante est générée, comme les
+  étages d'un jeu à la Isaac. Sa graine tire deux milieux qui se suivent (la première moitié des
+  rangées, puis la seconde), chacun avec trois lignées favorisées, et les gardiens possibles parmi
+  ces lignées. Cinq milieux de début (Prairie, Marais, Rivage, Lande, Glacier), cinq de fin
+  (Forêt, Grotte, Falaise, Ruines, Pic gelé) : 25 Routes nommées, et des cartes infinies.
+- **Ce qui ne change pas** : la Lisière reste la première Route et celle du Quotidien ; la carte,
+  les événements et les règles de chemin sont les mêmes partout ; le palier monte les niveaux
+  (+11 par Route, D55).
+- **Identifiant** : `gen-<graine>` dans le code de sauvegarde ; la même graine redonne la même
+  Route (`routeDef`, `scripts/routes-data.js`).
+- **Plafond** : en Route, aucun adversaire ni gardien au-dessus du niveau 100. L'infini, lui, n'a
+  pas de plafond (Q2).
+- **Mesure** (robot, Routes enchaînées) : environ 50 % de Routes franchies à chaque palier, avec
+  plus d'écart qu'avant : un milieu peut servir ou gêner le compagnon. C'est voulu.
+- **Plus tard** : des icônes et décors propres à chaque milieu (images pixel à générer).
+

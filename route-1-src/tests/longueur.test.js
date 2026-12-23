@@ -125,3 +125,40 @@ test("Route de 15 rangées : la même graine redonne la même carte, le palier n
   assert.equal(JSON.stringify(a.rows.map(r => r.map(n => n.kind))), JSON.stringify(c.rows.map(r => r.map(n => n.kind))));
   assert.ok(c.guardian.lvl > a.guardian.lvl);
 });
+
+// Routes générées (vague 2, demandé par Yasik) : après la Lisière, chaque Route suivante tire son
+// environnement d'une graine, comme les étages d'un jeu à la Isaac : deux milieux, leurs lignées,
+// les gardiens possibles. Même graine, même Route : un code de sauvegarde la retrouve.
+test("Routes générées : environnement complet, déterministe, varié", () => {
+  const types = new Set(C.LINES.map(l => l.type));
+  const vus = new Set();
+  for(let s = 1; s <= 300; s++){
+    const id = C.idRouteGeneree(s * 2654435761 >>> 0);
+    const R = C.routeDef(id), R2 = C.routeDef(id);
+    assert.equal(JSON.stringify(R.groupes), JSON.stringify(R2.groupes), "déterministe");
+    assert.ok(R.nom && R.nom.length > 3, "un nom");
+    for(const z of ["herbes", "foret"]){
+      assert.equal(R.groupes[z].length, 3);
+      assert.ok(R.groupes[z].every(t => types.has(t)), `types valides : ${R.groupes[z]}`);
+    }
+    assert.ok(R.gardiens.length >= 3 && R.gardiens.every(t => types.has(t)));
+    vus.add(R.nom);
+  }
+  assert.ok(vus.size >= 20, `${vus.size} noms différents sur 300`);
+  assert.equal(C.routeDef("lisiere").nom, "la Lisière");
+  assert.equal(C.routeDef("inconnue"), null);
+});
+
+test("Routes générées : 300 cartes de 15 rangées respectent le contrat", () => {
+  for(let s = 1; s <= 300; s++){
+    const id = C.idRouteGeneree(s * 40503 >>> 0);
+    const m = C.genRoute(id, s, C.ROUTE_GEN, {longueur: 15, palier: 1 + s % 5});
+    assert.deepEqual(violations(m, 15), [], id);
+  }
+});
+
+test("en Route, aucun adversaire au-dessus du niveau 100, même au palier 30", () => {
+  const m = C.genRoute("lisiere", 9, C.ROUTE_GEN, {longueur: 15, palier: 30});
+  assert.ok(m.rows.flat().every(n => !n.lvl || n.lvl <= 100), "sauvages");
+  assert.equal(m.guardian.lvl, 100);
+});

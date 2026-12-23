@@ -13,7 +13,7 @@ const ICONES = {start:"⌂", wild:"⚔", fierce:"☠", event:"?", npc:"☺", loo
 // par la première lignée qui ne le bat pas (ni celle du gardien). Décidé à l'entrée, la carte étant
 // cachée : la carte et sa graine ne changent pas.
 function ligneSauvage(n){
-  const R = ROUTES[run.routeId], dep = LINES[run.depart ?? LINES.indexOf(team[0].line)];
+  const R = routeDef(run.routeId), dep = LINES[run.depart ?? LINES.indexOf(team[0].line)];
   const bat = i => effMult(LINES[i].moves[0].t, dep.type) > 1;
   if(n.row > R.rangsProteges || !bat(n.line)) return n.line;
   return LINES.findIndex((l, i) => i !== routeMap.guardian.line && !bat(i));
@@ -40,7 +40,7 @@ const longueurRun = () => (run && run.longueur) || 10;
 
 const typeOf = n => LINES[n.line].type;
 // Stade du gardien : celui de la Route, ou plus si son niveau (palier) le fait évoluer.
-const stadeGardien = () => Math.max(ROUTES[run.routeId].gardienStade, stageForLvl(routeMap.guardian.lvl));
+const stadeGardien = () => Math.max(routeDef(run.routeId).gardienStade, stageForLvl(routeMap.guardian.lvl));
 const guardianStage = () => LINES[routeMap.guardian.line].stages[stadeGardien()];
 const guardianName = () => guardianStage().name;
 
@@ -90,7 +90,7 @@ function cadrerRang(r){ if(r < mapVue || r >= mapVue + VUE_RANGS) cadrer(r - 1);
 // Bandeau du haut : nom de la Route et gardien annoncé, sans autre aide (D28).
 function renderMapHead(){
   const g = routeMap.guardian;
-  $("#map-title").textContent = ROUTES[run.routeId].nom.replace(/^./, c => c.toUpperCase()) + (run.practice ? " · entraînement" : "");
+  $("#map-title").textContent = routeDef(run.routeId).nom.replace(/^./, c => c.toUpperCase()) + (run.practice ? " · entraînement" : "");
   $("#map-guardian").textContent = "Ω "+guardianName()+" ALPHA · N."+g.lvl+" · "+LINES[g.line].type;
 }
 
@@ -418,7 +418,7 @@ function renderEnd(){
   // Équipe pleine, l'Alpha capturé part dans la Boîte : le texte le dit (vague 2).
   const enBoite = capture && !team.some(m => m.alpha && stage(m).id === guardianStage().id);
   const duree = fmtTime(run.duree || 0);
-  $("#end-title").textContent = ROUTES[run.routeId].nom.replace(/^./, c => c.toUpperCase())+" est franchie !";
+  $("#end-title").textContent = routeDef(run.routeId).nom.replace(/^./, c => c.toUpperCase())+" est franchie !";
   $("#end-text").innerHTML =
     (capture ? "Le "+nom+" ALPHA "+(enBoite ? "part dans ta Boîte !" : "rejoint ton équipe !") : "Le "+nom+" ALPHA est vaincu.") +
     "<br>"+pluriel(run.path.length - 1, "étape")+" en "+duree+" · "+pluriel(run.log.captures.length, "capture") +
@@ -491,7 +491,8 @@ function nextRoute(){
   // Le classement « Routes franchies » compte le temps de toutes les Routes enchaînées (vague 2).
   const cumul = (run.tempsCumul || 0) + (run.duree ?? ((run.tempsJeu || 0) + (run.depuis ? Date.now() - run.depuis : 0)));
   quest = null;
-  newRun(run.routeId, null, palier, {longueur: longueurRun()});
+  // Route générée (D56) : un nouvel environnement à chaque palier, tiré au hasard.
+  newRun(idRouteGeneree((Date.now() ^ (Math.random() * 2**32)) >>> 0), null, palier, {longueur: longueurRun()});
   run.tempsCumul = cumul;
   soignerTout();
   campSnapshot = null;

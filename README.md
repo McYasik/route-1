@@ -17,7 +17,8 @@ comprises, à partager tel quel. Le contact est dans « À propos ».
 
 - **Nouvelle Route** : une partie a un but. On traverse la Lisière (hautes herbes, puis forêt)
   jusqu'à son gardien ALPHA, annoncé dès le départ. Ensuite : la Route suivante, plus dure, avec
-  la même équipe, ou la suite en mode infini.
+  la même équipe, ou la suite en mode infini. Chaque Route suivante est générée : deux milieux
+  tirés au hasard (Marais, Grotte, Glacier…), leurs lignées et leur gardien.
 - **Mode infini** : le jeu d'origine. Des combats sans fin, un campement toutes les 3 victoires,
   des ALPHA qui rôdent, et une série à battre.
 - **Quotidien** : le défi du jour. Une Route, la même pour tout le monde (carte, gardien,

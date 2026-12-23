@@ -167,7 +167,7 @@ function loadCode(code, opts = {}){
   let carte = null;
   if(d.v === 2 && d.run && d.run.mode === "route"){
     const r = d.run;
-    if(!ROUTES[r.routeId] || !Number.isInteger(r.seed)) return {ok:false, err:CODE_ILLISIBLE};
+    if(!routeDef(r.routeId) || !Number.isInteger(r.seed)) return {ok:false, err:CODE_ILLISIBLE};
     if(!GENS_CONNUS.includes(r.gen)) return {ok:false, err:CODE_VERSION};
     if(r.palier !== undefined && !entier(r.palier, 0, 50)) return {ok:false, err:CODE_ILLISIBLE};
     // Longueur absente : partie d'avant la vague 2, 10 rangées (sa carte se recharge à l'identique).

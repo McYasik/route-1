@@ -1659,6 +1659,51 @@ const ROUTES = {
   },
 };
 
+// Routes générées (vague 2, D56) : après la Lisière, chaque Route suivante tire son environnement
+// d'une graine, comme les étages d'un jeu à la Isaac. Deux milieux se suivent (la première moitié
+// des rangées, puis la seconde) ; chacun favorise trois lignées. Les gardiens possibles viennent de
+// ces lignées. Les zones internes gardent les noms « herbes » et « foret » : elles choisissent les
+// événements (Source, Nid…), qui restent les mêmes pour toutes les Routes.
+const MILIEUX = [
+  {nom:"la Prairie",    zone:"herbes", types:["Plante", "Électrik", "Son"]},
+  {nom:"le Marais",     zone:"herbes", types:["Eau", "Poison", "Plante"]},
+  {nom:"le Rivage",     zone:"herbes", types:["Eau", "Son", "Glace"]},
+  {nom:"la Lande",      zone:"herbes", types:["Son", "Roche", "Électrik"]},
+  {nom:"le Glacier",    zone:"herbes", types:["Glace", "Eau", "Roche"]},
+  {nom:"la Forêt",      zone:"foret",  types:["Plante", "Poison", "Spectre"]},
+  {nom:"la Grotte",     zone:"foret",  types:["Roche", "Spectre", "Dragon"]},
+  {nom:"la Falaise",    zone:"foret",  types:["Roche", "Dragon", "Électrik"]},
+  {nom:"les Ruines",    zone:"foret",  types:["Spectre", "Son", "Poison"]},
+  {nom:"le Pic gelé",   zone:"foret",  types:["Glace", "Dragon", "Spectre"]},
+];
+const PREFIXE_GEN = "gen-";
+const idRouteGeneree = graine => PREFIXE_GEN + (graine >>> 0).toString(36);
+const routesGenerees = {};
+// Définition d'une Route par son identifiant : « lisiere », ou une Route générée « gen-… ».
+// Renvoie null pour un identifiant inconnu (code de sauvegarde abîmé).
+function routeDef(id){
+  if(ROUTES[id]) return ROUTES[id];
+  if(typeof id !== "string" || !id.startsWith(PREFIXE_GEN)) return null;
+  const graine = parseInt(id.slice(PREFIXE_GEN.length), 36);
+  if(!Number.isFinite(graine)) return null;
+  if(routesGenerees[id]) return routesGenerees[id];
+  const rng = makeRng(graine ^ 0x5A17);
+  const debut = rng.pick(MILIEUX.filter(m => m.zone === "herbes"));
+  const fin = rng.pick(MILIEUX.filter(m => m.zone === "foret"));
+  const pool = [...new Set([...debut.types, ...fin.types])];
+  const gardiens = [];
+  while(gardiens.length < Math.min(4, pool.length)){
+    const t = rng.pick(pool);
+    if(!gardiens.includes(t)) gardiens.push(t);
+  }
+  const L = ROUTES.lisiere;
+  return routesGenerees[id] = Object.assign({}, L, {
+    nom: debut.nom + " et " + fin.nom,
+    groupes: {herbes: debut.types, foret: fin.types},
+    gardiens,
+  });
+}
+
 // Version du générateur de carte : une graine ne redonne la même carte qu'à version égale.
 const ROUTE_GEN = 3; // 2 : deux sentiers sœurs n'ont jamais la même nature (D29) ; 3 : sentiers courts (D42)
 // Générateurs encore acceptés : une Route commencée avec le 2 se recharge à l'identique.
@@ -1936,7 +1981,7 @@ function routeViolations(map){
 
 function genRoute(routeId, seed, gen = ROUTE_GEN, opts = {}){
   if(!GENS_CONNUS.includes(gen)) throw new Error(`version de générateur inconnue : ${gen}`);
-  const R = ROUTES[routeId];
+  const R = routeDef(routeId);
   const rng = makeRng(routeSeed(routeId, seed));
   // Le gardien est toujours tiré, même s'il est choisi : le reste de la carte ne dépend pas du choix.
   const tire = typeIdx(rng.pick(R.gardiens));
@@ -1948,7 +1993,8 @@ function genRoute(routeId, seed, gen = ROUTE_GEN, opts = {}){
   // palier. Appliqué après le tirage : la forme de la carte ne dépend pas du palier.
   const palier = opts.palier || 0;
   const monter = map => {
-    if(palier) for(const n of [...map.rows.flat()]) if(n.lvl) n.lvl += PALIER_NIV * palier;
+    // Plafond (vague 2, Yasik) : en Route, aucun adversaire au-dessus du niveau maximal.
+    if(palier) for(const n of [...map.rows.flat()]) if(n.lvl) n.lvl = Math.min(REGLAGES.niveauMax, n.lvl + PALIER_NIV * palier);
     map.guardian.lvl = map.rows[L][0].lvl;
     map.palier = palier;
     return map;
@@ -2918,7 +2964,7 @@ function acterVictoire(vaincu){
   if(p.hp / p.maxhp <= 0.10) stats.survivor = 1;
   if(streak > stats.maxStreak) stats.maxStreak = streak;
   // D32 : l'XP des combats de la Route est multipliée (xpRoute), l'Au-delà garde la sienne.
-  const gain = Math.round(xpGain(vaincu, buffActive("encens")) * (inRoute() ? ROUTES[run.routeId].xpRoute : 1));
+  const gain = Math.round(xpGain(vaincu, buffActive("encens")) * (inRoute() ? routeDef(run.routeId).xpRoute : 1));
   // D26 : la moitié de l'XP gagnée sur la Route revient en réserve à la fin, pour toute l'équipe.
   if(inRoute()) run.log.xp = (run.log.xp || 0) + gain;
   vaincu.acte = {gain, wasBoss};
@@ -3355,7 +3401,7 @@ function loadCode(code, opts = {}){
   let carte = null;
   if(d.v === 2 && d.run && d.run.mode === "route"){
     const r = d.run;
-    if(!ROUTES[r.routeId] || !Number.isInteger(r.seed)) return {ok:false, err:CODE_ILLISIBLE};
+    if(!routeDef(r.routeId) || !Number.isInteger(r.seed)) return {ok:false, err:CODE_ILLISIBLE};
     if(!GENS_CONNUS.includes(r.gen)) return {ok:false, err:CODE_VERSION};
     if(r.palier !== undefined && !entier(r.palier, 0, 50)) return {ok:false, err:CODE_ILLISIBLE};
     // Longueur absente : partie d'avant la vague 2, 10 rangées (sa carte se recharge à l'identique).
@@ -3650,7 +3696,7 @@ const ICONES = {start:"⌂", wild:"⚔", fierce:"☠", event:"?", npc:"☺", loo
 // par la première lignée qui ne le bat pas (ni celle du gardien). Décidé à l'entrée, la carte étant
 // cachée : la carte et sa graine ne changent pas.
 function ligneSauvage(n){
-  const R = ROUTES[run.routeId], dep = LINES[run.depart ?? LINES.indexOf(team[0].line)];
+  const R = routeDef(run.routeId), dep = LINES[run.depart ?? LINES.indexOf(team[0].line)];
   const bat = i => effMult(LINES[i].moves[0].t, dep.type) > 1;
   if(n.row > R.rangsProteges || !bat(n.line)) return n.line;
   return LINES.findIndex((l, i) => i !== routeMap.guardian.line && !bat(i));
@@ -3677,7 +3723,7 @@ const longueurRun = () => (run && run.longueur) || 10;
 
 const typeOf = n => LINES[n.line].type;
 // Stade du gardien : celui de la Route, ou plus si son niveau (palier) le fait évoluer.
-const stadeGardien = () => Math.max(ROUTES[run.routeId].gardienStade, stageForLvl(routeMap.guardian.lvl));
+const stadeGardien = () => Math.max(routeDef(run.routeId).gardienStade, stageForLvl(routeMap.guardian.lvl));
 const guardianStage = () => LINES[routeMap.guardian.line].stages[stadeGardien()];
 const guardianName = () => guardianStage().name;
 
@@ -3727,7 +3773,7 @@ function cadrerRang(r){ if(r < mapVue || r >= mapVue + VUE_RANGS) cadrer(r - 1);
 // Bandeau du haut : nom de la Route et gardien annoncé, sans autre aide (D28).
 function renderMapHead(){
   const g = routeMap.guardian;
-  $("#map-title").textContent = ROUTES[run.routeId].nom.replace(/^./, c => c.toUpperCase()) + (run.practice ? " · entraînement" : "");
+  $("#map-title").textContent = routeDef(run.routeId).nom.replace(/^./, c => c.toUpperCase()) + (run.practice ? " · entraînement" : "");
   $("#map-guardian").textContent = "Ω "+guardianName()+" ALPHA · N."+g.lvl+" · "+LINES[g.line].type;
 }
 
@@ -4055,7 +4101,7 @@ function renderEnd(){
   // Équipe pleine, l'Alpha capturé part dans la Boîte : le texte le dit (vague 2).
   const enBoite = capture && !team.some(m => m.alpha && stage(m).id === guardianStage().id);
   const duree = fmtTime(run.duree || 0);
-  $("#end-title").textContent = ROUTES[run.routeId].nom.replace(/^./, c => c.toUpperCase())+" est franchie !";
+  $("#end-title").textContent = routeDef(run.routeId).nom.replace(/^./, c => c.toUpperCase())+" est franchie !";
   $("#end-text").innerHTML =
     (capture ? "Le "+nom+" ALPHA "+(enBoite ? "part dans ta Boîte !" : "rejoint ton équipe !") : "Le "+nom+" ALPHA est vaincu.") +
     "<br>"+pluriel(run.path.length - 1, "étape")+" en "+duree+" · "+pluriel(run.log.captures.length, "capture") +
@@ -4128,7 +4174,8 @@ function nextRoute(){
   // Le classement « Routes franchies » compte le temps de toutes les Routes enchaînées (vague 2).
   const cumul = (run.tempsCumul || 0) + (run.duree ?? ((run.tempsJeu || 0) + (run.depuis ? Date.now() - run.depuis : 0)));
   quest = null;
-  newRun(run.routeId, null, palier, {longueur: longueurRun()});
+  // Route générée (D56) : un nouvel environnement à chaque palier, tiré au hasard.
+  newRun(idRouteGeneree((Date.now() ^ (Math.random() * 2**32)) >>> 0), null, palier, {longueur: longueurRun()});
   run.tempsCumul = cumul;
   soignerTout();
   campSnapshot = null;
@@ -4181,7 +4228,7 @@ function soignerPct(m, pct){ if(m && m.hp > 0) m.hp = Math.min(m.maxhp, m.hp + M
 // Une perte hors combat n'est jamais mortelle : on s'arrête à 1 PV.
 function blesser(m, pct){ if(m && m.hp > 0) m.hp = Math.max(1, m.hp - Math.ceil(m.maxhp * pct)); }
 // Niveau d'un combat sauvage de la rangée, sans le bonus aléatoire, palier compris.
-const niveauRangee = n => ROUTES[run.routeId].niveau(n.row) + PALIER_NIV * (run.palier || 0);
+const niveauRangee = n => Math.min(REGLAGES.niveauMax, routeDef(run.routeId).niveau(n.row) + PALIER_NIV * (run.palier || 0));
 const ligneDe = type => LINES.findIndex(l => l.type === type);
 // XP hors combat : toute l'équipe non K.O., avec montées de niveau et évolutions.
 function xpEquipe(xp){ return vivants().map(m => giveXp(m, xp)).join(" "); }
@@ -4229,7 +4276,7 @@ const SCENES = {
   ]},
   nid: {texte:"Quelque chose remue dans un nid sous les racines.", choix:[
     {label:"Fouiller", fn:n => {
-      const groupe = ROUTES[run.routeId].groupes.foret;
+      const groupe = routeDef(run.routeId).groupes.foret;
       const line = ligneDe(groupe[Math.floor(Math.random() * groupe.length)]), lvl = niveauRangee(n) + 1;
       return {combat:{line, lvl, si:stageForLvl(lvl), ctx:"wild", evt:"nid"}};
     }},
@@ -4237,7 +4284,7 @@ const SCENES = {
   ]},
   empreintes: {texte:"Des empreintes fraîches s'enfoncent dans les herbes.", choix:[
     {label:"Les suivre", fn:n => {
-      const R = ROUTES[run.routeId], groupe = R.groupes[R.zone(n.row)];
+      const R = routeDef(run.routeId), groupe = R.groupes[R.zone(n.row, longueurRun())];
       const rares = LINES.map((l, i) => i).filter(i => !groupe.includes(LINES[i].type) && i !== routeMap.guardian.line);
       const line = rares[Math.floor(Math.random() * rares.length)], lvl = niveauRangee(n);
       return {combat:{line, lvl, si:stageForLvl(lvl), ctx:"wild", evt:"empreintes"}};
@@ -5285,7 +5332,7 @@ function startGame(line, routeId = "lisiere", opts = {}){
   stats.playMs = totalPlayMs();
   playStart = Date.now();
   campSnapshot = null;
-  team = [makeMon(line, 0, ROUTES[routeId].niveauDepart)];
+  team = [makeMon(line, 0, routeDef(routeId).niveauDepart)];
   box = [];
   active = 0; streak = 0; capsules = 4; potions = 3; rappels = 1; busy = true;
   buffs = {force:0, garde:0, charme:0, encens:0};
