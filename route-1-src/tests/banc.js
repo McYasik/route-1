@@ -10,7 +10,7 @@ const SRC = path.join(__dirname, "..");
 
 // Élément factice : assez pour que le code de combat lise et écrive sans planter.
 function element(){
-  return {style:{}, classList:{add(){}, remove(){}, toggle(){}}, firstElementChild:{style:{}},
+  return {style:{}, dataset:{}, classList:{add(){}, remove(){}, toggle(){}}, firstElementChild:{style:{}},
     textContent:"", innerHTML:"", value:"", appendChild(){}, focus(){}, select(){}, addEventListener(){},
     getBoundingClientRect:() => ({left:0, top:0, width:10, height:10})};
 }

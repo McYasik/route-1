@@ -33,6 +33,8 @@ const ROUTES = {
     zone: (row, L = 10) => row <= Math.floor((L - 2) / 2) ? "herbes" : "foret",
     // Lignées favorisées par zone (80 % des combats), par nom de type de LINES.
     groupes: {herbes:["Plante", "Électrik", "Eau"], foret:["Plante", "Poison", "Spectre"]},
+    // Fond de combat de chaque zone (images/fond-<nom>.png).
+    fonds: {herbes:"lisiere-herbes", foret:"lisiere-foret"},
     gardiens: ["Plante", "Électrik", "Poison", "Spectre"],
     // Équilibrage v1 (D32, 2026-12-21), mesuré par tests/simu.js puis à régler en jouant. Un combat
     // contre un type qui bat sa créature est presque perdu à tout niveau, et la Route ne soigne
@@ -61,16 +63,16 @@ const ROUTES = {
 // ces lignées. Les zones internes gardent les noms « herbes » et « foret » : elles choisissent les
 // événements (Source, Nid…), qui restent les mêmes pour toutes les Routes.
 const MILIEUX = [
-  {nom:"la Prairie",    zone:"herbes", types:["Plante", "Électrik", "Son"]},
-  {nom:"le Marais",     zone:"herbes", types:["Eau", "Poison", "Plante"]},
-  {nom:"le Rivage",     zone:"herbes", types:["Eau", "Son", "Glace"]},
-  {nom:"la Lande",      zone:"herbes", types:["Son", "Roche", "Électrik"]},
-  {nom:"le Glacier",    zone:"herbes", types:["Glace", "Eau", "Roche"]},
-  {nom:"la Forêt",      zone:"foret",  types:["Plante", "Poison", "Spectre"]},
-  {nom:"la Grotte",     zone:"foret",  types:["Roche", "Spectre", "Dragon"]},
-  {nom:"la Falaise",    zone:"foret",  types:["Roche", "Dragon", "Électrik"]},
-  {nom:"les Ruines",    zone:"foret",  types:["Spectre", "Son", "Poison"]},
-  {nom:"le Pic gelé",   zone:"foret",  types:["Glace", "Dragon", "Spectre"]},
+  {nom:"la Prairie", fond:"prairie",    zone:"herbes", types:["Plante", "Électrik", "Son"]},
+  {nom:"le Marais", fond:"marais",     zone:"herbes", types:["Eau", "Poison", "Plante"]},
+  {nom:"le Rivage", fond:"rivage",     zone:"herbes", types:["Eau", "Son", "Glace"]},
+  {nom:"la Lande", fond:"lande",      zone:"herbes", types:["Son", "Roche", "Électrik"]},
+  {nom:"le Glacier", fond:"glacier",    zone:"herbes", types:["Glace", "Eau", "Roche"]},
+  {nom:"la Forêt", fond:"foret",      zone:"foret",  types:["Plante", "Poison", "Spectre"]},
+  {nom:"la Grotte", fond:"grotte",     zone:"foret",  types:["Roche", "Spectre", "Dragon"]},
+  {nom:"la Falaise", fond:"falaise",    zone:"foret",  types:["Roche", "Dragon", "Électrik"]},
+  {nom:"les Ruines", fond:"ruines",    zone:"foret",  types:["Spectre", "Son", "Poison"]},
+  {nom:"le Pic gelé", fond:"pic-gele",   zone:"foret",  types:["Glace", "Dragon", "Spectre"]},
 ];
 const PREFIXE_GEN = "gen-";
 const idRouteGeneree = graine => PREFIXE_GEN + (graine >>> 0).toString(36);
@@ -96,6 +98,7 @@ function routeDef(id){
   return routesGenerees[id] = Object.assign({}, L, {
     nom: debut.nom + " et " + fin.nom,
     groupes: {herbes: debut.types, foret: fin.types},
+    fonds: {herbes: debut.fond, foret: fin.fond},
     gardiens,
   });
 }
@@ -104,3 +107,12 @@ function routeDef(id){
 const ROUTE_GEN = 3; // 2 : deux sentiers sœurs n'ont jamais la même nature (D29) ; 3 : sentiers courts (D42)
 // Générateurs encore acceptés : une Route commencée avec le 2 se recharge à l'identique.
 const GENS_CONNUS = [2, 3];
+
+// Fond de combat (2026-12-23) : celui du milieu de la zone où l'on se bat. Une Route inconnue
+// retombe sur la Lisière.
+function fondCombat(routeId, row, L = 10){
+  const def = routeDef(routeId) || ROUTES.lisiere;
+  return def.fonds[def.zone(row, L)];
+}
+// Mode infini : le décor change de milieu toutes les 5 victoires de la série.
+const fondInfini = serie => MILIEUX[Math.floor(serie / 5) % MILIEUX.length].fond;

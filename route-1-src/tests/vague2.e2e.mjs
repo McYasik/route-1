@@ -422,6 +422,54 @@ try{
   verifier(await s.js(`document.querySelector("#confirm").hidden && document.querySelector("#v-title").classList.contains("on") && !lireSauvegarde("quotidien")`),
     "B renonce sans lancer le défi");
 
+  console.log("Décors : options Fond et Console, fonds de combat, icônes de carte");
+  await neuf(s);
+  await s.js(`show("#v-options")`);
+  const lignes = await s.js(`[...document.querySelectorAll("#v-options .opt-ligne")].map(b => b.id).join(",")`);
+  verifier(lignes === "opt-police,opt-fond,opt-console", "Options : police, fond, console [" + lignes + "]");
+  // Au clavier : ▼ passe à la ligne Fond, ▶ change de fond.
+  await s.js(`document.querySelector("#opt-police").focus()`);
+  await touche(s, "ArrowDown");
+  verifier(await s.js(`document.activeElement.id`) === "opt-fond", "▼ mène à la ligne Fond");
+  await touche(s, "ArrowRight");
+  const fond = JSON.parse(await s.js(`JSON.stringify({id: document.documentElement.dataset.fond, img: getComputedStyle(document.body).backgroundImage.includes("fond-page-jour"),
+    sentier: getComputedStyle(document.querySelector(".sentier")).display, val: document.querySelector("#opt-fond .opt-val").textContent,
+    nom: document.querySelector("#opt-fond").getAttribute("aria-label")})`));
+  verifier(fond.id === "jour" && fond.img && fond.val === "Jour", "▶ passe au fond Jour [" + fond.id + " " + fond.val + "]");
+  verifier(fond.sentier === "none", "le sentier de nuit se retire sous un fond dessiné");
+  verifier(/Fond de page : Jour/.test(fond.nom), "le lecteur d'écran entend le fond choisi [" + fond.nom + "]");
+  // ▼ puis ◀ : couleur de console précédente (en boucle : la dernière de la liste).
+  await touche(s, "ArrowDown");
+  const avantCoque = await s.js(`getComputedStyle(document.querySelector(".console")).backgroundImage`);
+  await touche(s, "ArrowLeft");
+  const coque = JSON.parse(await s.js(`JSON.stringify({id: document.documentElement.dataset.console, img: getComputedStyle(document.querySelector(".console")).backgroundImage,
+    ecran: getComputedStyle(document.querySelector(".screen")).backgroundColor})`));
+  verifier(coque.id === "violet" && coque.img !== avantCoque, "◀ change la couleur de la coque [" + coque.id + "]");
+  verifier(coque.ecran === "rgb(233, 229, 205)", "l'écran garde sa couleur [" + coque.ecran + "]");
+  // Clic sur une ligne : valeur suivante.
+  await s.js(`document.querySelector("#opt-console").click()`);
+  verifier(await s.js(`document.documentElement.dataset.console`) === "indigo", "un clic passe à la couleur suivante");
+  await s.js(`document.querySelector("#opt-console").click()`);
+  // Gardés au rechargement.
+  await s.cdp("Page.reload");
+  await attendre(s, `typeof startGame === "function" && document.readyState === "complete"`);
+  verifier(await s.js(`document.documentElement.dataset.fond + " " + document.documentElement.dataset.console`) === "jour gris",
+    "fond et console gardés au rechargement");
+  verifier(await s.js(`(() => { show("#v-options"); const v = document.querySelector("#v-options"); return v.scrollHeight <= v.clientHeight + 1; })()`),
+    "l'écran Options ne défile pas");
+  // Combat : le fond du milieu de la zone.
+  await neuf(s);
+  await s.js(`startGame(LINES[0]); enterNode(routeMap.rows[1].find(n => n.kind === "wild")?.id || routeMap.rows[1][0].id)`);
+  await pause(400);
+  const arene = JSON.parse(await s.js(`JSON.stringify({fond: document.querySelector("#arena").dataset.fond || "", img: getComputedStyle(document.querySelector("#arena")).backgroundImage.includes("fond-lisiere-herbes")})`));
+  verifier(arene.fond === "lisiere-herbes" && arene.img, "un combat de la rangée 1 se joue sur les herbes de la Lisière [" + arene.fond + "]");
+  // Carte : des icônes dessinées, plus de symbole de texte.
+  await neuf(s);
+  await s.js(`startGame(LINES[0])`);
+  await attendre(s, `document.querySelector("#v-map").classList.contains("on")`);
+  const cases = JSON.parse(await s.js(`JSON.stringify([...document.querySelectorAll("#map .map-node")].map(b => ({k: b.className, ico: !!b.querySelector(".ico"), ic: !!b.querySelector(".ic")})))`));
+  verifier(cases.length > 0 && cases.every(c => c.ico && !c.ic), "chaque case porte une icône dessinée");
+
   verifier(s.erreurs.length === 0, "aucune erreur dans la console" + (s.erreurs.length ? " : " + s.erreurs.slice(0, 3).join(" | ") : ""));
   s.ws.close();
 }finally{

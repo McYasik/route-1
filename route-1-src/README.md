@@ -51,9 +51,14 @@ architecture détaillée : `../docs/ARCHITECTURE.md`.
 - `outils/police-accents.py` : ajoute les accents français à une police pixel (D52, D53).
 - `outils/apercu.py` : refait `images/apercu.png`, l'image d'aperçu du lien partagé (1200 × 630).
   Les balises Open Graph sont dans l'en-tête de `index.html` ; Netlify publie l'image à côté du jeu.
+- `outils/decors.py DOSSIER_BRUT` : ramène les images générées (fonds de combat, fonds de page,
+  icônes de carte) à leur vraie grille de pixels et les range dans `images/` (D58). Les originaux
+  sont archivés dans `custom_archives/games/route-1-sources/sprites/brut/decors/`.
 - `fonts/` : polices d'écran au choix (Early GameBoy FR, GB Boot FR, Raster Forge FR) et Pixelify
   Sans (coque), licences dans `fonts/LICENCES.md`, embarquées par le build (D51 à D53).
-- `scripts/options.js` : écran Options, le choix de la police de l'écran (D53).
+- `scripts/options.js` : écran Options : police de l'écran (D53), fond de page et couleur de la
+  console (D58). Chaque coque porte les couleurs de ses textes, vérifiées lisibles par
+  `tests/decors.test.js`.
 - `scripts/quotidien.js` : défi du jour (D50) : graine de la date, compagnon imposé, une tentative.
 - `scripts/pad.js` : clavier façon console (flèches, A, B), pavé cliquable, pilules du bas.
 - `scripts/main.js` : construction des écrans, boutons, démarrage d'une partie.
@@ -66,8 +71,11 @@ architecture détaillée : `../docs/ARCHITECTURE.md`.
   face, en miroir.
 - `sprites/npc_hiker.png`, `npc_mamie.png`, `npc_kid.png`, `capsule.png` : une case chacun, à
   grille fine. Sans eux, les grilles 16x16 de `data.js`.
-- `images/` : logos, favicons, fonds (arène, page), sentier, planche d'icônes (`icones.png`,
-  16 icônes de 22 px : objets, bonus, campement, états).
+- `images/` : logos, favicons, sentier, planche d'icônes (`icones.png`, 16 icônes de 22 px : objets,
+  bonus, campement, états), icônes des cases de la carte (`icones-carte.png`, 8 de 22 px), fonds de
+  combat par milieu (`fond-<milieu>.png`, 191 × 127, affichés ×3) et fonds de page
+  (`fond-page-<nom>.png`, 417 × 234). `fond-combat.png` et `fond-console.png` restent les fonds
+  d'origine (arène hors partie, fond de nuit).
 
 ## Build mono-fichier
 

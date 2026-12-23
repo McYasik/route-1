@@ -73,6 +73,7 @@ h1.brand{margin:0; font-size:13px;}
 /* Icônes de la planche dessinée (22 px), affichées à leur taille, pixels nets. */
 .ico{display:inline-block; width:22px; height:22px; vertical-align:middle; flex:none;
   background:url(../images/icones.png) calc(var(--i) * -22px) 0 no-repeat; image-rendering:pixelated;}
+.ico-carte{background-image:url(../images/icones-carte.png);}
 
 /* Panneaux « ? » et « Équipe » : couvrent l'écran, défilent dedans si besoin. */
 .map-over{position:absolute; inset:0; background:var(--lcd); padding:10px 12px; overflow-y:auto; z-index:5;

@@ -11,7 +11,12 @@
 @font-face{font-family:"GB Boot FR"; src:url("../fonts/GBBootFR.ttf") format("truetype"); font-display:block;}
 @font-face{font-family:"Raster Forge FR"; src:url("../fonts/RasterForgeFR.ttf") format("truetype"); font-display:block;}
 :root{
-  --shell:#1c2138; --shell2:#262d52; --shell3:#141830;
+  /* Coque indigo d'origine. L'option « Console » (options.js, CONSOLES) remplace ces couleurs :
+     coque, filets, textes posés dessus, touches du pavé, pilules. */
+  --shell:#1c2138; --shell2:#262d52; --shell3:#141830; --shell-bord:#343c68; --shell-filet:#3a4370;
+  --shell-texte:#c9cde8; --shell-texte2:#9aa2d4; --shell-texte-off:#7880a8;
+  --touche:#232a4a; --touche-texte:#c9cde8; --touche-ombre:#151a30; --pilule:#5a6188; --pilule-off:#3a405e;
+  --shell-chiffre:#ffd14f; --shell-chiffre2:#7ad07a; --shell-focus:#fffbe8;
   --accent:#ff6b5e; --accent2:#ffd14f;
   --lcd:#e9e5cd; --lcd2:#dcd7ba; --ink:#2c3324; --ink2:#5a614a;
   --hp-ok:#58c454; --hp-mid:#f0a020; --hp-low:#e8401f;
@@ -38,15 +43,15 @@ body{
   border-radius:22px 22px 40px 22px;
   padding:16px 16px 20px;
   box-shadow:0 18px 50px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.08);
-  border:1px solid #343c68;
+  border:1px solid var(--shell-bord);
 }
 .console-top{display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; padding:0 4px;}
 .brand{font-weight:bold; letter-spacing:4px; font-size:13px; color:var(--accent);}
-.brand small{color:#7a83b8; letter-spacing:2px; font-size:9px; display:block;}
-.power{display:flex; align-items:center; gap:6px; font-size:9px; letter-spacing:2px; color:#c9cde8;
-  font-family:inherit; text-transform:uppercase; background:#232a4a; border:1px solid #3a4370;
+.brand small{color:var(--shell-texte2); letter-spacing:2px; font-size:9px; display:block;}
+.power{display:flex; align-items:center; gap:6px; font-size:9px; letter-spacing:2px; color:var(--touche-texte);
+  font-family:inherit; text-transform:uppercase; background:var(--touche); border:1px solid var(--shell-filet);
   border-radius:4px; padding:6px 10px; min-height:28px; cursor:pointer;}
-.power:focus-visible{outline:3px solid #fffbe8; outline-offset:2px;}
+.power:focus-visible{outline:3px solid var(--shell-focus); outline-offset:2px;}
 .led{width:8px; height:8px; border-radius:50%; background:var(--accent); box-shadow:0 0 8px var(--accent); animation:led 2.4s infinite;}
 @keyframes led{0%,100%{opacity:1}50%{opacity:.45}}
 
@@ -87,6 +92,19 @@ body{
 #v-battle, #v-map{padding:0; overflow:hidden;}
 img.pix{image-rendering:pixelated; image-rendering:crisp-edges;}
 /* Le sentier décore le bas de la fenêtre, sous la console : il ne compte pas dans sa hauteur. */
+/* Les fonds dessinés (option « Fond ») portent leur propre sentier : celui de la nuit se retire. */
+html[data-fond]:not([data-fond="nuit"]) .sentier{display:none;}
+/* Fonds de page dessinés (options.js, FONDS), à la même place que celui de la nuit : collés en bas,
+   toute la largeur ; leur couleur remplit le reste de la fenêtre. */
+html[data-fond] body{background-position:center bottom; background-size:100% auto; background-repeat:no-repeat; background-attachment:fixed;}
+html[data-fond="jour"] body{background-color:#fefae6; background-image:url(../images/fond-page-jour.png);}
+html[data-fond="aube"] body{background-color:#fedcde; background-image:url(../images/fond-page-aube.png);}
+html[data-fond="crepuscule"] body{background-color:#321430; background-image:url(../images/fond-page-crepuscule.png);}
+html[data-fond="foret"] body{background-color:#21361b; background-image:url(../images/fond-page-foret.png);}
+html[data-fond="rivage"] body{background-color:#feedc4; background-image:url(../images/fond-page-rivage.png);}
+html[data-fond="neige"] body{background-color:#eaf2f9; background-image:url(../images/fond-page-neige.png);}
+html[data-fond="ecran"] body{background-color:#bbcd7a; background-image:url(../images/fond-page-ecran.png);}
+html[data-fond="encre"] body{background-color:#000000; background-image:url(../images/fond-page-encre.png);}
 .sentier{position:fixed; left:50%; bottom:0; transform:translateX(-50%); width:min(379px, 90vw); height:auto; opacity:.9; z-index:-1;}
 /* Fenêtre trop petite même à l'échelle minimale : la page redevient défilable plutôt que de rogner. */
 body.trop-petit{overflow:auto; justify-content:flex-start;}

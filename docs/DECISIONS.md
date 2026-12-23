@@ -634,3 +634,23 @@ Réponses de Yasik à la synthèse de la vague 2 (Q1, Q3, Q4, Q6), mesurées par
 - **À faire en images** : les symboles de texte restants de la carte et du sac pourraient devenir
   des icônes pixel générées.
 
+## D58. Décors dessinés : icônes de carte, fonds de combat par milieu, options Fond et Console (2026-12-23, demandé par Yasik)
+
+- **Icônes de carte** : les cases n'affichent plus de symbole de texte (⌂ ⚔ ☠ ? ☺ ▣ Ω) mais les
+  icônes dessinées de `images/icones-carte.png` (départ, combat, féroce, événement, rencontre,
+  coffre, Veillée, gardien). Le campement garde la tente de la planche du sac. La légende « ? »
+  montre les mêmes icônes.
+- **Fonds de combat** : un par milieu. La Lisière a ses hautes herbes puis sa forêt ; chaque Route
+  générée prend le fond de son milieu de début, puis de fin (`fondCombat`, `routes-data.js`). En
+  infini, le décor change de milieu toutes les 5 victoires (`fondInfini`). Les fonds sont à leur
+  grille (191 × 127) et affichés ×3, collés en bas de l'arène : le haut, crème et vide, est rogné.
+- **Option « Fond »** : le décor derrière la console. La nuit d'origine reste le premier choix ; huit
+  fonds dessinés (jour, aube, crépuscule, sous-bois, rivage, neige, écran vert, encre), presque unis
+  avec de petits motifs en bas, portent leur propre sentier.
+- **Option « Console »** : la couleur de la coque seule (indigo d'origine, gris, blanc, noir,
+  rouge, jaune, vert, bleu, violet). L'écran ne change pas. Toutes les couleurs de la coque passent
+  par des variables CSS ; chaque coque fixe aussi ses textes, ses chiffres, ses touches et son
+  curseur, avec un contraste vérifié par un test (4,5:1 pour le texte, 3:1 pour le curseur).
+- **Écarté** : une coque translucide. Le texte posé dessus dépendrait du fond de page, son contraste
+  ne serait pas garanti.
+

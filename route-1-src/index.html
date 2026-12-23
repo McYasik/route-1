@@ -95,7 +95,11 @@
       <!-- OPTIONS : un seul réglage, la police de l'écran ; ◀ ▶ la changent. -->
       <div class="view page-gb" id="v-options">
         <h2 class="h-lcd" tabindex="-1">Options</h2>
-        <button class="opt-ligne" id="opt-police"><span class="opt-nom">Police</span>
+        <button class="opt-ligne" id="opt-police" data-option="police"><span class="opt-nom">Police</span>
+          <span class="opt-choix" aria-hidden="true">◀ <span class="opt-val"></span> ▶</span></button>
+        <button class="opt-ligne" id="opt-fond" data-option="fond"><span class="opt-nom">Fond</span>
+          <span class="opt-choix" aria-hidden="true">◀ <span class="opt-val"></span> ▶</span></button>
+        <button class="opt-ligne" id="opt-console" data-option="console"><span class="opt-nom">Console</span>
           <span class="opt-choix" aria-hidden="true">◀ <span class="opt-val"></span> ▶</span></button>
         <p class="sr-only" id="opt-live" aria-live="polite"></p>
         <p class="opt-apercu" aria-hidden="true">Un Échoquille sauvage apparaît ! (N.4)<br>C'est super efficace ! 62 / 62 PV</p>
@@ -501,8 +505,8 @@
   <div class="sr-only" id="msg-sr" aria-live="polite"></div>
 
   <div class="console-bottom">
-    <span id="bar-infini">SÉRIE <b id="streak-ui" style="color:var(--accent2)">0</b> · CAMP DANS <b id="camp-ui" style="color:#7ad07a">3</b></span>
-    <span id="bar-route" style="display:none;">RANGÉE <b id="row-ui" style="color:var(--accent2)">0</b>/<span id="row-max">15</span></span>
+    <span id="bar-infini">SÉRIE <b id="streak-ui" style="color:var(--shell-chiffre)">0</b> · CAMP DANS <b id="camp-ui" style="color:var(--shell-chiffre2)">3</b></span>
+    <span id="bar-route" style="display:none;">RANGÉE <b id="row-ui" style="color:var(--shell-chiffre)">0</b>/<span id="row-max">15</span></span>
     <button id="mute">SON : ON</button>
     <div class="speaker"><i></i><i></i><i></i><i></i></div>
   </div>

@@ -128,7 +128,7 @@
 .ach.locked{border-style:dashed; border-color:var(--ink2); color:var(--ink2);}
 .toast{position:absolute; left:50%; top:6px; z-index:200;
   background:var(--shell3); color:var(--accent2); font-size:10px; letter-spacing:1px; font-weight:bold;
-  padding:8px 16px; border-radius:16px; border:1px solid #3a4370;
+  padding:8px 16px; border-radius:16px; border:1px solid var(--shell-filet);
   box-shadow:0 6px 16px rgba(0,0,0,.55); white-space:nowrap;
   animation:toastin 2.6s ease forwards;}
 @keyframes toastin{

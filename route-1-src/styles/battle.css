@@ -8,10 +8,26 @@
     /* ombres au sol, à hauteur des pieds : bas des cases de 128 px, moins la marge de 3 px */
     radial-gradient(ellipse 130px 26px at 73% 141px, rgba(44,51,36,.16), transparent 70%),
     radial-gradient(ellipse 150px 30px at 28% 311px, rgba(44,51,36,.18), transparent 70%),
-    /* fond dessiné, sous les ombres (le premier calque est dessus) */
-    url(../images/fond-combat.png) center / cover no-repeat;
+    /* fond dessiné, sous les ombres (le premier calque est dessus). Les fonds par milieu font
+       191 × 127 pixels de grille : ×3, des pixels nets de 3 px, posés sur le bas de l'arène
+       (le sol) ; le haut, crème et vide, est rogné. */
+    var(--fond-arene, url(../images/fond-combat.png) center / cover) no-repeat;
   image-rendering:pixelated;
 }
+.arena[data-fond]{--fond-arene:var(--fond-milieu) center bottom / 573px 381px; background-color:#efeedb;}
+/* Un fond par milieu (routes-data.js, fondCombat) : la Lisière, puis ceux des Routes générées. */
+.arena[data-fond="lisiere-herbes"]{--fond-milieu:url(../images/fond-lisiere-herbes.png);}
+.arena[data-fond="lisiere-foret"]{--fond-milieu:url(../images/fond-lisiere-foret.png);}
+.arena[data-fond="prairie"]{--fond-milieu:url(../images/fond-prairie.png);}
+.arena[data-fond="marais"]{--fond-milieu:url(../images/fond-marais.png);}
+.arena[data-fond="rivage"]{--fond-milieu:url(../images/fond-rivage.png);}
+.arena[data-fond="lande"]{--fond-milieu:url(../images/fond-lande.png);}
+.arena[data-fond="glacier"]{--fond-milieu:url(../images/fond-glacier.png);}
+.arena[data-fond="foret"]{--fond-milieu:url(../images/fond-foret.png);}
+.arena[data-fond="grotte"]{--fond-milieu:url(../images/fond-grotte.png);}
+.arena[data-fond="falaise"]{--fond-milieu:url(../images/fond-falaise.png);}
+.arena[data-fond="ruines"]{--fond-milieu:url(../images/fond-ruines.png);}
+.arena[data-fond="pic-gele"]{--fond-milieu:url(../images/fond-pic-gele.png);}
 .arena .deco{position:absolute; font-size:10px; color:var(--ink2); opacity:.6; letter-spacing:1px;}
 .fighter{position:absolute; transition:opacity .3s;}
 #f-enemy{top:18px; right:34px;}
@@ -107,10 +123,10 @@
 .act:hover{background:rgba(44,51,36,.12);}
 .act:disabled{color:var(--ink2); cursor:default;}  /* la raison (« Il faut encore l'affaiblir. ») reste lisible */
 .act small{display:block; font-size:10px; margin-top:1px; text-transform:none; letter-spacing:0; font-weight:normal;}
-.console-bottom{display:flex; justify-content:space-between; align-items:center; margin-top:14px; font-size:9px; letter-spacing:2px; color:#9aa2d4;}
+.console-bottom{display:flex; justify-content:space-between; align-items:center; margin-top:14px; font-size:9px; letter-spacing:2px; color:var(--shell-texte2);}
 .speaker{display:flex; gap:4px;}
-.speaker i{width:4px; height:22px; background:#141830; border-radius:2px; display:block;}
-#mute{background:none; border:1px solid #3a4370; color:#7a83b8; border-radius:4px; font-family:inherit; font-size:9px; letter-spacing:2px; padding:4px 8px; cursor:pointer;}
+.speaker i{width:4px; height:22px; background:var(--shell3); border-radius:2px; display:block;}
+#mute{background:none; border:1px solid var(--shell-filet); color:var(--shell-texte2); border-radius:4px; font-family:inherit; font-size:9px; letter-spacing:2px; padding:4px 8px; cursor:pointer;}
 
 #v-over.on{display:flex; flex-direction:column; align-items:center; justify-content:center; gap:7px; text-align:center;}
 .bigscore{font-size:24px; font-weight:bold; letter-spacing:0;}
@@ -118,9 +134,9 @@
 /* ---------- Pavé de console (hors combat) ---------- */
 .pad{height:100%; display:grid; grid-template-columns:auto 1fr auto; grid-template-rows:1fr auto;
   align-items:center; padding:6px 18px 0;}
-.pad button{font-family:inherit; font-weight:bold; color:#c9cde8; background:#232a4a; border:none;
-  box-shadow:0 4px 0 #151a30; cursor:pointer;}
-.pad button:active{transform:translateY(3px); box-shadow:0 1px 0 #151a30;}
+.pad button{font-family:inherit; font-weight:bold; color:var(--touche-texte); background:var(--touche); border:none;
+  box-shadow:0 4px 0 var(--touche-ombre); cursor:pointer;}
+.pad button:active{transform:translateY(3px); box-shadow:0 1px 0 var(--touche-ombre);}
 .croix{display:grid; grid-template-columns:repeat(3, 40px); grid-template-rows:repeat(3, 40px);}
 .croix .h{grid-area:1/2;} .croix .g{grid-area:2/1;} .croix .d{grid-area:2/3;} .croix .b{grid-area:3/2;}
 .croix button{border-radius:4px; font-size:13px;}
@@ -130,14 +146,14 @@
 /* Comme Start et Select : le bouton et son libellé sont penchés ensemble, un peu sous le panneau. */
 .pilules{display:flex; justify-content:center; gap:22px; margin-top:18px;}
 .pilules button{display:flex; flex-direction:column; align-items:center; gap:5px; background:none; border:none;
-  font-family:inherit; font-size:9px; letter-spacing:2px; text-transform:uppercase; color:#c9cde8; cursor:pointer; padding:2px;
+  font-family:inherit; font-size:9px; letter-spacing:2px; text-transform:uppercase; color:var(--shell-texte); cursor:pointer; padding:2px;
   transform:rotate(-20deg);}
-.pilules button span{width:42px; height:11px; border-radius:6px; background:#5a6188;
-  box-shadow:0 2px 0 #151a30;}
+.pilules button span{width:42px; height:11px; border-radius:6px; background:var(--pilule);
+  box-shadow:0 2px 0 var(--touche-ombre);}
 .pilules button:active span{transform:rotate(-20deg) translateY(2px); box-shadow:none;}
-.pilules button:focus-visible{outline:3px solid #fffbe8; outline-offset:2px;}
-.pilules button:disabled{color:#7880a8; cursor:default;}
-.pilules button:disabled span{background:#3a405e;}
+.pilules button:focus-visible{outline:3px solid var(--shell-focus); outline-offset:2px;}
+.pilules button:disabled{color:var(--shell-texte-off); cursor:default;}
+.pilules button:disabled span{background:var(--pilule-off);}
 
 /* Sous-menus du combat (attaques, Rappel) : 2 × 2 à gauche, Retour sur toute la hauteur à droite. */
 .actions.sous{grid-template-columns:1fr 1fr .7fr;}

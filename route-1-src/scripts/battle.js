@@ -486,6 +486,10 @@ function makeAlpha(line, lvl, si = 2){
 async function nextEnemy(spec){
   verrouillerA();
   if(spec){
+    // Décor du combat : le milieu de la zone en Route et au Quotidien, un milieu par tranche de
+    // 5 victoires en infini.
+    const ici = run.mode === "infini" ? null : nodeById(routeMap, run.pos);
+    $("#arena").dataset.fond = ici ? fondCombat(run.routeId, ici.row, longueurRun()) : fondInfini(streak);
     const line = LINES[spec.line];
     const alpha = spec.ctx === "guardian" || spec.ctx === "alpha";
     enemy = alpha ? makeAlpha(line, spec.lvl, spec.si) : makeMon(line, spec.si, spec.lvl);

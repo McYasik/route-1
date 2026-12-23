@@ -64,7 +64,8 @@ la console, ramène au titre de partout, combat compris. Le détail est dans À 
 Le titre est un menu de console : le logo, une fenêtre Route, Infini, Quotidien, Sauvegarde,
 Succès, Options, et un curseur ▶. A sur un mode qui a une partie ouvre Continuer (avec son résumé)
 et Nouvelle ; sans partie, A lance directement une nouvelle. B referme. Le Quotidien déjà joué est
-grisé. Options : ◀ ▶ changent la police de l'écran (quatre au choix).
+grisé. Options : ◀ ▶ changent la police de l'écran, le fond de page (neuf décors) et la couleur de
+la console (neuf coques classiques ; l'écran ne change pas). Les choix sont gardés dans le navigateur.
 
 ## Sauvegarde et classement
 

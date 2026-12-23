@@ -7,7 +7,9 @@ let routeMap = null;   // carte de la Route en cours, régénérée depuis run.s
 
 const ROW_H = 62;      // hauteur d'une rangée, en pixels
 const PNJ_COURTS = ["Marcel", "Hortense", "Lou"];
-const ICONES = {start:"⌂", wild:"⚔", fierce:"☠", event:"?", npc:"☺", loot:"▣", camp:"▲", vigil:"▲", guardian:"Ω"};   // ▲ : une tente, en symbole de texte (pas d'emoji, Q8)
+// Icônes dessinées des cases (images/icones-carte.png, 8 cases de 22 px), par rang dans la
+// planche. Le campement garde la tente de la planche du sac.
+const ICO_CARTE = {start:0, wild:1, fierce:2, event:3, npc:4, loot:5, vigil:6, guardian:7};
 
 // D32 : sur les premières rangées, un sauvage d'un type qui bat le compagnon de départ est remplacé
 // par la première lignée qui ne le bat pas (ni celle du gardien). Décidé à l'entrée, la carte étant
@@ -136,7 +138,7 @@ function renderMap(){
       b.style.width = "min(68px, calc("+(100 / routeMap.rows[r].length)+"% - 10px))";
       // ▼ au-dessus des cases où l'on peut aller ; « ici » n'est plus qu'un repère, pas un bouton.
       const marque = etat === "parcourue" ? "✓" : etat === "atteignable" ? "▼" : "";
-      const icone = n.kind === "camp" || n.kind === "vigil" ? ico("camp") : '<span class="ic">'+ICONES[n.kind]+'</span>';
+      const icone = n.kind === "camp" ? ico("camp") : '<i class="ico ico-carte" style="--i:'+ICO_CARTE[n.kind]+'"></i>';
       b.innerHTML = '<span class="mk" aria-hidden="true">'+marque+'</span><span aria-hidden="true">'+icone+'</span><span class="lb" aria-hidden="true">'+shortLabel(n)+'</span>';
       const quoi = n.kind === "guardian" ? "Case du gardien, "+guardianName()+" ALPHA" : NATURES_SR[n.kind];
       b.setAttribute("aria-label", quoi+", rangée "+n.row+". "+ETATS[etat]+".");
@@ -203,8 +205,10 @@ function closeMapPanel(){
   ($("#map .map-node.s-atteignable") || mapOpener)?.focus({preventScroll:true});
 }
 function aideHtml(){
-  const L = [["⌂","Départ"],["⚔","Combat"],["☠","Féroce : plus coriace, meilleure récompense"],["?","Événement"],
-    ["☺","Rencontre"],["▣","Coffre"],[ico("camp"),"Campement, puis Veillée avant le gardien"],["Ω","Gardien"],
+  // La légende montre les mêmes icônes dessinées que les cases.
+  const ic = k => '<i class="ico ico-carte" style="--i:'+ICO_CARTE[k]+'"></i>';
+  const L = [[ic("start"),"Départ"],[ic("wild"),"Combat"],[ic("fierce"),"Féroce : plus coriace, meilleure récompense"],[ic("event"),"Événement"],
+    [ic("npc"),"Rencontre"],[ic("loot"),"Coffre"],[ico("camp"),"Campement"],[ic("vigil"),"Veillée, avant le gardien"],[ic("guardian"),"Gardien"],
     ["●","Tu es ici"],["✓","Parcourue"]];
   let h = '<ul class="legend">'+L.map(([i, t]) => '<li><span class="lg-i" aria-hidden="true">'+i+'</span>'+t+'</li>').join("")+'</ul>';
   h += '<p>Contour épais : tu peux y aller. Pas de retour en arrière.</p>';
