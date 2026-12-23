@@ -113,3 +113,21 @@ test("B9 : une partie infinie n'a qu'une ligne en ligne, sa meilleure série", a
   const c = await classement(s, t);
   assert.deepEqual(c.infini.map(e => e.serie), [12, 5]);
 });
+
+// Vague 2, Q4 : une Route peut faire 15 rangées. Le signal porte sa longueur (10 par défaut, pour
+// les versions d'avant) ; une défaite au pied du gardien se compte sur la bonne rangée.
+test("signaux de Route longue : longueur 10 à 20, rangée bornée par la longueur", async () => {
+  const {lireSignal, enregistrer, resumer} = await module_;
+  assert.deepEqual(lireSignal('{"type":"route","issue":"perdue","rangee":14,"palier":0,"gardien":7,"equipe":[1],"longueur":15}'),
+    ["route", "perdue", "14", "0", "7", "1", "15"]);
+  for(const t of ['{"type":"route","issue":"perdue","rangee":16,"palier":0,"gardien":7,"equipe":[1],"longueur":15}',
+    '{"type":"route","issue":"perdue","rangee":4,"palier":0,"gardien":7,"equipe":[1],"longueur":30}',
+    '{"type":"route","issue":"perdue","rangee":12,"palier":0,"gardien":7,"equipe":[1]}']){
+    assert.equal(lireSignal(t), null, t.slice(40, 90));
+  }
+  const s = faux(), jour = new Date("2026-12-23T10:00:00Z");
+  await enregistrer(s, lireSignal('{"type":"route","issue":"perdue","rangee":15,"palier":0,"gardien":7,"equipe":[0],"longueur":15}'), jour);
+  await enregistrer(s, lireSignal('{"type":"route","issue":"perdue","rangee":10,"palier":0,"gardien":7,"equipe":[0],"longueur":15}'), jour);
+  const r = await resumer(s, jour);
+  assert.deepEqual(r.routes.gardiens.Dragon, {gagnees: 0, perdues: 1}, "seule la défaite à la rangée 15 est au gardien");
+});

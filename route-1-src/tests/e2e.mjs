@@ -51,6 +51,8 @@ async function tourDeCombat(s){
 // (l'XP fait la différence devant le gardien), jamais de féroce si elle est un peu usée.
 const CHOIX_CARTE = `(() => {
   const libres = [...document.querySelectorAll("#map .map-node.s-atteignable")];
+  // Carte affichée avant que ses cases soient prêtes (transition) : on repasse au tour suivant.
+  if(!libres.length) return null;
   const forme = team.reduce((a, m) => a + Math.max(0, m.hp), 0) / team.reduce((a, m) => a + m.maxhp, 0);
   const nature = b => nodeById(routeMap, b.dataset.id).kind;
   // Carte cachée (D29) : le robot ne voit que la nature, comme le joueur.
@@ -85,7 +87,7 @@ async function route(s){
     }
     // D37 : record → initiales, validées telles quelles.
     if(v === "v-nom"){ await s.js(`document.querySelector("#btn-nom-ok").click()`); await pause(30); continue; }
-    if(v === "v-map"){ if(!(await s.js("busy"))) natures.push(await s.js(CHOIX_CARTE)); await pause(30); continue; }
+    if(v === "v-map"){ if(!(await s.js("busy"))){ const n = await s.js(CHOIX_CARTE); if(n) natures.push(n); } await pause(30); continue; }
     // Premier choix possible : un choix grisé (« déjà en pleine forme ») ne fait rien.
     if(v === "v-event"){ await s.js(`document.querySelector("#event-box button:not(:disabled)")?.click()`); await pause(30); continue; }
     if(v === "v-camp"){
@@ -220,7 +222,8 @@ try{
     verifier(await s.js(`routeMap.rows.flat().every(n => n.next.length < 2 ||
       nodeById(routeMap, n.next[0]).kind !== nodeById(routeMap, n.next[1]).kind)`), "deux sentiers sœurs n'ont jamais la même nature");
     const fixe = await s.js(`(() => { const h0 = document.querySelector(".screen").offsetHeight, m = document.querySelector("#map").offsetHeight;
-      document.querySelector("#map-up").click(); document.querySelector("#map-up").click(); document.querySelector("#map-up").click();
+      // Autant de pages qu'il en faut : 3 pour 10 rangées, 4 pour 15.
+      for(let i = 0; i < 10 && !document.querySelector("#map-up").disabled; i++) document.querySelector("#map-up").click();
       const ok = mapVue === vueMax() && document.querySelector("#map-up").disabled && document.querySelector(".screen").offsetHeight === h0;
       document.activeElement.blur(); document.querySelector("#map .s-atteignable").focus();
       return ok && mapVue <= rowOf(run.pos) + 1 && m === 248; })()`);
@@ -241,7 +244,7 @@ try{
       const b = [...document.querySelectorAll("#camp-team button")].find(x => x.textContent.includes("Entraîner"));
       b.click();
       const ok = potions === 2 && (m.lvl > a[0] || m.xp > a[1] || m.si > a[2]) && document.querySelector("#camp-msg").textContent.includes("+"+Math.round(a[0]*16)+" XP");
-      run.pos = "r9c0"; enterCamp("vigil");
+      run.pos = "r" + (longueurRun() - 1) + "c0"; enterCamp("vigil");   // la Veillée : avant-dernière rangée
       return ok && ![...document.querySelectorAll("#camp-team button")].some(x => x.textContent.includes("Entraîner")); })()`);
     verifier(camp, "campement : entraînement sans Potion, un demi-niveau ; aucun entraînement à la Veillée");
 
@@ -298,13 +301,13 @@ try{
     const suite = await s.js(`(() => {
       startGame(LINES[1]); const g0 = routeMap.guardian.lvl, w0 = routeMap.rows[1].find(n => n.lvl)?.lvl;
       run.log.outcome = "win"; nextRoute();
-      const ok = run.palier === 1 && routeMap.guardian.lvl === g0 + 6 && team[0].line === LINES[1]
+      const ok = run.palier === 1 && routeMap.guardian.lvl === g0 + REGLAGES.palierNiveaux && team[0].line === LINES[1]
         && routeMap.rows.flat().filter(n => n.lvl && n.kind !== "guardian").every(n => n.lvl >= 6)
         && document.querySelector(".view.on").id === "v-map";
       const c = routeMap.rows[5].find(n => n.kind === "camp"); run.pos = c.id; potions = 4; enterCamp("camp");
       return ok && document.querySelector("#camp-bag").textContent.includes("Potions 4/5")
         && document.querySelector("#camp-title-btn").hidden; })()`);
-    verifier(suite, "Route suivante : même équipe, niveaux +6 ; le sac (Potions) se lit au campement");
+    verifier(suite, "Route suivante : même équipe, niveaux + un palier ; le sac (Potions) se lit au campement");
     await s.js(`oublierPartie(); show("#v-title"); document.querySelector("#btn-infini").click(); document.querySelector("#pick-cards .card").click()`);
     const infini = await attendre(s, `run.mode === "infini" && enemy && !busy`, 8000);
     verifier(infini && await s.js(`document.querySelector(".view.on").id === "v-battle" && enemy.lvl >= player().lvl - 1`),

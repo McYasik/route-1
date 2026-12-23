@@ -24,7 +24,7 @@ function startQuotidien(){
 // Fin du défi, gagné ou perdu : le résultat est gardé pour la journée, la partie effacée.
 function finirQuotidien(gagne){
   const temps = run.duree || ((run.tempsJeu || 0) + (Date.now() - (run.depuis || Date.now())));
-  const r = {jour: run.quotidien, gagne: gagne ? 1 : 0, rangee: gagne ? 10 : Math.max(0, rowOf(run.pos) - 1), temps: Math.round(temps)};
+  const r = {jour: run.quotidien, gagne: gagne ? 1 : 0, rangee: gagne ? longueurRun() : Math.max(0, rowOf(run.pos) - 1), temps: Math.round(temps)};
   ecrire(CLE_QUOTIDIEN, JSON.stringify(r));
   oublierPartie("quotidien");
   return r;

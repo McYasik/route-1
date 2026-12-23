@@ -20,11 +20,11 @@ for(const famille of Object.keys(reference)){
 const b = charger();
 const js = b.js;
 
-test("capture d'un Alpha en pleine forme : 0,099 par capsule, 0,189 avec le Charme", () => {
+test("capture d'un Alpha en pleine forme : 0,099 par capsule, 0,1575 avec le Charme (plafond Q3)", () => {
   js(`globalThis.__a = makeMon(LINES[0], 2, 14); __a.boss = true;`);
   assert.equal(Math.round(js("captureChance(__a, false)") * 1000), 99);
-  assert.equal(Math.round(js("captureChance(__a, true)") * 1000), 189);
-  assert.equal(js("captureChance(Object.assign(makeMon(LINES[0], 0, 5), {hp:1}), true)"), 0.95);
+  assert.ok(Math.abs(js("captureChance(__a, true)") - 0.1575) < 1e-9);   // plafond 35 % × 0,45
+  assert.ok(js("captureChance(Object.assign(makeMon(LINES[0], 0, 5), {hp:1}), true)") > 0.93);   // plafond près de 95 % à 1 PV
 });
 
 test("captureRoll réussit avec la probabilité annoncée", () => {
@@ -89,4 +89,44 @@ test("Q2 : le joueur s'arrête au niveau 100, les sauvages de l'infini montent a
   assert.equal(r.debut, 9);
   assert.equal(r.serie20, 18);
   assert.equal(r.serie200, 162);
+});
+
+// Vague 2, Q3 : le plafond de capture dépend des PV restants. Le Charme ne rend plus une capture
+// sûre à PV pleins ; à PV bas, la capture reste presque certaine.
+test("Q3 : à PV pleins, même avec le Charme, la capture reste un pari ; à PV bas, presque sûre", () => {
+  const r = JSON.parse(js(`(() => { const m = makeMon(LINES[2], 0, 6);
+    const plein = captureChance(m, true); m.hp = Math.round(m.maxhp / 2); const moitie = captureChance(m, true);
+    m.hp = 1; const bas = captureChance(m, true);
+    const a = makeAlpha(LINES[2], 8); const alpha = captureChance(a, true);
+    return JSON.stringify({plein, moitie, bas, alpha}); })()`));
+  // Plafond : 95 % à 0 PV, 35 % à PV pleins, en ligne droite entre les deux.
+  assert.ok(r.plein <= 0.351, `PV pleins + Charme : ${r.plein}`);
+  assert.ok(r.moitie <= 0.651, `mi-PV + Charme : ${r.moitie}`);
+  assert.ok(r.bas >= 0.9, `PV bas + Charme : ${r.bas}`);
+  assert.ok(r.alpha <= 0.25, `Alpha en forme + Charme : ${r.alpha}`);
+});
+
+// Vague 2, Q6 : en infini, le niveau des sauvages suit une médiane de l'équipe tirée vers la
+// meilleure créature. Mettre une faible en tête ne fait plus baisser les sauvages.
+test("Q6 : niveau de référence de l'infini, entre la médiane et la meilleure, sans effet d'appât", () => {
+  const r = JSON.parse(js(`(() => {
+    const eq = l => l.map(n => makeMon(LINES[0], 0, n));
+    const a = niveauReference(eq([5, 5, 30])), b = niveauReference(eq([30, 5, 5]));
+    const seul = niveauReference(eq([12])), pareil = niveauReference(eq([20, 20, 20]));
+    return JSON.stringify({a, b, seul, pareil}); })()`));
+  assert.equal(r.a, r.b, "l'ordre de l'équipe ne change rien");
+  assert.ok(r.a > 17 && r.a < 30, `équipe 5, 5, 30 : ${r.a}`);
+  assert.equal(r.seul, 12);
+  assert.equal(r.pareil, 20);
+});
+
+// Vague 2, Q1 : en Route, monter de niveau ne soigne plus (l'équipe arrivait au gardien pleine de
+// PV) ; en infini, le soin de 35 % reste.
+test("Q1 : la montée de niveau ne soigne qu'en infini", () => {
+  const r = JSON.parse(js(`(() => {
+    const essai = mode => { run = mode ? {mode} : null; const m = makeMon(LINES[0], 0, 5); m.hp = 10; levelUp(m); return m.hp; };
+    const route = essai("route"), infini = essai("infini"); run = null;
+    return JSON.stringify({route, infini}); })()`));
+  assert.equal(r.route, 10);
+  assert.ok(r.infini > 10);
 });

@@ -244,12 +244,12 @@ try{
   await s.js(`document.querySelector("#actions button:nth-child(2)").click()`);
   await attendre(s, `stats.wins > window.__w`, 4000);
   verifier(await s.js(`stats.wins === window.__w + 1`), "« Combats gagnés » compte une capture");
-  // Quête de PNJ : jamais à la rangée 8, trop tard pour la remplir.
+  // Quête de PNJ : jamais dans les 3 rangées avant la Veillée (rangée 8 sur 10, 12 sur 15), trop tard.
   const quetes = await s.js(`(() => { startGame(LINES[0]); let q = 0;
-    for(let i = 0; i < 30; i++){ quest = null; const n = Object.assign({}, routeMap.rows[8][0], {kind: "npc", npc: 0});
+    for(let i = 0; i < 30; i++){ quest = null; const n = Object.assign({}, routeMap.rows[longueurRun() - 3][0], {kind: "npc", npc: 0});
       run.pos = n.id; run.phase = "node"; run.encours = {id: n.id}; showNpc(n); if(run.encours.pnj.quete) q++; }
     return q; })()`);
-  verifier(quetes === 0, "PNJ de la rangée 8 : pas de quête [" + quetes + " sur 30]");
+  verifier(quetes === 0, "PNJ 3 rangées avant la Veillée : pas de quête [" + quetes + " sur 30]");
 
   console.log("Groupe 4 : clavier");
   await neuf(s);
@@ -313,6 +313,39 @@ try{
   await s.js(`show("#v-title"); nouvellePartie("infini"); document.querySelector("#confirm-oui").click()`);
   await pause(100);
   verifier(await s.js(`scores().infini.some(e => e.serie === 6)`), "série infinie remplacée : gardée au classement");
+
+  console.log("Q4 : Routes de 15 rangées, Quotidien de 10");
+  await neuf(s);
+  await s.js(`startGame(LINES[0])`);
+  await attendre(s, `document.querySelector("#v-map").classList.contains("on") && !busy`);
+  const longue = JSON.parse(await s.js(`JSON.stringify({rangees: routeMap.rows.length, longueur: run.longueur,
+    barre: document.querySelector("#bar-route").textContent.replace(/\\s+/g, " ").trim()})`));
+  verifier(longue.rangees === 16 && longue.longueur === 15, "une Route a 15 rangées [" + longue.rangees + "]");
+  verifier(/\/15/.test(longue.barre), "la barre affiche /15 [" + longue.barre + "]");
+  // Toutes les cases sont dessinées, et la fenêtre monte jusqu'au gardien.
+  verifier(await s.js(`document.querySelectorAll("#map .map-node").length === routeMap.rows.flat().length`),
+    "la carte dessine les 15 rangées [" + await s.js(`document.querySelectorAll("#map .map-node").length + " cases sur " + routeMap.rows.flat().length`) + "]");
+  await s.js(`run.pos = "r13c0"; run.path.push("r13c0"); renderMap(); cadrerIci()`);
+  verifier(await s.js(`!!document.querySelector('#map .map-node[data-id="r14c0"].s-atteignable')`), "rangée 13 : la Veillée est atteignable à l'écran");
+  // Veillée à la rangée 14 : le campement s'y appelle Veillée.
+  await s.js(`run.pos = "r14c0"; enterCamp("vigil")`);
+  await attendre(s, `document.querySelector("#v-camp").classList.contains("on")`);
+  verifier(await s.js(`document.querySelector("#camp-title").textContent.includes("Veillée")`), "rangée 14 : Veillée");
+  // Le code garde la longueur ; un ancien code sans longueur recharge une carte de 10 rangées.
+  const code15 = await s.js(`saveCode()`);
+  verifier(await s.js(`loadCode(${JSON.stringify(code15)}).ok && routeMap.rows.length === 16 && run.longueur === 15`), "un code de Route longue se recharge à 15 rangées");
+  // (au départ : la position r14c0 de la Veillée n'existe pas sur une carte de 10 rangées)
+  verifier(await s.js(`(() => { startGame(LINES[0]); const d = JSON.parse(decodeURIComponent(escape(atob(saveCode())))); delete d.run.longueur;
+    const r = loadCode(btoa(unescape(encodeURIComponent(JSON.stringify(d))))); return r.ok && routeMap.rows.length === 11 && longueurRun() === 10; })()`),
+    "un code d'avant (sans longueur) se recharge à 10 rangées");
+  // Route suivante : même longueur.
+  await s.js(`startGame(LINES[0]); nextRoute()`);
+  verifier(await s.js(`routeMap.rows.length === 16 && run.palier === 1`), "Route suivante : toujours 15 rangées");
+  // Quotidien : 10 rangées.
+  await neuf(s);
+  await s.js(`startQuotidien()`);
+  await attendre(s, `document.querySelector("#v-map").classList.contains("on") && !busy`);
+  verifier(await s.js(`routeMap.rows.length === 11 && document.querySelector("#bar-route").textContent.includes("/10")`), "le Quotidien garde 10 rangées");
 
   verifier(s.erreurs.length === 0, "aucune erreur dans la console" + (s.erreurs.length ? " : " + s.erreurs.slice(0, 3).join(" | ") : ""));
   s.ws.close();

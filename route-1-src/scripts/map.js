@@ -21,17 +21,22 @@ function ligneSauvage(n){
 
 // Nouvelle Route : état de partie et carte (ARCHITECTURE.md 3.4).
 // opts.seed et opts.quotidien : le défi du jour (D50), même carte et mêmes dés pour tout le monde.
+// Longueur (vague 2, Q4) : REGLAGES.longueurRoute rangées, 10 pour le Quotidien ; opts.longueur
+// la fixe (Route suivante : celle de la Route finie).
 function newRun(routeId, guardianChoice, palier = 0, opts = {}){
+  const longueur = opts.longueur || (opts.quotidien ? 10 : REGLAGES.longueurRoute);
   run = {mode:"route", routeId, seed:opts.seed ?? (Date.now() ^ (Math.random()*2**32)) >>> 0, gen:ROUTE_GEN,
     quotidien: opts.quotidien || null, alea: opts.quotidien ? (opts.seed ^ 0x9E3779B9) >>> 0 : null,
     depart: LINES.indexOf(team[0].line),
-    guardianChoice: guardianChoice ?? null, palier, phase:"map", pos:"r0c0", path:["r0c0"], lastCamp:null,
+    guardianChoice: guardianChoice ?? null, palier, longueur, phase:"map", pos:"r0c0", path:["r0c0"], lastCamp:null,
     routeBuffs:{force:false, garde:false, charme:false, encens:false}, pending:null, hint:null,
     practice:false, resolved:false,
     log:{captures:[], events:[], fierce:0, evolutions:[], lou:null, outcome:null}, startedAt:Date.now(),
     tempsJeu:0, depuis:Date.now(), encours:null};
-  routeMap = genRoute(routeId, run.seed, run.gen, {guardian: run.guardianChoice ?? undefined, palier});
+  routeMap = genRoute(routeId, run.seed, run.gen, {guardian: run.guardianChoice ?? undefined, palier, longueur});
 }
+// Longueur de la Route en cours (rangée du gardien) : 10 pour une partie d'avant la vague 2.
+const longueurRun = () => (run && run.longueur) || 10;
 
 const typeOf = n => LINES[n.line].type;
 // Stade du gardien : celui de la Route, ou plus si son niveau (palier) le fait évoluer.
@@ -64,11 +69,11 @@ const ETATS = {ici:"Tu es ici", parcourue:"Parcourue", atteignable:"Atteignable"
 const ICO = {capsule:0, potion:1, rappel:2, force:3, garde:4, charme:5, encens:6, camp:7};
 const ico = (nom, cls = "") => '<i class="ico '+cls+'" style="--i:'+ICO[nom]+'" aria-hidden="true"></i>';
 
-// Écran fixe (D30) : la carte fait 11 rangées, la fenêtre en montre VUE_RANGS. `mapVue` est la
+// Écran fixe (D30) : la carte fait longueur + 1 rangées (11 ou 16), la fenêtre en montre VUE_RANGS. `mapVue` est la
 // rangée du bas de la fenêtre ; les flèches la déplacent d'une page, un focus la recadre.
 const VUE_RANGS = 4;
 let mapVue = 0;
-const vueMax = () => 11 - VUE_RANGS;
+const vueMax = () => routeMap.rows.length - VUE_RANGS;
 function cadrer(bas){
   mapVue = Math.max(0, Math.min(vueMax(), bas));
   const inner = $("#map-inner");
@@ -90,15 +95,15 @@ function renderMapHead(){
 }
 
 // Dessin de la carte : sentiers en SVG sous les cases, cases en vrais boutons par-dessus, le tout
-// dans un conteneur de 11 rangées que la fenêtre fait glisser.
+// dans un conteneur de toutes les rangées que la fenêtre fait glisser.
 function renderMap(){
   const el = $("#map-inner");
   el.innerHTML = "";
-  const H = ROW_H * 11;
+  const NR = routeMap.rows.length, H = ROW_H * NR;
   el.style.height = H+"px";
   const accessibles = reachable(run, routeMap);
   const avenir = descendants(routeMap, run.pos);
-  const pos = n => ({x:(n.col + 0.5) / routeMap.rows[n.row].length * 100, y:(10 - n.row) * ROW_H + ROW_H/2});
+  const pos = n => ({x:(n.col + 0.5) / routeMap.rows[n.row].length * 100, y:(NR - 1 - n.row) * ROW_H + ROW_H/2});
   const NS = "http://www.w3.org/2000/svg";
   const svg = document.createElementNS(NS, "svg");
   svg.setAttribute("viewBox", "0 0 100 "+H);
@@ -119,7 +124,7 @@ function renderMap(){
   }
   el.appendChild(svg);
   // Les rangées sont écrites du haut (gardien) vers le bas, dans l'ordre de lecture à l'écran.
-  for(let r = 10; r >= 0; r--){
+  for(let r = NR - 1; r >= 0; r--){
     for(const n of routeMap.rows[r]){
       const etat = nodeState(n.id, accessibles, avenir);
       const b = document.createElement("button");
@@ -486,7 +491,7 @@ function nextRoute(){
   // Le classement « Routes franchies » compte le temps de toutes les Routes enchaînées (vague 2).
   const cumul = (run.tempsCumul || 0) + (run.duree ?? ((run.tempsJeu || 0) + (run.depuis ? Date.now() - run.depuis : 0)));
   quest = null;
-  newRun(run.routeId, null, palier);
+  newRun(run.routeId, null, palier, {longueur: longueurRun()});
   run.tempsCumul = cumul;
   soignerTout();
   campSnapshot = null;

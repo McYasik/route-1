@@ -113,16 +113,17 @@ Titre → Choix du départ (et du gardien, si débloqué) → [ Route : carte �
 
 ### 5.1 La Route
 
-- **Une carte verticale de 11 rangées, lue de bas en haut** :
+- **Une carte verticale, lue de bas en haut**, de L + 1 rangées : **L = 15 pour une Route**,
+  **10 pour le Quotidien** et pour les parties commencées avant la vague 2 (D55) :
   - rangée 0 : le départ, 1 case, 2 successeurs ;
   - rangée 1 : **2 étapes** ;
-  - rangées 2 à 8 : 2 à 4 étapes, **3 ou 4 en rangée 5** ;
-  - rangée 9 : la Veillée, campement final obligatoire, 1 case ;
-  - rangée 10 : le gardien, 1 case.
+  - rangées 2 à L − 2 : 2 à 4 étapes, **3 ou 4 sur les rangées de campement** (5, puis 10 pour 15) ;
+  - rangée L − 1 : la Veillée, campement final obligatoire, 1 case ;
+  - rangée L : le gardien, 1 case.
 - **Les sentiers** : chaque étape est reliée à 1 ou 2 étapes de la rangée suivante. Les sentiers
   se séparent et se rejoignent ; ils ne se croisent jamais.
 - **Le trajet** : on avance d'une rangée par étape, sans retour. Une Route fait **exactement
-  10 étapes, gardien compris**.
+  L étapes, gardien compris** (15, ou 10 pour le Quotidien).
 - **La graine** : la carte est tirée d'une graine. Deux parties diffèrent ; une même graine (et une
   même version du générateur) redonne la même carte.
 - **Ce que garantit chaque chemin complet** (contrat détaillé dans `ARCHITECTURE.md` 3.3) :

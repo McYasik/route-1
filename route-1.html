@@ -846,7 +846,7 @@ h1.brand{margin:0; font-size:13px;}
         <section class="feuillet">
         <h3 class="h2-lcd">Sac et effets</h3>
         <dl class="credits">
-          <dt>Capsule</dt><dd>capture ; plus la cible est affaiblie, mieux ça marche</dd>
+          <dt>Capsule</dt><dd>capture ; plus la cible est affaiblie, mieux ça marche. Une capture ne rapporte pas d'XP</dd>
           <dt>Potion</dt><dd>rend des PV</dd>
           <dt>Rappel</dt><dd>réanime une créature K.O.</dd>
           <dt>Bonus</dt><dd>Force, Garde, Charme, Encens : le chiffre dit les combats restants, ∞ dure toute la Route</dd>
@@ -1106,7 +1106,7 @@ h1.brand{margin:0; font-size:13px;}
 
   <div class="console-bottom">
     <span id="bar-infini">SÉRIE <b id="streak-ui" style="color:var(--accent2)">0</b> · CAMP DANS <b id="camp-ui" style="color:#7ad07a">3</b></span>
-    <span id="bar-route" style="display:none;">RANGÉE <b id="row-ui" style="color:var(--accent2)">0</b>/10</span>
+    <span id="bar-route" style="display:none;">RANGÉE <b id="row-ui" style="color:var(--accent2)">0</b>/<span id="row-max">15</span></span>
     <button id="mute">SON : ON</button>
     <div class="speaker"><i></i><i></i><i></i><i></i></div>
   </div>
@@ -1128,7 +1128,7 @@ const REGLAGES = {
   pvParNiveau: 4,          // PV max gagnés par niveau
   attaqueParNiveau: 1.4,   // attaque gagnée par niveau (arrondie à l'entier inférieur)
   xpParNiveau: 32,         // XP pour passer un niveau = niveau actuel × cette valeur
-  soinMonteeNiveau: 0.35,  // part des PV max rendue à chaque montée de niveau
+  soinMonteeNiveau: 0.35,  // part des PV max rendue à chaque montée de niveau, en infini seulement
   evolution: [9, 15],      // niveaux d'évolution : stade 1 vers 2, puis 2 vers 3
 
   /* --- Combat --- */
@@ -1142,7 +1142,8 @@ const REGLAGES = {
   captureBase: 0.22,       // chance de capture à PV pleins
   capturePv: 0.68,         // chance ajoutée selon les PV retirés (toute la valeur à 0 PV)
   captureCharme: 0.2,      // chance ajoutée par le bonus Charme
-  captureMax: 0.95,        // plafond de la chance de capture
+  captureMax: 0.95,        // plafond de la chance de capture, à 0 PV
+  capturePlafondPv: 0.6,   // le plafond baisse de cette valeur à PV pleins (95 % → 35 %)
   captureAlpha: 0.45,      // la chance est multipliée par cette valeur contre un Alpha
 
   /* --- Objets --- */
@@ -1163,15 +1164,20 @@ const REGLAGES = {
   xpRoute: 2,              // multiplicateur d'XP des combats de la Route
   sauvageBase: 2,          // niveau d'un sauvage = base + rangée ÷ pente (+0 ou +1, +3 si féroce)
   sauvagePente: 2,
-  niveauGardien: 8,        // niveau du gardien de la première Route
+  niveauGardien: 8,        // niveau du gardien d'une Route de 10 rangées (Quotidien)
+  gardienParRangee: 0.8,   // niveaux de gardien en plus par rangée au-delà de 10
+  longueurRoute: 15,       // rangée du gardien en mode Route (le Quotidien garde 10)
   gardienStade: 1,         // stade du gardien : 0, 1 ou 2 (deuxième stade par défaut)
-  rangsProteges: 2,        // premières rangées sans sauvage d'un type qui bat le compagnon
+  rangsProteges: 4,        // premières rangées sans sauvage d'un type qui bat le compagnon (vague 2 : 2 → 4,
+                           // le départ Eau perdait trop dans les herbes)
   niveauMax: 100,          // niveau maximal d'une créature du joueur (les sauvages de l'infini le dépassent)
-  palierNiveaux: 6,        // niveaux ajoutés à toute la Route à chaque « Route suivante »
+  palierNiveaux: 11,       // niveaux ajoutés à toute la Route à chaque « Route suivante » (vague 2 : 6 → 11,
+                           // la Route suivante était franchie à 99 % ; à 11, aussi dure que la première)
   entrainement: 0.5,       // XP d'une séance d'entraînement, en part du niveau à passer
 
   /* --- Mode infini --- */
   campementTous: 3,        // un campement toutes les N victoires
+  referenceMeilleure: 0.6, // niveau des sauvages : médiane de l'équipe tirée vers la meilleure (0 = médiane, 1 = meilleure)
 };
 
 </script>
@@ -1625,8 +1631,9 @@ const EVENTS = {
 const ROUTES = {
   lisiere: {
     nom: "la Lisière",
-    // Zone de chaque rangée de 1 à 8 : les hautes herbes, puis la forêt.
-    zone: row => row <= 4 ? "herbes" : "foret",
+    // Zone de chaque rangée : les hautes herbes sur la première moitié, puis la forêt (1 à 4,
+    // puis 5 à 8 pour 10 rangées).
+    zone: (row, L = 10) => row <= Math.floor((L - 2) / 2) ? "herbes" : "foret",
     // Lignées favorisées par zone (80 % des combats), par nom de type de LINES.
     groupes: {herbes:["Plante", "Électrik", "Eau"], foret:["Plante", "Poison", "Spectre"]},
     gardiens: ["Plante", "Électrik", "Poison", "Spectre"],
@@ -1643,8 +1650,8 @@ const ROUTES = {
     xpRoute: REGLAGES.xpRoute,
     rangsProteges: REGLAGES.rangsProteges,
     // Poids relatifs de tirage des natures (CONTENU.md §1), selon la rangée.
-    poids(row){
-      if(row <= 4) return {wild:55, fierce: row <= 2 ? 0 : 8, event:20, npc:10, loot:7, camp:0};
+    poids(row, L = 10){
+      if(row <= Math.floor((L - 2) / 2)) return {wild:55, fierce: row <= 2 ? 0 : 8, event:20, npc:10, loot:7, camp:0};
       return {wild:45, fierce:15, event:20, npc:8, loot:7, camp:5};
     },
     evenements: Object.keys(EVENTS),
@@ -1665,7 +1672,15 @@ const GENS_CONNUS = [2, 3];
 // genRoute(routeId, seed, gen, opts) → { routeId, seed, gen, rows: Node[][], guardian, fallback }
 // Node = { id:"r3c1", row, col, kind, line?, lvl?, event?, npc?, next:["r4c1", ...] }
 
-const ROWS = 11;          // rangées 0 (départ) à 10 (gardien)
+// Longueur d'une Route = rangée du gardien (vague 2, Q4) : 10 pour le Quotidien et les parties
+// commencées avant, REGLAGES.longueurRoute pour une Route normale. Les règles qui comptaient sur
+// 10 rangées sont exprimées en fonction de L, et donnent exactement les mêmes cartes pour L = 10.
+const LONGUEUR_STD = 10;
+const rangsCamp = L => [5, 10, 15, 20].filter(r => r < L - 1);   // un campement tous les 5
+const minCombats = L => Math.round((L - 2) / 2);                  // 4 pour 10 rangées
+const maxFeroces = L => Math.floor((L - 2) / 4);                  // 2 pour 10 rangées
+const minChoix = L => Math.round(3 * (L - 2) / 8);                // 3 pour 10 rangées
+const niveauGardienL = (R, L) => R.niveauGardien + Math.round((L - LONGUEUR_STD) * REGLAGES.gardienParRangee);
 const ESSAIS = 64;        // tentatives avant la carte de secours
 const PALIER_NIV = REGLAGES.palierNiveaux;      // niveaux ajoutés par palier (Route suivante) ; 6 depuis D47, plus vite que l'XP du joueur
 const NB_PNJ = 3;         // Marcel, Hortense, Lou (NPCS de camp.js)
@@ -1722,8 +1737,8 @@ function relier(a, b, rng, gen){
 
 // Lignée d'un combat de carte : 80 % dans le groupe de la zone, 20 % ailleurs, jamais celle du
 // gardien (GDD.md §5.3).
-function tirerLignee(R, row, gardien, rng){
-  const groupe = R.groupes[R.zone(row)].map(typeIdx).filter(i => i !== gardien);
+function tirerLignee(R, row, gardien, rng, L){
+  const groupe = R.groupes[R.zone(row, L)].map(typeIdx).filter(i => i !== gardien);
   const autres = LINES.map((_, i) => i).filter(i => i !== gardien && !groupe.includes(i));
   return rng.chance(0.8) ? rng.pick(groupe) : rng.pick(autres);
 }
@@ -1745,23 +1760,23 @@ function famille(n){
 }
 
 // Une tentative de carte, de l'étape 2 à l'étape 5 de l'ordre de génération.
-function construire(R, gardien, rng, gen){
-  const rows = [];
-  for(let r = 0; r < ROWS; r++){
-    const n = r === 0 || r >= 9 ? 1 : r === 1 ? 2 : r === 5 ? 3 + rng.int(2) : 2 + rng.int(3);
+function construire(R, gardien, rng, gen, L){
+  const rows = [], camps = rangsCamp(L);
+  for(let r = 0; r <= L; r++){
+    const n = r === 0 || r >= L - 1 ? 1 : r === 1 ? 2 : camps.includes(r) ? 3 + rng.int(2) : 2 + rng.int(3);
     rows.push(Array.from({length:n}, (_, c) => ({id:nodeId(r, c), row:r, col:c, kind:"", next:[]})));
   }
-  for(let r = 0; r < ROWS - 1; r++) relier(rows[r], rows[r + 1], rng, gen);
+  for(let r = 0; r < L; r++) relier(rows[r], rows[r + 1], rng, gen);
   const parents = id => rows.flat().filter(n => n.next.includes(id));
 
   rows[0][0].kind = "start";
-  rows[9][0].kind = "vigil";
-  rows[10][0] = Object.assign(rows[10][0], {kind:"guardian", line:gardien, lvl:R.niveauGardien});
+  rows[L - 1][0].kind = "vigil";
+  rows[L][0] = Object.assign(rows[L][0], {kind:"guardian", line:gardien, lvl:niveauGardienL(R, L)});
 
   // Natures selon les poids ; une féroce ne suit jamais une féroce (jamais deux rangées de suite).
-  for(let r = 1; r <= 8; r++){
+  for(let r = 1; r <= L - 2; r++){
     for(const n of rows[r]){
-      const p = {...R.poids(r)};
+      const p = {...R.poids(r, L)};
       if(parents(n.id).some(x => x.kind === "fierce")) p.fierce = 0;
       for(const k of naturesSoeurs(rows, n)) p[k] = 0;
       const ok = Object.entries(p).filter(([, w]) => w > 0);
@@ -1774,24 +1789,24 @@ function construire(R, gardien, rng, gen){
       rng.pick(libres.length ? libres : rows[r].filter(n => !garder(n))).kind = kind;
     };
     if(!rows[r].some(n => n.kind === "wild")) poser("wild", () => false);
-    if(r === 5 && !rows[r].some(n => n.kind === "camp"))
+    if(camps.includes(r) && !rows[r].some(n => n.kind === "camp"))
       poser("camp", n => n.kind === "wild" && rows[r].filter(x => x.kind === "wild").length === 1);
   }
 
   // Contenu : lignées, niveaux, événements, PNJ, rangée par rangée.
-  for(let r = 1; r <= 8; r++) for(const n of rows[r]) remplir(rows, n, R, gardien, rng);
-  reparer(rows, R, gardien, rng);
+  for(let r = 1; r <= L - 2; r++) for(const n of rows[r]) remplir(rows, n, R, gardien, rng, L);
+  reparer(rows, R, gardien, rng, L);
   return rows;
 }
 
 // Remplit une case selon sa nature : lignée et niveau d'un combat, événement, PNJ. Un événement
 // n'apparaît qu'une fois par carte ; faute d'événement libre, la case devient un combat, puis,
 // si une sœur est déjà un combat, une autre nature qu'aucune sœur ne porte.
-function remplir(rows, n, R, gardien, rng){
+function remplir(rows, n, R, gardien, rng, L){
   const vus = new Set(rows.flat().filter(x => x !== n && x.kind === "event").map(x => x.event));
   delete n.line; delete n.lvl; delete n.event; delete n.npc;
   if(n.kind === "event"){
-    const libres = R.evenements.filter(e => !vus.has(e) && [R.zone(n.row), "partout"].includes(EVENTS[e].zone));
+    const libres = R.evenements.filter(e => !vus.has(e) && [R.zone(n.row, L), "partout"].includes(EVENTS[e].zone));
     if(libres.length) n.event = rng.pick(libres);
     else{
       const pris = naturesSoeurs(rows, n);
@@ -1800,7 +1815,7 @@ function remplir(rows, n, R, gardien, rng){
     }
   }
   if(n.kind === "wild" || n.kind === "fierce"){
-    n.line = tirerLignee(R, n.row, gardien, rng);
+    n.line = tirerLignee(R, n.row, gardien, rng, L);
     n.lvl = n.kind === "wild" ? R.niveau(n.row) + rng.int(2) : R.niveau(n.row) + 3;
   }else if(n.kind === "npc"){
     n.npc = rng.int(NB_PNJ);
@@ -1810,36 +1825,36 @@ function remplir(rows, n, R, gardien, rng){
 // Répare une carte tirée au lieu de la jeter : sur un chemin qui manque de combats ou de vrais
 // choix, change la nature d'une case de ce chemin, puis revérifie. Sans réparation, plus d'une
 // tentative sur deux échouait, et la carte de secours sortait trop souvent.
-function reparer(rows, R, gardien, rng){
-  const map = {rows};
+function reparer(rows, R, gardien, rng, L){
+  const map = {rows}, camps = rangsCamp(L);
   const toutes = rows.flat();
   // Change une case de nature, sauf si une sœur l'a déjà (D29) : renvoie false, et la réparation
   // essaie une autre case.
   const changer = (n, kind) => {
     if(naturesSoeurs(rows, n).has(kind)) return false;
-    n.kind = kind; remplir(rows, n, R, gardien, rng); return true;
+    n.kind = kind; remplir(rows, n, R, gardien, rng, L); return true;
   };
-  const seulCamp = n => n.kind === "camp" && n.row === 5 && rows[5].filter(x => x.kind === "camp").length === 1;
+  const seulCamp = n => n.kind === "camp" && camps.includes(n.row) && rows[n.row].filter(x => x.kind === "camp").length === 1;
   const seulWild = n => n.kind === "wild" && rows[n.row].filter(x => x.kind === "wild").length === 1;
-  const calme = row => rng.weighted(Object.entries(R.poids(row)).filter(([k]) => ["event", "npc", "loot"].includes(k)));
+  const calme = row => rng.weighted(Object.entries(R.poids(row, L)).filter(([k]) => ["event", "npc", "loot"].includes(k)));
   for(let t = 0; t < 40; t++){
     let fait = false;
     for(const p of allPaths(map)){
       const ns = p.map(id => nodeById(map, id));
       const combats = ns.filter(estCombat).length;
-      if(combats < 4){
-        const c = ns.filter(n => n.row >= 1 && n.row <= 8 && !estCombat(n) && !seulCamp(n) && !naturesSoeurs(rows, n).has("wild"));
+      if(combats < minCombats(L)){
+        const c = ns.filter(n => n.row >= 1 && n.row <= L - 2 && !estCombat(n) && !seulCamp(n) && !naturesSoeurs(rows, n).has("wild"));
         if(c.length && changer(rng.pick(c), "wild")){ fait = true; break; }
       }
       const fer = ns.filter(n => n.kind === "fierce");
-      if(fer.length > 2 && fer.some(n => changer(n, "wild"))){ fait = true; break; }
+      if(fer.length > maxFeroces(L) && fer.some(n => changer(n, "wild"))){ fait = true; break; }
       const choix = ns.filter(n => n.next.length === 2 && famille(nodeById(map, n.next[0])) !== famille(nodeById(map, n.next[1])));
-      if(choix.length < 3){
-        const pareils = ns.filter(n => n.row <= 7 && n.next.length === 2 && !choix.includes(n));
+      if(choix.length < minChoix(L)){
+        const pareils = ns.filter(n => n.row <= L - 3 && n.next.length === 2 && !choix.includes(n));
         if(!pareils.length) continue;
         const s = nodeById(map, rng.pick(pareils).next[rng.int(2)]);
         if(estCombat(s)){
-          if(combats > 4 && !seulWild(s) && changer(s, calme(s.row))){ fait = true; break; }
+          if(combats > minCombats(L) && !seulWild(s) && changer(s, calme(s.row))){ fait = true; break; }
         }else if(!seulCamp(s) && changer(s, "wild")){ fait = true; break; }
       }
     }
@@ -1878,19 +1893,20 @@ const estCombat = n => n.kind === "wild" || n.kind === "fierce";
 // le générateur recommence tant qu'elle n'est pas vide.
 function routeViolations(map){
   const v = [], rows = map.rows, toutes = rows.flat();
-  if(rows.length !== ROWS) v.push("nombre de rangées");
+  const L = map.longueur || LONGUEUR_STD, camps = rangsCamp(L);
+  if(rows.length !== L + 1) v.push("nombre de rangées");
   if(rows[0].length !== 1 || rows[0][0].next.length !== 2) v.push("forme rangée 0");
   if(rows[1].length !== 2) v.push("forme rangée 1");
-  if(rows[5].length < 3 || rows[5].length > 4) v.push("forme rangée 5");
-  if(rows[9].length !== 1 || rows[9][0].kind !== "vigil") v.push("Veillée");
-  if(rows[10].length !== 1 || rows[10][0].kind !== "guardian" || rows[10][0].next.length) v.push("gardien");
-  for(let r = 1; r <= 8; r++){
+  for(const r of camps) if(rows[r].length < 3 || rows[r].length > 4) v.push(`forme rangée ${r}`);
+  if(rows[L - 1].length !== 1 || rows[L - 1][0].kind !== "vigil") v.push("Veillée");
+  if(rows[L].length !== 1 || rows[L][0].kind !== "guardian" || rows[L][0].next.length) v.push("gardien");
+  for(let r = 1; r <= L - 2; r++){
     if(!rows[r].some(n => n.kind === "wild")) v.push(`aucun combat sauvage en rangée ${r}`);
     if(r <= 2 && rows[r].some(n => n.kind === "fierce")) v.push(`féroce en rangée ${r}`);
   }
-  if(!rows[5].some(n => n.kind === "camp")) v.push("pas de campement en rangée 5");
+  for(const r of camps) if(!rows[r].some(n => n.kind === "camp")) v.push(`pas de campement en rangée ${r}`);
   for(const n of toutes){
-    if(n.row < 10 && (n.next.length < 1 || n.next.length > 2)) v.push(`${n.id} : successeurs`);
+    if(n.row < L && (n.next.length < 1 || n.next.length > 2)) v.push(`${n.id} : successeurs`);
     const sigs = n.next.map(id => signature(nodeById(map, id)));
     if(new Set(sigs).size !== sigs.length) v.push(`${n.id} : successeurs identiques`);
     if(estCombat(n) && n.line === map.guardian.line) v.push(`${n.id} : lignée du gardien`);
@@ -1898,16 +1914,20 @@ function routeViolations(map){
   const evs = toutes.filter(n => n.kind === "event").map(n => n.event);
   if(new Set(evs).size !== evs.length) v.push("événement en double");
   const chemins = allPaths(map);
+  // Campements : un chemin en passe au moins un, un autre en évite au moins un (pour 10 rangées,
+  // un seul campement : un chemin avec, un chemin sans, comme avant).
   let avecCamp = false, sansCamp = false;
   for(const p of chemins){
     const ns = p.map(id => nodeById(map, id));
     const combats = ns.filter(estCombat).length;
-    if(combats < 4 || combats > 8) v.push(`chemin à ${combats} combats`);
-    if(ns.filter(n => n.kind === "fierce").length > 2) v.push("plus de 2 féroces sur un chemin");
+    if(combats < minCombats(L) || combats > L - 2) v.push(`chemin à ${combats} combats`);
+    if(ns.filter(n => n.kind === "fierce").length > maxFeroces(L)) v.push("trop de féroces sur un chemin");
     const choix = ns.filter(n => n.next.length === 2 &&
       famille(nodeById(map, n.next[0])) !== famille(nodeById(map, n.next[1]))).length;
-    if(choix < 3) v.push(`chemin à ${choix} vrais choix`);
-    if(ns.some(n => n.kind === "camp")) avecCamp = true; else sansCamp = true;
+    if(choix < minChoix(L)) v.push(`chemin à ${choix} vrais choix`);
+    const nbCamps = ns.filter(n => n.kind === "camp").length;
+    if(nbCamps) avecCamp = true;
+    if(nbCamps < camps.length) sansCamp = true;
   }
   if(!avecCamp || !sansCamp) v.push("campement : il faut un chemin avec et un sans");
   return [...new Set(v)];
@@ -1920,26 +1940,27 @@ function genRoute(routeId, seed, gen = ROUTE_GEN, opts = {}){
   // Le gardien est toujours tiré, même s'il est choisi : le reste de la carte ne dépend pas du choix.
   const tire = typeIdx(rng.pick(R.gardiens));
   const gardien = opts.guardian ?? tire;
-  const habiller = (rows, fallback) => ({routeId, seed, gen, rows, fallback,
-    guardian:{line:gardien, lvl:R.niveauGardien}});
+  const L = opts.longueur || LONGUEUR_STD;
+  const habiller = (rows, fallback) => ({routeId, seed, gen, rows, fallback, longueur:L,
+    guardian:{line:gardien, lvl:niveauGardienL(R, L)}});
   // Palier (D35) : la même Route refaite plus dure, tous les niveaux relevés de PALIER_NIV par
   // palier. Appliqué après le tirage : la forme de la carte ne dépend pas du palier.
   const palier = opts.palier || 0;
   const monter = map => {
     if(palier) for(const n of [...map.rows.flat()]) if(n.lvl) n.lvl += PALIER_NIV * palier;
-    map.guardian.lvl = map.rows[10][0].lvl;
+    map.guardian.lvl = map.rows[L][0].lvl;
     map.palier = palier;
     return map;
   };
   // opts.essais ne sert qu'aux tests, pour forcer la carte de secours.
   for(let k = 0; k < (opts.essais ?? ESSAIS); k++){
-    const map = habiller(construire(R, gardien, rng, gen), false);
+    const map = habiller(construire(R, gardien, rng, gen, L), false);
     if(!routeViolations(map).length) return monter(map);
   }
   // Carte de secours : la première carte valide d'une suite de graines fixe, pour ce gardien.
   for(let s = 1; s < 100000; s++){
     const r2 = makeRng(routeSeed(routeId, s * 7919));
-    const map = habiller(construire(R, gardien, r2, gen), true);
+    const map = habiller(construire(R, gardien, r2, gen, L), true);
     if(!routeViolations(map).length) return monter(map);
   }
   throw new Error("aucune carte valide");
@@ -1990,6 +2011,16 @@ const xpNeed = m => m.lvl*REGLAGES.xpParNiveau;
 const stageForLvl = lvl => lvl>=EVO_AT[1] ? 2 : lvl>=EVO_AT[0] ? 1 : 0;
 // Une créature du joueur s'arrête au niveau maximal (Q2) ; l'XP gagnée au-delà est perdue.
 const auMax = m => m.lvl >= REGLAGES.niveauMax;
+// Vague 2, Q6 : niveau de référence de l'équipe pour l'infini, entre la médiane et la meilleure
+// créature (poids REGLAGES.referenceMeilleure). La tête de l'équipe n'y joue aucun rôle : une
+// faible mise devant n'attire plus des sauvages faibles, et les petits peuvent encore jouer.
+function niveauReference(equipe){
+  const n = equipe.map(m => m.lvl).sort((a, b) => a - b);
+  if(!n.length) return 1;
+  const mediane = n.length % 2 ? n[(n.length - 1) / 2] : (n[n.length / 2 - 1] + n[n.length / 2]) / 2;
+  const p = REGLAGES.referenceMeilleure;
+  return Math.round(mediane * (1 - p) + n[n.length - 1] * p);
+}
 // Niveau d'un sauvage de l'infini (Q2) : la série le fait monter sans plafond, même au-delà du
 // niveau maximal du joueur ; il ne descend jamais à plus d'un niveau sous la créature de référence.
 const niveauInfini = (serie, ref, rnd = Math.random) => Math.max(2, ref - 1, 2 + Math.floor(serie*0.8) + Math.floor(rnd()*2));
@@ -2020,8 +2051,12 @@ function rollStatus(target, moveType, rnd=Math.random){
 }
 
 /* --- Capture --- */
+// Vague 2, Q3 : le plafond baisse avec les PV restants (95 % à 0 PV, 35 % à PV pleins). Le Charme
+// aide toujours, mais ne rend plus sûre la capture d'une créature en pleine forme.
 function captureChance(target, charme){
-  const chance = Math.min(REGLAGES.captureMax, REGLAGES.captureBase + REGLAGES.capturePv*(1 - target.hp/target.maxhp) + (charme ? REGLAGES.captureCharme : 0));
+  const pv = target.hp/target.maxhp;
+  const plafond = REGLAGES.captureMax - REGLAGES.capturePlafondPv * pv;
+  const chance = Math.min(plafond, REGLAGES.captureBase + REGLAGES.capturePv*(1 - pv) + (charme ? REGLAGES.captureCharme : 0));
   return target.boss ? chance*REGLAGES.captureAlpha : chance;
 }
 // Trois secousses, chacune tenue avec la probabilité chance^(1/3) : la capture réussit avec la
@@ -2038,11 +2073,14 @@ function captureRoll(chance, rnd=Math.random){
 function xpGain(defeated, encens){
   return Math.round((defeated.lvl*20 + 14) * (encens ? 1.5 : 1) * (defeated.boss ? REGLAGES.xpAlpha : 1));
 }
-// Une montée de niveau : +4 PV max, +1 attaque, et 35 % des PV max rendus.
+// Une montée de niveau : +4 PV max, +1 attaque, et 35 % des PV max rendus, en infini seulement.
+// Vague 2, Q1 : en Route (Quotidien compris), le soin rendait l'équipe pleine de PV au gardien ;
+// seuls le campement, la Veillée et les objets y soignent. Seule lecture de l'état de partie ici.
 function levelUp(m){
   m.lvl++;
   m.maxhp += REGLAGES.pvParNiveau; m.atk += 1;
-  m.hp = Math.min(m.maxhp, m.hp + Math.round(m.maxhp*REGLAGES.soinMonteeNiveau));
+  const enRoute = typeof run !== "undefined" && run && run.mode === "route";
+  if(!enRoute) m.hp = Math.min(m.maxhp, m.hp + Math.round(m.maxhp*REGLAGES.soinMonteeNiveau));
 }
 const canEvolve = m => m.si < 2 && m.lvl >= EVO_AT[m.si];
 // Un stade de plus : PV max et attaque recalculés sur le nouveau stade, le gain de PV max s'ajoute
@@ -2277,7 +2315,7 @@ function refreshBottom(){
   const route = inRoute(), enJeu = !!run && VUES_DE_JEU.includes(document.querySelector(".view.on")?.id);
   $("#bar-route").style.display = enJeu && route ? "" : "none";
   $("#bar-infini").style.display = enJeu && !route ? "" : "none";
-  if(route) $("#row-ui").textContent = rowOf(run.pos);
+  if(route){ $("#row-ui").textContent = rowOf(run.pos); $("#row-max").textContent = longueurRun(); }
 }
 const rowOf = id => Number((/^r(\d+)/.exec(id || "") || [0, 0])[1]);
 
@@ -3134,7 +3172,7 @@ async function nextEnemy(spec){
   }else{
     // La série fait monter les niveaux sans plafond (Q2), jamais plus d'un niveau sous la créature
     // active (une équipe venue d'une Route n'écrase plus les débuts).
-    const lvl = niveauInfini(streak, player().lvl);
+    const lvl = niveauInfini(streak, niveauReference(team));
     tire = {line:LINES.indexOf(line), lvl, si:stageForLvl(lvl), ctx:"wild"};
   }
   run.encours = {spec:tire};
@@ -3316,7 +3354,9 @@ function loadCode(code, opts = {}){
     if(!ROUTES[r.routeId] || !Number.isInteger(r.seed)) return {ok:false, err:CODE_ILLISIBLE};
     if(!GENS_CONNUS.includes(r.gen)) return {ok:false, err:CODE_VERSION};
     if(r.palier !== undefined && !entier(r.palier, 0, 50)) return {ok:false, err:CODE_ILLISIBLE};
-    carte = genRoute(r.routeId, r.seed, r.gen, {guardian: r.guardianChoice ?? undefined, palier: r.palier || 0});
+    // Longueur absente : partie d'avant la vague 2, 10 rangées (sa carte se recharge à l'identique).
+    if(r.longueur !== undefined && !entier(r.longueur, 10, 20)) return {ok:false, err:CODE_ILLISIBLE};
+    carte = genRoute(r.routeId, r.seed, r.gen, {guardian: r.guardianChoice ?? undefined, palier: r.palier || 0, longueur: r.longueur || 10});
     const chemin = Array.isArray(r.path) ? r.path : [];
     if(!nodeById(carte, r.pos) || !chemin.length || !chemin.every(id => nodeById(carte, id)))
       return {ok:false, err:CODE_ILLISIBLE};
@@ -3417,7 +3457,7 @@ function enterCamp(kind){
 }
 function resumeFromCode(){
   busy = true;
-  $("#camp-title").textContent = inRoute() && rowOf(run.pos) === 9 ? "⛺ Veillée" : "⛺ Campement";
+  $("#camp-title").textContent = inRoute() && rowOf(run.pos) === longueurRun() - 1 ? "⛺ Veillée" : "⛺ Campement";
   $("#camp-note").innerHTML = (inRoute() && run.practice ? "<b>Entraînement.</b> Une victoire ici ne débloque rien.<br>" : "") +
     (inRoute() && run.practice ? "" : "<b>Partie reprise.</b> ") + "Organise ton équipe, puis reprends la route." +
     (bossPending ? "<br><b style='color:#8a2a20'>⚠ Une créature ALPHA t'attend dehors…</b>" : "");
@@ -3614,17 +3654,22 @@ function ligneSauvage(n){
 
 // Nouvelle Route : état de partie et carte (ARCHITECTURE.md 3.4).
 // opts.seed et opts.quotidien : le défi du jour (D50), même carte et mêmes dés pour tout le monde.
+// Longueur (vague 2, Q4) : REGLAGES.longueurRoute rangées, 10 pour le Quotidien ; opts.longueur
+// la fixe (Route suivante : celle de la Route finie).
 function newRun(routeId, guardianChoice, palier = 0, opts = {}){
+  const longueur = opts.longueur || (opts.quotidien ? 10 : REGLAGES.longueurRoute);
   run = {mode:"route", routeId, seed:opts.seed ?? (Date.now() ^ (Math.random()*2**32)) >>> 0, gen:ROUTE_GEN,
     quotidien: opts.quotidien || null, alea: opts.quotidien ? (opts.seed ^ 0x9E3779B9) >>> 0 : null,
     depart: LINES.indexOf(team[0].line),
-    guardianChoice: guardianChoice ?? null, palier, phase:"map", pos:"r0c0", path:["r0c0"], lastCamp:null,
+    guardianChoice: guardianChoice ?? null, palier, longueur, phase:"map", pos:"r0c0", path:["r0c0"], lastCamp:null,
     routeBuffs:{force:false, garde:false, charme:false, encens:false}, pending:null, hint:null,
     practice:false, resolved:false,
     log:{captures:[], events:[], fierce:0, evolutions:[], lou:null, outcome:null}, startedAt:Date.now(),
     tempsJeu:0, depuis:Date.now(), encours:null};
-  routeMap = genRoute(routeId, run.seed, run.gen, {guardian: run.guardianChoice ?? undefined, palier});
+  routeMap = genRoute(routeId, run.seed, run.gen, {guardian: run.guardianChoice ?? undefined, palier, longueur});
 }
+// Longueur de la Route en cours (rangée du gardien) : 10 pour une partie d'avant la vague 2.
+const longueurRun = () => (run && run.longueur) || 10;
 
 const typeOf = n => LINES[n.line].type;
 // Stade du gardien : celui de la Route, ou plus si son niveau (palier) le fait évoluer.
@@ -3657,11 +3702,11 @@ const ETATS = {ici:"Tu es ici", parcourue:"Parcourue", atteignable:"Atteignable"
 const ICO = {capsule:0, potion:1, rappel:2, force:3, garde:4, charme:5, encens:6, camp:7};
 const ico = (nom, cls = "") => '<i class="ico '+cls+'" style="--i:'+ICO[nom]+'" aria-hidden="true"></i>';
 
-// Écran fixe (D30) : la carte fait 11 rangées, la fenêtre en montre VUE_RANGS. `mapVue` est la
+// Écran fixe (D30) : la carte fait longueur + 1 rangées (11 ou 16), la fenêtre en montre VUE_RANGS. `mapVue` est la
 // rangée du bas de la fenêtre ; les flèches la déplacent d'une page, un focus la recadre.
 const VUE_RANGS = 4;
 let mapVue = 0;
-const vueMax = () => 11 - VUE_RANGS;
+const vueMax = () => routeMap.rows.length - VUE_RANGS;
 function cadrer(bas){
   mapVue = Math.max(0, Math.min(vueMax(), bas));
   const inner = $("#map-inner");
@@ -3683,15 +3728,15 @@ function renderMapHead(){
 }
 
 // Dessin de la carte : sentiers en SVG sous les cases, cases en vrais boutons par-dessus, le tout
-// dans un conteneur de 11 rangées que la fenêtre fait glisser.
+// dans un conteneur de toutes les rangées que la fenêtre fait glisser.
 function renderMap(){
   const el = $("#map-inner");
   el.innerHTML = "";
-  const H = ROW_H * 11;
+  const NR = routeMap.rows.length, H = ROW_H * NR;
   el.style.height = H+"px";
   const accessibles = reachable(run, routeMap);
   const avenir = descendants(routeMap, run.pos);
-  const pos = n => ({x:(n.col + 0.5) / routeMap.rows[n.row].length * 100, y:(10 - n.row) * ROW_H + ROW_H/2});
+  const pos = n => ({x:(n.col + 0.5) / routeMap.rows[n.row].length * 100, y:(NR - 1 - n.row) * ROW_H + ROW_H/2});
   const NS = "http://www.w3.org/2000/svg";
   const svg = document.createElementNS(NS, "svg");
   svg.setAttribute("viewBox", "0 0 100 "+H);
@@ -3712,7 +3757,7 @@ function renderMap(){
   }
   el.appendChild(svg);
   // Les rangées sont écrites du haut (gardien) vers le bas, dans l'ordre de lecture à l'écran.
-  for(let r = 10; r >= 0; r--){
+  for(let r = NR - 1; r >= 0; r--){
     for(const n of routeMap.rows[r]){
       const etat = nodeState(n.id, accessibles, avenir);
       const b = document.createElement("button");
@@ -4079,7 +4124,7 @@ function nextRoute(){
   // Le classement « Routes franchies » compte le temps de toutes les Routes enchaînées (vague 2).
   const cumul = (run.tempsCumul || 0) + (run.duree ?? ((run.tempsJeu || 0) + (run.depuis ? Date.now() - run.depuis : 0)));
   quest = null;
-  newRun(run.routeId, null, palier);
+  newRun(run.routeId, null, palier, {longueur: longueurRun()});
   run.tempsCumul = cumul;
   soignerTout();
   campSnapshot = null;
@@ -4324,7 +4369,7 @@ function showNpc(n){
     const types = QUETES_PNJ[npc.id].filter(t => t !== "evolve" || peutEvoluerBientot());
     let pnj;
     // Pas de quête après la rangée 6 : trop tard pour la remplir avant le gardien (vague 2).
-    if(!quest && types.length && n.row <= 6 && Math.random() < 0.7){
+    if(!quest && types.length && n.row <= longueurRun() - 4 && Math.random() < 0.7){
       // Le tirage se fait une fois, hors du find (qui rappellerait le hasard à chaque élément).
       const type = types[Math.floor(Math.random() * types.length)];
       const def = QUEST_DEFS.find(d => d.type === type);
@@ -4586,14 +4631,14 @@ function oublierPartie(mode){ for(const m of mode ? [mode] : MODES) effacer(cleP
 })();
 chargerProfil();
 
-// Résumé lisible d'un code, pour le titre : « Route · rangée 4/10 · Échoquille N.8 ».
+// Résumé lisible d'un code, pour le titre : « Route · rangée 4/15 · Échoquille N.8 ».
 function resumeSauvegarde(code){
   try{
     const d = JSON.parse(decodeURIComponent(escape(atob(code))));
     const t = d.team?.[d.active || 0] || d.team?.[0];
     const qui = t ? LINES[t.l].stages[t.si].name+" N."+t.lvl : "";
     const ou = d.run?.mode === "route"
-      ? (d.run.phase === "end" ? "Route franchie" : "Route"+(d.run.palier ? " "+(d.run.palier + 1) : "")+" · rangée "+rowOf(d.run.pos)+"/10")
+      ? (d.run.phase === "end" ? "Route franchie" : "Route"+(d.run.palier ? " "+(d.run.palier + 1) : "")+" · rangée "+rowOf(d.run.pos)+"/"+(d.run.longueur || 10))
       : "Mode infini · série "+(d.streak || 0);
     return ou+" · "+qui;
   }catch{ return ""; }
@@ -4818,8 +4863,8 @@ const equipeSignal = () => team.map(m => LINES.indexOf(m.line)).filter(i => i >=
 function signalPartie(mode, line){ signal("partie", {mode, depart: LINES.indexOf(line)}); }
 function signalRoute(issue){
   if(run.practice) return;
-  signal("route", {issue, rangee: issue === "gagnee" ? 10 : rowOf(run.pos), palier: run.palier || 0,
-    gardien: routeMap.guardian.line, equipe: equipeSignal()});
+  signal("route", {issue, rangee: issue === "gagnee" ? longueurRun() : rowOf(run.pos), palier: run.palier || 0,
+    gardien: routeMap.guardian.line, equipe: equipeSignal(), longueur: longueurRun()});
 }
 function signalInfini(){ signal("infini", {serie: streak, equipe: equipeSignal()}); }
 
@@ -4886,7 +4931,7 @@ function startQuotidien(){
 // Fin du défi, gagné ou perdu : le résultat est gardé pour la journée, la partie effacée.
 function finirQuotidien(gagne){
   const temps = run.duree || ((run.tempsJeu || 0) + (Date.now() - (run.depuis || Date.now())));
-  const r = {jour: run.quotidien, gagne: gagne ? 1 : 0, rangee: gagne ? 10 : Math.max(0, rowOf(run.pos) - 1), temps: Math.round(temps)};
+  const r = {jour: run.quotidien, gagne: gagne ? 1 : 0, rangee: gagne ? longueurRun() : Math.max(0, rowOf(run.pos) - 1), temps: Math.round(temps)};
   ecrire(CLE_QUOTIDIEN, JSON.stringify(r));
   oublierPartie("quotidien");
   return r;

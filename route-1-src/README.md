@@ -90,6 +90,8 @@ Depuis `route-1-src`, sans dépendance (Node 22 ou plus, Chrome pour le bout en 
   - `route.test.js` vérifie le contrat de la carte sur 10 000 graines (forme, combats par chemin,
     vrais choix, deux sentiers sœurs jamais de même nature, carte de secours rare) et publie ses
     mesures.
+  - `longueur.test.js` vérifie le même contrat pour 15 et 20 rangées, et que les cartes de 10
+    rangées restent identiques à celles d'avant (`tests/fixtures/cartes-10.json`).
 - `node build.js && node tests/e2e.mjs` : parties jouées dans Chrome sans interface (aucune
   fenêtre), en `file://` puis en tout-en-un. Le test vérifie, entre autres :
   - une Route jusqu'au gardien, les initiales, la réserve d'XP, puis 3 combats en mode infini ;
@@ -111,11 +113,14 @@ Depuis `route-1-src`, sans dépendance (Node 22 ou plus, Chrome pour le bout en 
   initiales, le classement en ligne et le refus d'un score invraisemblable.
   `tests/en-ligne.test.js` (dans `run.js`) teste la même logique serveur sans navigateur.
 - `node tests/vague2.e2e.mjs` : un cas court par bug de la deuxième vague de testeurs (B1 à B10,
-  `retours/SYNTHESE-vague2.md`), joué au clavier dans Chrome sans interface. Chaque cas est écrit
+  `retours/SYNTHESE-vague2.md`), joué au clavier dans Chrome sans interface, et les Routes de 15
+  rangées. Chaque cas est écrit
   avant sa correction. Les outils Chrome communs aux tests sont dans `tests/cdp.mjs`.
 - `node tests/simu.js` : simule des Routes complètes avec un robot et donne le taux de victoire
   par départ. Arguments `base pente gardien` pour d'autres niveaux ; variables `N`, `XP`, `GHP`,
-  `GATK`, `GSI`, `DEPART`, `PROTEGE`, `SOIN`, `TRACE` (détail en tête du fichier).
+  `GATK`, `GSI`, `DEPART`, `PROTEGE`, `SOIN`, `TRACE`, `LONG` (longueur de la Route), `PALIER`,
+  `CHAINE=3` (Routes enchaînées avec la même équipe) et `REG='{"palierNiveaux":11}'` (n'importe
+  quelle valeur de `reglages.js`, sans toucher au fichier). Détail en tête du fichier.
 - `node tests/voir-route.js 42` : affiche la carte de la graine 42 en texte.
 - `tests/references.js` relève les valeurs de référence des règles. Ne le relancer que si une
   règle change volontairement, et le dire dans le message de commit.

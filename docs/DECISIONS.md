@@ -572,3 +572,27 @@ Le Quotidien prendra la troisième ligne du menu quand il existera.
   sur les capitales (ceux de Pokemon GB avaient la hauteur des minuscules). Le point du i n'est
   retiré que s'il est séparé de la lettre (le î de Raster Forge perdait la barre du I).
 
+## D55. Équilibrage de la vague 2 : Routes de 15 rangées, capture et niveaux (2026-12-23)
+
+Réponses de Yasik à la synthèse de la vague 2 (Q1, Q3, Q4, Q6), mesurées par `tests/simu.js`.
+
+- **Routes de 15 rangées (Q4)** : une Route normale va jusqu'à la rangée 15 ; le Quotidien en garde
+  10. Un campement toutes les cinq rangées (5 et 10), la Veillée en 14, le gardien en 15, au
+  niveau 12 (`gardienParRangee` : +0,8 par rangée au-delà de 10). Les règles de chemin suivent la
+  longueur (combats, féroces, vrais choix). Une partie commencée avant n'a pas de longueur dans
+  son code : elle se recharge sur sa carte de 10 rangées, identique à l'octet près (testé).
+- **La montée de niveau ne soigne plus en Route (Q1)**, Quotidien compris : l'équipe arrivait au
+  gardien pleine de PV. Elle soigne toujours en infini.
+- **Palier de la Route suivante : +11 niveaux** au lieu de +6 (Q1). Avec la même équipe, le robot
+  franchissait la Route suivante à 99 % ; à +11, aussi souvent que la première.
+- **4 rangées protégées** au lieu de 2 : le départ Eau perdait trop dans les hautes herbes.
+- **Capture (Q3)** : le plafond baisse avec les PV restants, de 95 % à 0 PV à 35 % à PV pleins.
+  Le Charme ne rend plus sûre la capture d'une créature en forme.
+- **Infini (Q6)** : le niveau des sauvages suit une médiane de l'équipe tirée vers la meilleure
+  créature (`referenceMeilleure` 0,6), et non plus la tête : plus d'appât, et les petits jouent.
+- **Règle dite (Q4)** : « Une capture ne rapporte pas d'XP », dans Modes et vocabulaire.
+- **Mesure** (robot prudent, sans entraînement ni événements, 300 Routes par départ) : Son 60 %,
+  Eau 46 %, Plante 45 % sur 15 rangées ; Quotidien de 10 rangées : 72 %, 43 %, 45 %.
+- **Serveur** : le signal de fin de Route porte la longueur (10 à 20) ; les mesures d'avant
+  restent lues comme des Routes de 10.
+

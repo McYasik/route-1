@@ -78,7 +78,7 @@ try{
   // Fin de Route gagnée : signal, puis initiales envoyées au classement en ligne.
   await js(`run.tempsJeu = 600000; endRoute("win"); 1`);   // 10 min de jeu réel (D44)
   await pause(400);
-  verifier(cles(mesures, "route").some(k => k.includes("/route/gagnee/10/0/")), "Route gagnée : issue, palier, gardien, équipe");
+  verifier(cles(mesures, "route").some(k => /\/route\/gagnee\/15\/0\/\d+\/[0-9+]+\/15\//.test(k)), "Route gagnée : issue, rangée 15, palier, gardien, équipe, longueur");
   // Bilan d'abord : « Inscrire mes initiales » mène à la saisie.
   await js(`[...document.querySelectorAll(".view.on button")].find(b => b.textContent.startsWith("Inscrire"))?.click(); 1`);
   verifier(await js(`document.querySelector(".view.on").id`) === "v-nom", "un score entre au classement en ligne vide : initiales demandées");

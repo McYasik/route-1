@@ -28,8 +28,8 @@ const equipeSignal = () => team.map(m => LINES.indexOf(m.line)).filter(i => i >=
 function signalPartie(mode, line){ signal("partie", {mode, depart: LINES.indexOf(line)}); }
 function signalRoute(issue){
   if(run.practice) return;
-  signal("route", {issue, rangee: issue === "gagnee" ? 10 : rowOf(run.pos), palier: run.palier || 0,
-    gardien: routeMap.guardian.line, equipe: equipeSignal()});
+  signal("route", {issue, rangee: issue === "gagnee" ? longueurRun() : rowOf(run.pos), palier: run.palier || 0,
+    gardien: routeMap.guardian.line, equipe: equipeSignal(), longueur: longueurRun()});
 }
 function signalInfini(){ signal("infini", {serie: streak, equipe: equipeSignal()}); }
 

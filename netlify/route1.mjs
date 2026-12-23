@@ -59,11 +59,16 @@ export function lireSignal(texte, userAgent = '') {
             return SOURCES.includes(s.source) ? ['visite', s.source] : null;
         case 'partie':
             return MODES.includes(s.mode) && lignee(s.depart) ? ['partie', s.mode, String(s.depart)] : null;
-        case 'route':
-            return ISSUES.includes(s.issue) && entier(s.rangee, 0, 10) && entier(s.palier, 0, 50)
+        case 'route': {
+            // Longueur de la Route (vague 2) : 10 par défaut, pour les versions d'avant ; elle
+            // borne la rangée et n'est ajoutée à la clé que si elle diffère de 10.
+            const L = s.longueur ?? 10;
+            return ISSUES.includes(s.issue) && entier(L, 10, 20) && entier(s.rangee, 0, L) && entier(s.palier, 0, 50)
                 && lignee(s.gardien) && equipe(s.equipe)
-                ? ['route', s.issue, String(s.rangee), String(s.palier), String(s.gardien), s.equipe.join('+')]
+                ? ['route', s.issue, String(s.rangee), String(s.palier), String(s.gardien), s.equipe.join('+'),
+                    ...(L !== 10 ? [String(L)] : [])]
                 : null;
+        }
         case 'infini':
             return entier(s.serie, 0, 9999) && equipe(s.equipe)
                 ? ['infini', String(s.serie), s.equipe.join('+')]
@@ -110,7 +115,9 @@ export async function resumer(store, maintenant = new Date()) {
             r.parties[c[0]]++;
             plus(r.parties.departs, LIGNEES[c[1]] ?? '?');
         } else if (type === 'route') {
-            const [issue, rangee, palier, gardien, eq] = c;
+            // Les clés d'avant n'ont pas de longueur : après l'équipe vient le suffixe « date-hasard ».
+            const [issue, rangee, palier, gardien, eq, suite] = c;
+            const longueur = /^\d+$/.test(suite ?? '') ? suite : '10';
             const g = (r.routes.gardiens[LIGNEES[gardien] ?? '?'] ??= {gagnees: 0, perdues: 0});
             if (issue === 'gagnee') {
                 r.routes.gagnees++;
@@ -120,7 +127,7 @@ export async function resumer(store, maintenant = new Date()) {
             } else {
                 r.routes.perdues++;
                 plus(r.routes.rangeeDeDefaite, rangee);
-                if (rangee === '10') {
+                if (rangee === longueur) {
                     g.perdues++;
                 }
             }

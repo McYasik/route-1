@@ -20,6 +20,16 @@ const xpNeed = m => m.lvl*REGLAGES.xpParNiveau;
 const stageForLvl = lvl => lvl>=EVO_AT[1] ? 2 : lvl>=EVO_AT[0] ? 1 : 0;
 // Une créature du joueur s'arrête au niveau maximal (Q2) ; l'XP gagnée au-delà est perdue.
 const auMax = m => m.lvl >= REGLAGES.niveauMax;
+// Vague 2, Q6 : niveau de référence de l'équipe pour l'infini, entre la médiane et la meilleure
+// créature (poids REGLAGES.referenceMeilleure). La tête de l'équipe n'y joue aucun rôle : une
+// faible mise devant n'attire plus des sauvages faibles, et les petits peuvent encore jouer.
+function niveauReference(equipe){
+  const n = equipe.map(m => m.lvl).sort((a, b) => a - b);
+  if(!n.length) return 1;
+  const mediane = n.length % 2 ? n[(n.length - 1) / 2] : (n[n.length / 2 - 1] + n[n.length / 2]) / 2;
+  const p = REGLAGES.referenceMeilleure;
+  return Math.round(mediane * (1 - p) + n[n.length - 1] * p);
+}
 // Niveau d'un sauvage de l'infini (Q2) : la série le fait monter sans plafond, même au-delà du
 // niveau maximal du joueur ; il ne descend jamais à plus d'un niveau sous la créature de référence.
 const niveauInfini = (serie, ref, rnd = Math.random) => Math.max(2, ref - 1, 2 + Math.floor(serie*0.8) + Math.floor(rnd()*2));
@@ -50,8 +60,12 @@ function rollStatus(target, moveType, rnd=Math.random){
 }
 
 /* --- Capture --- */
+// Vague 2, Q3 : le plafond baisse avec les PV restants (95 % à 0 PV, 35 % à PV pleins). Le Charme
+// aide toujours, mais ne rend plus sûre la capture d'une créature en pleine forme.
 function captureChance(target, charme){
-  const chance = Math.min(REGLAGES.captureMax, REGLAGES.captureBase + REGLAGES.capturePv*(1 - target.hp/target.maxhp) + (charme ? REGLAGES.captureCharme : 0));
+  const pv = target.hp/target.maxhp;
+  const plafond = REGLAGES.captureMax - REGLAGES.capturePlafondPv * pv;
+  const chance = Math.min(plafond, REGLAGES.captureBase + REGLAGES.capturePv*(1 - pv) + (charme ? REGLAGES.captureCharme : 0));
   return target.boss ? chance*REGLAGES.captureAlpha : chance;
 }
 // Trois secousses, chacune tenue avec la probabilité chance^(1/3) : la capture réussit avec la
@@ -68,11 +82,14 @@ function captureRoll(chance, rnd=Math.random){
 function xpGain(defeated, encens){
   return Math.round((defeated.lvl*20 + 14) * (encens ? 1.5 : 1) * (defeated.boss ? REGLAGES.xpAlpha : 1));
 }
-// Une montée de niveau : +4 PV max, +1 attaque, et 35 % des PV max rendus.
+// Une montée de niveau : +4 PV max, +1 attaque, et 35 % des PV max rendus, en infini seulement.
+// Vague 2, Q1 : en Route (Quotidien compris), le soin rendait l'équipe pleine de PV au gardien ;
+// seuls le campement, la Veillée et les objets y soignent. Seule lecture de l'état de partie ici.
 function levelUp(m){
   m.lvl++;
   m.maxhp += REGLAGES.pvParNiveau; m.atk += 1;
-  m.hp = Math.min(m.maxhp, m.hp + Math.round(m.maxhp*REGLAGES.soinMonteeNiveau));
+  const enRoute = typeof run !== "undefined" && run && run.mode === "route";
+  if(!enRoute) m.hp = Math.min(m.maxhp, m.hp + Math.round(m.maxhp*REGLAGES.soinMonteeNiveau));
 }
 const canEvolve = m => m.si < 2 && m.lvl >= EVO_AT[m.si];
 // Un stade de plus : PV max et attaque recalculés sur le nouveau stade, le gain de PV max s'ajoute

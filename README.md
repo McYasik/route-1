@@ -25,11 +25,11 @@ comprises, à partager tel quel. Le contact est dans « À propos ».
 
 ## Une Route
 
-- **La carte** : 11 rangées à embranchements, sans retour en arrière. Elle est cachée : une case
+- **La carte** : 15 rangées à embranchements (10 pour le Quotidien), sans retour en arrière. Elle est cachée : une case
   ne montre que sa nature (combat, féroce, événement, rencontre, coffre, campement). Le type, le
   niveau et le contenu se découvrent en y entrant.
 - **Les étapes** : combats sauvages, rencontres féroces (plus coriaces, mieux récompensées),
-  événements, PNJ, coffres, un campement en milieu de Route et la Veillée avant le gardien.
+  événements, PNJ, coffres, un campement toutes les cinq rangées et la Veillée avant le gardien.
 - **Le campement** : soin complet, Potions et Rappels, entraînement « Allez, on s'entraîne ! » (une créature par campement, un demi-niveau),
   organisation de l'équipe et de la Boîte. La Veillée ne soigne qu'à moitié : c'est le sac qui
   fait la différence avant le gardien.

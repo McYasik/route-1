@@ -122,14 +122,14 @@ function oublierPartie(mode){ for(const m of mode ? [mode] : MODES) effacer(cleP
 })();
 chargerProfil();
 
-// Résumé lisible d'un code, pour le titre : « Route · rangée 4/10 · Échoquille N.8 ».
+// Résumé lisible d'un code, pour le titre : « Route · rangée 4/15 · Échoquille N.8 ».
 function resumeSauvegarde(code){
   try{
     const d = JSON.parse(decodeURIComponent(escape(atob(code))));
     const t = d.team?.[d.active || 0] || d.team?.[0];
     const qui = t ? LINES[t.l].stages[t.si].name+" N."+t.lvl : "";
     const ou = d.run?.mode === "route"
-      ? (d.run.phase === "end" ? "Route franchie" : "Route"+(d.run.palier ? " "+(d.run.palier + 1) : "")+" · rangée "+rowOf(d.run.pos)+"/10")
+      ? (d.run.phase === "end" ? "Route franchie" : "Route"+(d.run.palier ? " "+(d.run.palier + 1) : "")+" · rangée "+rowOf(d.run.pos)+"/"+(d.run.longueur || 10))
       : "Mode infini · série "+(d.streak || 0);
     return ou+" · "+qui;
   }catch{ return ""; }

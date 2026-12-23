@@ -28,8 +28,9 @@ const EVENTS = {
 const ROUTES = {
   lisiere: {
     nom: "la Lisière",
-    // Zone de chaque rangée de 1 à 8 : les hautes herbes, puis la forêt.
-    zone: row => row <= 4 ? "herbes" : "foret",
+    // Zone de chaque rangée : les hautes herbes sur la première moitié, puis la forêt (1 à 4,
+    // puis 5 à 8 pour 10 rangées).
+    zone: (row, L = 10) => row <= Math.floor((L - 2) / 2) ? "herbes" : "foret",
     // Lignées favorisées par zone (80 % des combats), par nom de type de LINES.
     groupes: {herbes:["Plante", "Électrik", "Eau"], foret:["Plante", "Poison", "Spectre"]},
     gardiens: ["Plante", "Électrik", "Poison", "Spectre"],
@@ -46,8 +47,8 @@ const ROUTES = {
     xpRoute: REGLAGES.xpRoute,
     rangsProteges: REGLAGES.rangsProteges,
     // Poids relatifs de tirage des natures (CONTENU.md §1), selon la rangée.
-    poids(row){
-      if(row <= 4) return {wild:55, fierce: row <= 2 ? 0 : 8, event:20, npc:10, loot:7, camp:0};
+    poids(row, L = 10){
+      if(row <= Math.floor((L - 2) / 2)) return {wild:55, fierce: row <= 2 ? 0 : 8, event:20, npc:10, loot:7, camp:0};
       return {wild:45, fierce:15, event:20, npc:8, loot:7, camp:5};
     },
     evenements: Object.keys(EVENTS),

@@ -170,7 +170,9 @@ function loadCode(code, opts = {}){
     if(!ROUTES[r.routeId] || !Number.isInteger(r.seed)) return {ok:false, err:CODE_ILLISIBLE};
     if(!GENS_CONNUS.includes(r.gen)) return {ok:false, err:CODE_VERSION};
     if(r.palier !== undefined && !entier(r.palier, 0, 50)) return {ok:false, err:CODE_ILLISIBLE};
-    carte = genRoute(r.routeId, r.seed, r.gen, {guardian: r.guardianChoice ?? undefined, palier: r.palier || 0});
+    // Longueur absente : partie d'avant la vague 2, 10 rangées (sa carte se recharge à l'identique).
+    if(r.longueur !== undefined && !entier(r.longueur, 10, 20)) return {ok:false, err:CODE_ILLISIBLE};
+    carte = genRoute(r.routeId, r.seed, r.gen, {guardian: r.guardianChoice ?? undefined, palier: r.palier || 0, longueur: r.longueur || 10});
     const chemin = Array.isArray(r.path) ? r.path : [];
     if(!nodeById(carte, r.pos) || !chemin.length || !chemin.every(id => nodeById(carte, id)))
       return {ok:false, err:CODE_ILLISIBLE};
@@ -271,7 +273,7 @@ function enterCamp(kind){
 }
 function resumeFromCode(){
   busy = true;
-  $("#camp-title").textContent = inRoute() && rowOf(run.pos) === 9 ? "⛺ Veillée" : "⛺ Campement";
+  $("#camp-title").textContent = inRoute() && rowOf(run.pos) === longueurRun() - 1 ? "⛺ Veillée" : "⛺ Campement";
   $("#camp-note").innerHTML = (inRoute() && run.practice ? "<b>Entraînement.</b> Une victoire ici ne débloque rien.<br>" : "") +
     (inRoute() && run.practice ? "" : "<b>Partie reprise.</b> ") + "Organise ton équipe, puis reprends la route." +
     (bossPending ? "<br><b style='color:#8a2a20'>⚠ Une créature ALPHA t'attend dehors…</b>" : "");

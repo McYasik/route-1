@@ -532,7 +532,7 @@ async function nextEnemy(spec){
   }else{
     // La série fait monter les niveaux sans plafond (Q2), jamais plus d'un niveau sous la créature
     // active (une équipe venue d'une Route n'écrase plus les débuts).
-    const lvl = niveauInfini(streak, player().lvl);
+    const lvl = niveauInfini(streak, niveauReference(team));
     tire = {line:LINES.indexOf(line), lvl, si:stageForLvl(lvl), ctx:"wild"};
   }
   run.encours = {spec:tire};

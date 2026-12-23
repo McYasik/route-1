@@ -196,7 +196,7 @@ function refreshBottom(){
   const route = inRoute(), enJeu = !!run && VUES_DE_JEU.includes(document.querySelector(".view.on")?.id);
   $("#bar-route").style.display = enJeu && route ? "" : "none";
   $("#bar-infini").style.display = enJeu && !route ? "" : "none";
-  if(route) $("#row-ui").textContent = rowOf(run.pos);
+  if(route){ $("#row-ui").textContent = rowOf(run.pos); $("#row-max").textContent = longueurRun(); }
 }
 const rowOf = id => Number((/^r(\d+)/.exec(id || "") || [0, 0])[1]);
 

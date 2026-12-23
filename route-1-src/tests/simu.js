@@ -9,10 +9,17 @@
 // N (Routes par départ, 600), XP (multiplicateur d'XP), GHP et GATK (multiplicateurs totaux du
 // gardien), GSI (stade du gardien), DEPART (niveau du compagnon), PROTEGE (rangées sans
 // contre-type du départ), POT (part des PV rendue par une Potion en combat), SOIN (part des PV
-// rendue après chaque victoire), TRACE (affiche l'équipe qui arrive au gardien).
+// rendue après chaque victoire), TRACE (affiche l'équipe qui arrive au gardien), LONG (rangée du
+// gardien, REGLAGES.longueurRoute par défaut ; 10 pour le Quotidien), PALIER (Route suivante n).
 const fs = require("fs"), vm = require("vm"), path = require("path");
 const ctx = vm.createContext({console, Math});
-for(const s of ["reglages.js", "data.js", "rules.js", "rng.js", "routes-data.js", "route.js"]) vm.runInContext(fs.readFileSync(path.join(__dirname, "..", "scripts", s), "utf8"), ctx);
+// REG='{"palierNiveaux":10}' : remplace des valeurs de reglages.js avant le chargement des règles.
+for(const s of ["reglages.js", "data.js", "rules.js", "rng.js", "routes-data.js", "route.js"]){
+  vm.runInContext(fs.readFileSync(path.join(__dirname, "..", "scripts", s), "utf8"), ctx);
+  if(s === "reglages.js" && process.env.REG) vm.runInContext(`Object.assign(REGLAGES, ${JSON.stringify(JSON.parse(process.env.REG))})`, ctx);
+}
+// La simulation joue en mode Route : levelUp ne soigne pas (vague 2, Q1).
+vm.runInContext("var run = {mode: \"route\"};", ctx);
 const G = vm.runInContext("({REGLAGES, LINES, ROUTES, makeMon, moveOf, damage, effMult, applyXp, xpGain, captureChance, stageForLvl, genRoute, nodeById, ROUTE_GEN})", ctx);
 if(process.argv[2] !== undefined){
   const [base, pente, garde] = process.argv.slice(2, 5).map(Number);
@@ -21,9 +28,12 @@ if(process.argv[2] !== undefined){
 }
 const reglage = `niveaux ${[1, 4, 5, 8].map(r => "R" + r + " " + G.ROUTES.lisiere.niveau(r)).join(", ")}, gardien ${G.ROUTES.lisiere.niveauGardien}`;
 const best = (a, d) => a.moves.map((_, i) => G.moveOf(a, i)).sort((x, y) => G.effMult(y.t, d.line.type) * y.p - G.effMult(x.t, d.line.type) * x.p);
-function route(starter, seed){
-  const map = G.genRoute("lisiere", seed, G.ROUTE_GEN);
-  const S = {team:[G.makeMon(G.LINES[starter], 0, Number(process.env.DEPART || G.REGLAGES.niveauDepart))], caps:4, pot:3, rap:1, wins:0};
+// S0 : équipe et sac d'une Route finie (CHAINE), soignés, pour la Route suivante.
+function route(starter, seed, palier = Number(process.env.PALIER || 0), S0 = null){
+  const L = Number(process.env.LONG || G.REGLAGES.longueurRoute);
+  const map = G.genRoute("lisiere", seed, G.ROUTE_GEN, {longueur: L, palier});
+  const S = S0 || {team:[G.makeMon(G.LINES[starter], 0, Number(process.env.DEPART || G.REGLAGES.niveauDepart))], caps:4, pot:3, rap:1, wins:0};
+  if(S0) for(const m of S.team) m.hp = m.maxhp;
   const alive = () => S.team.filter(m => m.hp > 0);
   const forme = () => S.team.reduce((a, m) => a + Math.max(0, m.hp), 0) / S.team.reduce((a, m) => a + m.maxhp, 0);
   function combat(e, guardian){
@@ -73,12 +83,32 @@ function route(starter, seed){
   // GSI : stade du gardien (2 = troisième stade, comme dans le jeu ; 1 = deuxième stade).
   const a = G.makeMon(G.LINES[map.guardian.line], Number(process.env.GSI ?? G.REGLAGES.gardienStade), map.guardian.lvl); a.maxhp = Math.round(a.maxhp * Number(process.env.GHP || G.REGLAGES.alphaPv * G.REGLAGES.gardienPv)); a.hp = a.maxhp; a.atk = Math.round(a.atk * Number(process.env.GATK || G.REGLAGES.alphaAttaque * G.REGLAGES.gardienAttaque)); a.boss = true;
   if(process.env.TRACE) console.log("équipe au gardien", S.team.map(m => m.line.type + " N." + m.lvl + " " + m.hp + "/" + m.maxhp).join(", "), "pot", S.pot);
-  return {win: combat(a, true) ? 1 : 0, row:10, lvl};
+  return {win: combat(a, true) ? 1 : 0, row:L, lvl, ecart: lvl - map.guardian.lvl, S};
 }
 const N = Number(process.env.N || 600);
+// CHAINE=k : enchaîne jusqu'à k Routes avec la même équipe (Route suivante) ; affiche, par palier,
+// la part des équipes qui le franchissent parmi celles qui l'atteignent, et l'écart au gardien.
+if(process.env.CHAINE){
+  const K = Number(process.env.CHAINE);
+  for(const st of [0, 1, 2]){
+    const atteint = Array(K).fill(0), gagne = Array(K).fill(0), ecart = Array(K).fill(0);
+    for(let s = 1; s <= N; s++){
+      let S = null;
+      for(let k = 0; k < K; k++){
+        const r = route(st, s * 7919 + k * 104729, k, S);
+        atteint[k]++; if(r.ecart !== undefined) ecart[k] += r.ecart;
+        if(!r.win) break;
+        gagne[k]++; S = r.S;
+      }
+    }
+    console.log(`${G.LINES[st].type.padEnd(6)} ` + atteint.map((a, k) => `palier ${k} : ${a ? Math.round(100 * gagne[k] / a) : "-"} % (écart ${a ? (ecart[k] / a).toFixed(1) : "-"})`).join("  "));
+  }
+  process.exit(0);
+}
 for(const st of [0, 1, 2]){
-  let w = 0; const rows = {}, lv = [];
-  for(let s = 1; s <= N; s++){ const r = route(st, s * 7919); w += r.win; if(!r.win) rows[r.row] = (rows[r.row] || 0) + 1; lv.push(r.lvl); }
+  let w = 0, ec = 0, nec = 0; const rows = {}, lv = [];
+  for(let s = 1; s <= N; s++){ const r = route(st, s * 7919); w += r.win; if(!r.win) rows[r.row] = (rows[r.row] || 0) + 1; lv.push(r.lvl); if(r.ecart !== undefined){ ec += r.ecart; nec++; } }
   lv.sort((a, b) => a - b);
-  console.log(`${reglage} · ${G.LINES[st].type.padEnd(6)} victoires ${Math.round(100 * w / N)} %  niveau médian ${lv[N >> 1]} (10e : ${lv[Math.floor(N * .1)]})  défaites par rangée ${JSON.stringify(rows)}`);
+  // Écart moyen : niveau de la meilleure créature moins celui du gardien, pour les équipes arrivées.
+  console.log(`${reglage} · ${G.LINES[st].type.padEnd(6)} victoires ${Math.round(100 * w / N)} %  niveau médian ${lv[N >> 1]} (10e : ${lv[Math.floor(N * .1)]})  écart au gardien ${nec ? (ec / nec).toFixed(1) : "-"}  défaites par rangée ${JSON.stringify(rows)}`);
 }
