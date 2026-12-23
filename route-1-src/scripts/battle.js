@@ -422,6 +422,8 @@ async function tryCapture(){
     if(inRoute()) run.log.captures.push(stage(cible).id);
     cible.status = null;
     stats.captures++;
+    // Une capture finit le combat : c'est un combat gagné (« Combats gagnés », vague 2).
+    stats.wins++;
     stats.caughtLines[cible.line.type] = 1;
     (stats.caught || (stats.caught = {}))[stage(cible).id] = 1;
     (dansEquipe ? team : box).push(cible);

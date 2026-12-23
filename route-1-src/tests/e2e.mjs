@@ -201,7 +201,8 @@ try{
     // Clavier seul : Entrée sur la première case atteignable ouvre l'étape.
     await s.js(`oublierPartie(); document.querySelector("#btn-start").click(); document.querySelectorAll("#pick-cards .card")[0].click()`);
     await attendre(s, `document.activeElement?.classList.contains("s-atteignable")`);
-    await pause(350);                           // verrou de A après le combat précédent (D42)
+    // Verrou de A après un combat et à l'arrivée sur la carte (D42, vague 2) : un joueur attend.
+    await attendre(s, `typeof aVerrouille !== "function" || !aVerrouille()`);
     await s.cdp("Input.dispatchKeyEvent", {type:"keyDown", key:"Enter", code:"Enter", windowsVirtualKeyCode:13, text:"\r"});
     await s.cdp("Input.dispatchKeyEvent", {type:"keyUp", key:"Enter", code:"Enter", windowsVirtualKeyCode:13});
     verifier(await attendre(s, `run.phase === "node"`, 3000), "au clavier : Entrée ouvre l'étape qui a le focus");
@@ -248,6 +249,7 @@ try{
     const T = {ArrowUp:38, ArrowDown:40, ArrowLeft:37, ArrowRight:39, Enter:13, Escape:27, z:90, x:88};
     const appui = async k => {
       const p = {key:k, code:k.length === 1 ? "Key" + k.toUpperCase() : k, windowsVirtualKeyCode:T[k]};
+      if(k === "Enter" || k === "z") await attendre(s, `typeof aVerrouille !== "function" || !aVerrouille()`);
       await s.cdp("Input.dispatchKeyEvent", {type:"keyDown", ...p, ...(k === "Enter" ? {text:"\r"} : k.length === 1 ? {text:k} : {})});
       await s.cdp("Input.dispatchKeyEvent", {type:"keyUp", ...p});
       await pause(60);
@@ -433,6 +435,7 @@ try{
 
     // Étape 1 de D42 : plus de perte ni de piège au clavier.
     const touche = async (key, code, vk) => {
+      if(key === "Enter") await attendre(s, `typeof aVerrouille !== "function" || !aVerrouille()`);
       await s.cdp("Input.dispatchKeyEvent", {type:"keyDown", key, code, windowsVirtualKeyCode:vk, ...(key === "Enter" ? {text:"\r"} : {})});
       await s.cdp("Input.dispatchKeyEvent", {type:"keyUp", key, code, windowsVirtualKeyCode:vk});
       await pause(60);

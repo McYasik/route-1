@@ -63,6 +63,10 @@ function deplacer(dir){
     if(fenetre && vertical) fenetre.scrollBy(0, dir === "haut" ? -fenetre.scrollHeight : 120);
     return;
   }
+  // Descendre ou monter dans une rangée de boutons (bas du campement) mène à son premier choix,
+  // « Reprendre la route », au lieu du plus proche en largeur, qui le faisait sauter (vague 2).
+  const rangee = vertical && meilleur.closest(".center-row");
+  if(rangee && !rangee.contains(cur)) meilleur = els.find(el => rangee.contains(el)) || meilleur;
   meilleur.focus({preventScroll:true});
   if(fenetre && meilleur === els[0]) fenetre.scrollTop = 0;
   else meilleur.scrollIntoView({block:"nearest"});
@@ -115,6 +119,8 @@ if(typeof document.addEventListener === "function"){
     // Champ de saisie (bug 2). Un code en lecture seule n'est qu'un choix de plus : les flèches en
     // sortent. Dans un champ où l'on écrit, les flèches déplacent le texte, sauf ▲ au tout début et
     // ▼ à la toute fin, qui en sortent ; Échap en sort toujours, vers le choix suivant.
+    // Un code en lecture seule : B en sort vers le choix du dessus (vague 2).
+    if(e.key === "Escape" && e.target.matches?.("textarea[readonly]")){ e.preventDefault(); deplacer("haut"); return; }
     const saisie = e.target.matches?.("textarea, input") && !e.target.readOnly && e.target.type !== "file";
     if(saisie){
       const ta = e.target, debut = ta.selectionStart === 0 && ta.selectionEnd === 0,

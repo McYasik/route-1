@@ -129,6 +129,7 @@ try{
   await s.js(`startGame(LINES[0])`);
   await attendre(s, `document.querySelector("#v-map").classList.contains("on") && !busy`);
   await s.js(`document.querySelector("#map-team-btn").focus()`);
+  await pause(700);   // A est verrouillé 600 ms à l'arrivée sur la carte
   await touche(s, "Enter");
   verifier(await s.js(`!document.querySelector("#map-over").hidden`), "A ouvre le panneau Équipe");
   await touche(s, "Escape");
@@ -228,6 +229,88 @@ try{
   await pause(300);
   const series = await s.js(`scores().infini.map(e => e.serie)`);
   verifier(series.length === 1 && series[0] === 8, "une seule ligne, la meilleure série [" + series.join(", ") + "]");
+
+  console.log("Groupe 4 : textes et règles");
+  await neuf(s);
+  verifier(await s.js(`!/brûlure/i.test(ACH.find(a => a.id === "toxic").desc)`), "Toxicologue ne parle plus de la brûlure");
+  await s.js(`startGame(LINES[0]); team.push(makeMon(LINES[1], 0, 5), makeMon(LINES[2], 0, 5));
+    const g = makeAlpha(LINES[run.gardien ?? 0], 8); box.push(g); run.log.captures.push(guardianStage().id); run.duree = 60000; renderEnd()`);
+  verifier(await s.js(`/Boîte/.test(document.querySelector("#end-text").textContent)`), "fin de Route : l'Alpha capturé équipe pleine part dans la Boîte [" + await s.js(`document.querySelector("#end-text").textContent.slice(0, 60)`) + "]");
+  await s.js(`startInfini(LINES[0]); run.encours = {spec: {line: 1, lvl: 3, si: 0, ctx: "wild"}}; window.__w = stats.wins;
+    window.captureRoll = () => ({caught: true, wobbles: 1})`);
+  await attendre(s, `!busy && [...document.querySelectorAll("#actions button")].some(b => !b.disabled)`);
+  await s.js(`document.querySelector("#actions button:nth-child(2)").click()`);
+  await attendre(s, `stats.wins > window.__w`, 4000);
+  verifier(await s.js(`stats.wins === window.__w + 1`), "« Combats gagnés » compte une capture");
+  // Quête de PNJ : jamais à la rangée 8, trop tard pour la remplir.
+  const quetes = await s.js(`(() => { startGame(LINES[0]); let q = 0;
+    for(let i = 0; i < 30; i++){ quest = null; const n = Object.assign({}, routeMap.rows[8][0], {kind: "npc", npc: 0});
+      run.pos = n.id; run.phase = "node"; run.encours = {id: n.id}; showNpc(n); if(run.encours.pnj.quete) q++; }
+    return q; })()`);
+  verifier(quetes === 0, "PNJ de la rangée 8 : pas de quête [" + quetes + " sur 30]");
+
+  console.log("Groupe 4 : clavier");
+  await neuf(s);
+  // Deux cases atteignables de même nature : des noms différents au clavier.
+  const nomsCases = await s.js(`(() => { startGame(LINES[0]); const r1 = routeMap.rows[1];
+    r1.forEach(n => n.kind = "wild"); showMap();
+    return [...document.querySelectorAll("#map .map-node.s-atteignable")].map(b => b.getAttribute("aria-label")); })()`);
+  verifier(nomsCases.length < 2 || new Set(nomsCases).size === nomsCases.length, "cases de même nature : noms distincts [" + nomsCases.join(" | ") + "]");
+  // Champ « Code » du campement : un nom, et B en sort.
+  await s.js(`enterCamp("camp"); document.querySelector("#btn-save").click()`);
+  verifier(await s.js(`!!document.querySelector("#save-output").getAttribute("aria-label")`), "le code du campement a un nom pour les lecteurs d'écran");
+  await s.js(`document.querySelector("#save-output").focus()`);
+  await touche(s, "Escape");
+  verifier(await s.js(`document.activeElement.id !== "save-output" && document.activeElement !== document.body`), "B sort du code du campement [" + await focus(s) + "]");
+  // ▼ depuis la dernière créature arrive sur « Reprendre la route », pas sous l'écran.
+  await s.js(`team.push(makeMon(LINES[1], 0, 5), makeMon(LINES[2], 0, 5)); box.push(makeMon(LINES[3], 0, 5)); renderCamp();
+    [...document.querySelectorAll("#camp-box .crow button:not(:disabled)")].pop().focus()`);
+  let vu = [];
+  for(let i = 0; i < 4; i++){ await touche(s, "ArrowDown"); vu.push(await s.js(`document.activeElement.id || document.activeElement.dataset.geste || document.activeElement.className`)); if(vu[vu.length - 1] === "btn-resume") break; }
+  verifier(vu.includes("btn-resume"), "campement : ▼ mène à « Reprendre la route » [" + vu.join(" → ") + "]");
+  // Le curseur reste après « Plus tard » ou « D'accord » au campement.
+  await s.js(`document.querySelector("#camp-npc").innerHTML = ""; document.querySelector("#camp-npc").appendChild(npcBox(0, "Test", [{label: "…d'accord ?", fn: () => viderPnjCamp()}]));
+    document.querySelector("#camp-npc button").focus(); document.querySelector("#camp-npc button").click()`);
+  verifier(await s.js(`document.activeElement !== document.body && !!document.activeElement.closest("#v-camp")`), "après « D'accord », le curseur reste au campement [" + await focus(s) + "]");
+  // Monstridex : ▼ fait défiler la liste au lieu de sortir de l'écran.
+  await s.js(`document.querySelector("#btn-dex").click()`);
+  await pause(100);
+  await touche(s, "ArrowDown"); await touche(s, "ArrowDown");
+  verifier(await s.js(`document.querySelector("#v-dex").scrollTop > 0 && !!document.activeElement.closest("#v-dex")`), "Monstridex : ▼ fait défiler la liste [" + await s.js(`document.querySelector("#v-dex").scrollTop`) + ", " + await focus(s) + "]");
+  // Un A de trop en arrivant sur un écran de fin ou sur la carte ne choisit rien.
+  await s.js(`startGame(LINES[0]); run.reserve = 40; run.part = 20; run.duree = 1000; window.__r = run.reserve; renderEnd()`);
+  await touche(s, "Enter");
+  verifier(await s.js(`run.reserve === window.__r && document.querySelector("#v-route-end").classList.contains("on")`), "A juste à l'arrivée sur la fin de Route ne donne pas la réserve");
+
+  console.log("Groupe 4 : classement et import");
+  await neuf(s);
+  // Routes enchaînées : le temps inscrit est celui de toutes les Routes.
+  await s.js(`startGame(LINES[0]); run.tempsJeu = 100000; run.depuis = Date.now(); window.__t1 = 100000; nextRoute();
+    run.tempsJeu = 50000; run.depuis = Date.now(); localStorage.setItem("route1.nom", "TOT");
+    run.pos = routeMap.rows[10][0].id; run.path = [run.pos]; endRoute("win")`);
+  await pause(300);
+  await s.js(`[...document.querySelectorAll(".view.on button")].find(x => x.textContent.startsWith("Inscrire"))?.click(); document.querySelector("#btn-nom-ok")?.click()`);
+  await pause(200);
+  const t = await s.js(`scores().routes.map(e => e.routes + ":" + e.temps)`);
+  verifier(t.length === 1 && t[0].startsWith("2:") && +t[0].split(":")[1] >= 150000, "Routes enchaînées : temps cumulé [" + t.join(", ") + "]");
+  // Ancien code d'une seule partie : il ne vide pas les statistiques ni le Monstridex.
+  await neuf(s);
+  await s.js(`stats.wins = 42; stats.caught = {aquarin: 1}; sauverProfil(); startInfini(LINES[1])`);
+  await attendre(s, `!!lireSauvegarde("infini")`);
+  const vieux = await s.js(`(() => { const d = lireCode(lireSauvegarde("infini")); d.stats = {wins: 1}; d.v = 2; return btoa(unescape(encodeURIComponent(JSON.stringify(d)))); })()`);
+  await s.js(`importer(${JSON.stringify(vieux)})`);
+  verifier(await s.js(`stats.wins >= 42 && !!stats.caught.aquarin`), "ancien code : statistiques et Monstridex gardés [" + await s.js(`stats.wins`) + "]");
+  // Sauvegarde complète : le défi du jour fait suit le code.
+  await s.js(`localStorage.setItem("route1.quotidien", JSON.stringify({jour: jourDuDefi(), gagne: 0, rangee: 3, temps: 1000}))`);
+  const complet = await s.js(`codeComplet()`);
+  await s.js(`localStorage.removeItem("route1.quotidien"); importer(${JSON.stringify(complet)})`);
+  verifier(await s.js(`!!defiDuJour()`), "sauvegarde complète : le défi du jour fait est dans le code");
+  // Série infinie remplacée : elle entre au classement avant de disparaître.
+  await neuf(s);
+  await s.js(`localStorage.setItem("route1.nom", "MAX"); startInfini(LINES[0]); streak = 6; autoSave()`);
+  await s.js(`show("#v-title"); nouvellePartie("infini"); document.querySelector("#confirm-oui").click()`);
+  await pause(100);
+  verifier(await s.js(`scores().infini.some(e => e.serie === 6)`), "série infinie remplacée : gardée au classement");
 
   verifier(s.erreurs.length === 0, "aucune erreur dans la console" + (s.erreurs.length ? " : " + s.erreurs.slice(0, 3).join(" | ") : ""));
   s.ws.close();

@@ -202,7 +202,8 @@ function showNpc(n){
   if(!run.encours?.pnj){
     const types = QUETES_PNJ[npc.id].filter(t => t !== "evolve" || peutEvoluerBientot());
     let pnj;
-    if(!quest && types.length && Math.random() < 0.7){
+    // Pas de quête après la rangée 6 : trop tard pour la remplir avant le gardien (vague 2).
+    if(!quest && types.length && n.row <= 6 && Math.random() < 0.7){
       // Le tirage se fait une fois, hors du find (qui rappellerait le hasard à chaque élément).
       const type = types[Math.floor(Math.random() * types.length)];
       const def = QUEST_DEFS.find(d => d.type === type);

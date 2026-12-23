@@ -36,7 +36,7 @@ const ACH = [
  {id:"helper", icon:"✔", name:"Coup de main",         desc:"Terminer 3 quêtes de PNJ",         test:s=>s.quests>=3},
  {id:"loot",   icon:"✚", name:"Fouineur",             desc:"Trouver 10 objets",                test:s=>s.drops>=10},
  {id:"surv",   icon:"♥", name:"Survivant",            desc:"Gagner avec ≤ 10% de PV",          test:s=>s.survivor>=1},
- {id:"toxic",  icon:"☠", name:"Toxicologue",          desc:"Infliger 5 états (brûlure, gel…)", test:s=>s.statusInflicted>=5},
+ {id:"toxic",  icon:"☠", name:"Toxicologue",          desc:"Infliger 5 états (assourdi, gel…)", test:s=>s.statusInflicted>=5},
 ];
 function checkAch(){
   for(const a of ACH){

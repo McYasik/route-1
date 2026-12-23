@@ -201,7 +201,7 @@ let modeChoisi = "route";
 // 6 secondes avec un message en bas d'écran passait inaperçue (bug 3).
 function nouvellePartie(mode){
   sfx.click();
-  const lancer = () => { modeChoisi = mode; show("#v-pick"); };
+  const lancer = () => { if(mode === "infini") classerSerieRemplacee(code); modeChoisi = mode; show("#v-pick"); };
   const code = lireSauvegarde(mode);
   if(!code){ lancer(); return; }
   confirmer("Une partie est déjà en cours ("+resumeSauvegarde(code)+"). La remplacer par une nouvelle ?",
@@ -284,7 +284,7 @@ $("#btn-beyond").onclick = ()=>{
   const partir = unSeulDepart(async () => { await spendReserve(); oublierPartie("route"); toBeyond(); });
   const code = lireSauvegarde("infini");
   if(!code){ partir(); return; }
-  confirmer("Une partie infinie est déjà enregistrée ("+resumeSauvegarde(code)+"). La remplacer par cette équipe ?", "Remplacer", partir);
+  confirmer("Une partie infinie est déjà enregistrée ("+resumeSauvegarde(code)+"). La remplacer par cette équipe ?", "Remplacer", () => { classerSerieRemplacee(code); partir(); });
 };
 $("#btn-end-title").onclick = ()=>{ sfx.click(); unSeulDepart(async () => { await spendReserve(); show("#v-title"); })(); };
 // Un clic sur le message ou l'arène passe le texte en cours.

@@ -1033,7 +1033,7 @@ h1.brand{margin:0; font-size:13px;}
           <button class="lcd-btn alt" id="btn-camp-stats" aria-label="Stats et succès">📊</button>
           <button class="lcd-btn alt" id="camp-title-btn" hidden>Menu titre</button>
         </div>
-        <textarea class="codearea" id="save-output" readonly style="display:none;"></textarea>
+        <textarea class="codearea" id="save-output" readonly aria-label="Code de sauvegarde de la partie" style="display:none;"></textarea>
       </div>
 
       <!-- GAME OVER -->
@@ -2193,6 +2193,9 @@ function show(viewId, opts = {}){
   fermerConfirm(false);
   if($("#eq-combat")) fermerEquipe();
   if($("#v-battle").classList.contains("on") && viewId !== "#v-battle") verrouillerA();
+  // Un A tapé pour faire défiler le récit ne choisit rien sur l'écran suivant (vague 2) : sur la
+  // carte et les écrans de fin, le premier choix porte une décision (case, réserve, relance).
+  if(["#v-map", "#v-route-end", "#v-over"].includes(viewId)) verrouillerA(600);
   document.querySelectorAll(".view").forEach(v=>v.classList.remove("on"));
   $(viewId).classList.add("on");
   refreshBottom();
@@ -2249,7 +2252,7 @@ function fermerPage(){
     : vers === "#v-map" ? $("#map .map-node.s-atteignable") : $(vers+" button:not(:disabled)");
   cible?.focus({preventScroll:true});
 }
-const verrouillerA = () => { verrouA = performance.now() + 300; };
+const verrouillerA = (ms = 300) => { verrouA = Math.max(verrouA, performance.now() + ms); };
 const aVerrouille = () => performance.now() < verrouA;
 let confirmDepuis = null;
 function confirmer(texte, oui, action){
@@ -3021,6 +3024,8 @@ async function tryCapture(){
     if(inRoute()) run.log.captures.push(stage(cible).id);
     cible.status = null;
     stats.captures++;
+    // Une capture finit le combat : c'est un combat gagné (« Combats gagnés », vague 2).
+    stats.wins++;
     stats.caughtLines[cible.line.type] = 1;
     (stats.caught || (stats.caught = {}))[stage(cible).id] = 1;
     (dansEquipe ? team : box).push(cible);
@@ -3193,6 +3198,13 @@ function grantReward(r){
   if(r.buff) got.push(gagnerBonus(r.buff));
   return got.join(" · ");
 }
+// La boîte du PNJ disparaît après un choix : le curseur, qui était dedans, va à « Reprendre la
+// route » au lieu de se perdre (vague 2).
+function viderPnjCamp(){
+  const zone = $("#camp-npc"), dedans = zone.contains(document.activeElement);
+  zone.innerHTML = "";
+  if(dedans || document.activeElement === document.body) $("#btn-resume")?.focus({preventScroll:true});
+}
 function npcBox(npcIdx, text, buttons){
   const npc = NPCS[npcIdx];
   const b = document.createElement("div");
@@ -3238,7 +3250,7 @@ function maybeNpc(){
         quest = null;
         campMsg("Récompense reçue : "+got);
         sfx.catch();
-        $("#camp-npc").innerHTML = "";
+        viderPnjCamp();
         renderQuestLine(); renderCamp();
       }},
     ]));
@@ -3255,15 +3267,15 @@ function maybeNpc(){
       {label:"✔ Accepter", fn:()=>{
         quest = {npcIdx, type:def.type, t:made.t, need:def.need, got:0, done:false, text:made.text, rewardObj:def.reward};
         campMsg("Quête acceptée !");
-        $("#camp-npc").innerHTML = "";
+        viderPnjCamp();
         renderQuestLine();
       }},
-      {label:"✕ Plus tard", fn:()=>{ $("#camp-npc").innerHTML = ""; }},
+      {label:"✕ Plus tard", fn:()=>{ viderPnjCamp(); }},
     ]));
   }else{
     const line = npc.lines[Math.floor(Math.random()*npc.lines.length)];
     zone.appendChild(npcBox(npcIdx, line, [
-      {label:"…d'accord ?", fn:()=>{ $("#camp-npc").innerHTML = ""; }},
+      {label:"…d'accord ?", fn:()=>{ viderPnjCamp(); }},
     ]));
   }
 }
@@ -3326,7 +3338,9 @@ function loadCode(code, opts = {}){
     buffs = Object.assign({force:0,garde:0,charme:0,encens:0}, d.buffs||{});
     camps = d.camps||0; bossPending = !!d.bossPending;
     quest = d.quest ? {npcIdx:d.quest.n, type:d.quest.type, t:d.quest.t, need:d.quest.need, got:d.quest.got, done:d.quest.done, text:d.quest.text, rewardObj:d.quest.rw} : null;
-    if(opts.profil && d.stats) appliquerProfil({stats:d.stats, ach:d.ach});
+    // Un ancien code n'apporte son profil que si ce navigateur n'en a pas (vague 2 : il vidait les
+    // statistiques et le Monstridex d'un joueur qui reprenait une vieille partie).
+    if(opts.profil && d.stats && !lire(CLE_PROFIL)) appliquerProfil({stats:d.stats, ach:d.ach});
     // Un code v1, ou pris dans l'Au-delà, reprend dans l'Au-delà.
     // L'infini garde son adversaire en cours et sa marque d'import (D44).
     run = carte ? d.run : Object.assign({mode:"infini"}, d.run?.mode === "infini" ? {encours:d.run.encours || null, importe:!!d.run.importe, partie:d.run.partie} : {});
@@ -3393,7 +3407,7 @@ function enterCamp(kind){
   campMsg("");
   $("#save-output").style.display = "none";
   show("#v-camp");
-  $("#camp-npc").innerHTML = "";
+  viderPnjCamp();
   // Sur une Route, les PNJ sont des étapes de la carte, pas des visiteurs du campement.
   if(!kind) maybeNpc();
   renderQuestLine();
@@ -3408,7 +3422,7 @@ function resumeFromCode(){
     (inRoute() && run.practice ? "" : "<b>Partie reprise.</b> ") + "Organise ton équipe, puis reprends la route." +
     (bossPending ? "<br><b style='color:#8a2a20'>⚠ Une créature ALPHA t'attend dehors…</b>" : "");
   campMsg("");
-  $("#camp-npc").innerHTML = "";
+  viderPnjCamp();
   $("#save-output").style.display = "none";
   show("#v-camp");
   renderQuestLine();
@@ -3725,6 +3739,14 @@ function renderMap(){
       el.appendChild(b);
     }
   }
+  // Deux cases atteignables de même nature portent le même nom : on les distingue par leur place,
+  // de gauche à droite (vague 2), sans rien dévoiler de plus.
+  const libres = [...el.querySelectorAll(".map-node.s-atteignable")].sort((a, b) => parseFloat(a.style.left) - parseFloat(b.style.left));
+  for(const b of libres){
+    const memes = libres.filter(x => x.getAttribute("aria-label") === b.getAttribute("aria-label"));
+    if(memes.length > 1) b.dataset.rang = (memes.indexOf(b) + 1) + " sur " + memes.length;
+  }
+  for(const b of libres) if(b.dataset.rang) b.setAttribute("aria-label", b.getAttribute("aria-label").replace(/\.$/, ", "+b.dataset.rang+"."));
   highlight(null);
 }
 
@@ -3971,7 +3993,7 @@ function endRoute(outcome){
     return;
   }
   if(run.importe){ renderEnd(); return; }
-  bilanPuisNom("#v-route-end", END_BTNS, "routes", {routes:(run.palier || 0) + 1, temps:run.duree},
+  bilanPuisNom("#v-route-end", END_BTNS, "routes", {routes:(run.palier || 0) + 1, temps:(run.tempsCumul || 0) + run.duree},
     "Route franchie en "+fmtTime(run.duree)+". Inscris tes initiales au classement.", renderEnd);
 }
 
@@ -3981,13 +4003,17 @@ function renderEnd(){
   busy = true;
   const nom = guardianName();
   const capture = run.log.captures.includes(guardianStage().id);
+  // Équipe pleine, l'Alpha capturé part dans la Boîte : le texte le dit (vague 2).
+  const enBoite = capture && !team.some(m => m.alpha && stage(m).id === guardianStage().id);
   const duree = fmtTime(run.duree || 0);
   $("#end-title").textContent = ROUTES[run.routeId].nom.replace(/^./, c => c.toUpperCase())+" est franchie !";
   $("#end-text").innerHTML =
-    (capture ? "Le "+nom+" ALPHA rejoint ton équipe !" : "Le "+nom+" ALPHA est vaincu.") +
+    (capture ? "Le "+nom+" ALPHA "+(enBoite ? "part dans ta Boîte !" : "rejoint ton équipe !") : "Le "+nom+" ALPHA est vaincu.") +
     "<br>"+pluriel(run.path.length - 1, "étape")+" en "+duree+" · "+pluriel(run.log.captures.length, "capture") +
     " · "+pluriel(run.log.fierce, "rencontre féroce remportée", "rencontres féroces remportées") +
-    (run.practice ? "<br><b>Entraînement</b> : cette victoire ne débloque rien." : "");
+    (run.practice ? "<br><b>Entraînement</b> : cette victoire ne débloque rien." : "") +
+    // D42 : une Route reprise en cours depuis un code ne classe pas ; on le dit (vague 2).
+    (run.importe ? "<br>Partie reprise d'un code : elle n'entre pas au classement." : "");
   $("#end-msg").textContent = "";
   // Le défi du jour se joue une fois : ni Route suivante, ni mode infini derrière (D50).
   $("#btn-next-route").hidden = $("#btn-beyond").hidden = !!run.practice || !!run.quotidien;
@@ -4050,8 +4076,11 @@ function soignerTout(){ [...team, ...box].forEach(m => { m.hp = m.maxhp; m.statu
 // un palier plus dure. Les bonus durables et la quête restent sur la Route finie.
 function nextRoute(){
   const palier = (run.palier || 0) + 1;
+  // Le classement « Routes franchies » compte le temps de toutes les Routes enchaînées (vague 2).
+  const cumul = (run.tempsCumul || 0) + (run.duree ?? ((run.tempsJeu || 0) + (run.depuis ? Date.now() - run.depuis : 0)));
   quest = null;
   newRun(run.routeId, null, palier);
+  run.tempsCumul = cumul;
   soignerTout();
   campSnapshot = null;
   busy = false;
@@ -4294,7 +4323,8 @@ function showNpc(n){
   if(!run.encours?.pnj){
     const types = QUETES_PNJ[npc.id].filter(t => t !== "evolve" || peutEvoluerBientot());
     let pnj;
-    if(!quest && types.length && Math.random() < 0.7){
+    // Pas de quête après la rangée 6 : trop tard pour la remplir avant le gardien (vague 2).
+    if(!quest && types.length && n.row <= 6 && Math.random() < 0.7){
       // Le tirage se fait une fois, hors du find (qui rappellerait le hasard à chaque élément).
       const type = types[Math.floor(Math.random() * types.length)];
       const def = QUEST_DEFS.find(d => d.type === type);
@@ -4376,7 +4406,7 @@ const ACH = [
  {id:"helper", icon:"✔", name:"Coup de main",         desc:"Terminer 3 quêtes de PNJ",         test:s=>s.quests>=3},
  {id:"loot",   icon:"✚", name:"Fouineur",             desc:"Trouver 10 objets",                test:s=>s.drops>=10},
  {id:"surv",   icon:"♥", name:"Survivant",            desc:"Gagner avec ≤ 10% de PV",          test:s=>s.survivor>=1},
- {id:"toxic",  icon:"☠", name:"Toxicologue",          desc:"Infliger 5 états (brûlure, gel…)", test:s=>s.statusInflicted>=5},
+ {id:"toxic",  icon:"☠", name:"Toxicologue",          desc:"Infliger 5 états (assourdi, gel…)", test:s=>s.statusInflicted>=5},
 ];
 function checkAch(){
   for(const a of ACH){
@@ -4501,7 +4531,9 @@ if(typeof addEventListener === "function") addEventListener("pagehide", sauverPr
 function codeComplet(){
   sauverProfil();
   const d = {v:3, parties:{route: lire(clePartie("route")), infini: lire(clePartie("infini")), quotidien: lire(clePartie("quotidien"))},
-    profil: JSON.parse(lire(CLE_PROFIL) || "null"), scores: JSON.parse(lire(CLE_SCORES) || "null"), nom: lire(CLE_NOM)};
+    profil: JSON.parse(lire(CLE_PROFIL) || "null"), scores: JSON.parse(lire(CLE_SCORES) || "null"), nom: lire(CLE_NOM),
+    // Le défi du jour déjà joué suit le code : « remplace tout » veut dire tout (vague 2).
+    quotidien: JSON.parse(lire(CLE_QUOTIDIEN) || "null")};
   return btoa(unescape(encodeURIComponent(JSON.stringify(d))));
 }
 const lireCode = code => { try{ return JSON.parse(decodeURIComponent(escape(atob(String(code).trim())))); }catch{ return null; } };
@@ -4528,6 +4560,7 @@ function importer(code){
     if(d.profil) ecrire(CLE_PROFIL, JSON.stringify(d.profil)); else effacer(CLE_PROFIL);
     if(d.scores) ecrire(CLE_SCORES, JSON.stringify(d.scores)); else effacer(CLE_SCORES);
     if(d.nom) ecrire(CLE_NOM, d.nom);
+    if(d.quotidien) ecrire(CLE_QUOTIDIEN, JSON.stringify(d.quotidien)); else effacer(CLE_QUOTIDIEN);
     chargerProfil();
     return {ok:true, complet:true};
   }
@@ -4616,6 +4649,14 @@ function effacerDonnees(){
 }
 
 /* ---------- Classement local ---------- */
+// Une partie infinie remplacée par une autre ne finit jamais par une défaite : sa série entre au
+// classement à ce moment-là, sous les dernières initiales (vague 2 : elle disparaissait).
+function classerSerieRemplacee(code){
+  const d = code && lireCode(code);
+  if(!d || !(d.streak > 0) || d.run?.importe) return;
+  const e = {serie: d.streak, partie: d.run?.partie};
+  if(entreAuClassement("infini", e)) ajouterScore("infini", Object.assign({nom: lire(CLE_NOM) || "---", date: Date.now(), id: Date.now()+"-r"}, e));
+}
 const scores = () => { const vide = {routes:[], infini:[], quotidien:[]};
   try{ return Object.assign(vide, JSON.parse(lire(CLE_SCORES) || "{}")); }catch{ return vide; } };
 const triRoutes = (a, b) => b.routes - a.routes || a.temps - b.temps;
@@ -4978,6 +5019,10 @@ function deplacer(dir){
     if(fenetre && vertical) fenetre.scrollBy(0, dir === "haut" ? -fenetre.scrollHeight : 120);
     return;
   }
+  // Descendre ou monter dans une rangée de boutons (bas du campement) mène à son premier choix,
+  // « Reprendre la route », au lieu du plus proche en largeur, qui le faisait sauter (vague 2).
+  const rangee = vertical && meilleur.closest(".center-row");
+  if(rangee && !rangee.contains(cur)) meilleur = els.find(el => rangee.contains(el)) || meilleur;
   meilleur.focus({preventScroll:true});
   if(fenetre && meilleur === els[0]) fenetre.scrollTop = 0;
   else meilleur.scrollIntoView({block:"nearest"});
@@ -5030,6 +5075,8 @@ if(typeof document.addEventListener === "function"){
     // Champ de saisie (bug 2). Un code en lecture seule n'est qu'un choix de plus : les flèches en
     // sortent. Dans un champ où l'on écrit, les flèches déplacent le texte, sauf ▲ au tout début et
     // ▼ à la toute fin, qui en sortent ; Échap en sort toujours, vers le choix suivant.
+    // Un code en lecture seule : B en sort vers le choix du dessus (vague 2).
+    if(e.key === "Escape" && e.target.matches?.("textarea[readonly]")){ e.preventDefault(); deplacer("haut"); return; }
     const saisie = e.target.matches?.("textarea, input") && !e.target.readOnly && e.target.type !== "file";
     if(saisie){
       const ta = e.target, debut = ta.selectionStart === 0 && ta.selectionEnd === 0,
@@ -5283,7 +5330,7 @@ let modeChoisi = "route";
 // 6 secondes avec un message en bas d'écran passait inaperçue (bug 3).
 function nouvellePartie(mode){
   sfx.click();
-  const lancer = () => { modeChoisi = mode; show("#v-pick"); };
+  const lancer = () => { if(mode === "infini") classerSerieRemplacee(code); modeChoisi = mode; show("#v-pick"); };
   const code = lireSauvegarde(mode);
   if(!code){ lancer(); return; }
   confirmer("Une partie est déjà en cours ("+resumeSauvegarde(code)+"). La remplacer par une nouvelle ?",
@@ -5366,7 +5413,7 @@ $("#btn-beyond").onclick = ()=>{
   const partir = unSeulDepart(async () => { await spendReserve(); oublierPartie("route"); toBeyond(); });
   const code = lireSauvegarde("infini");
   if(!code){ partir(); return; }
-  confirmer("Une partie infinie est déjà enregistrée ("+resumeSauvegarde(code)+"). La remplacer par cette équipe ?", "Remplacer", partir);
+  confirmer("Une partie infinie est déjà enregistrée ("+resumeSauvegarde(code)+"). La remplacer par cette équipe ?", "Remplacer", () => { classerSerieRemplacee(code); partir(); });
 };
 $("#btn-end-title").onclick = ()=>{ sfx.click(); unSeulDepart(async () => { await spendReserve(); show("#v-title"); })(); };
 // Un clic sur le message ou l'arène passe le texte en cours.

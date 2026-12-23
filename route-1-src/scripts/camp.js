@@ -52,6 +52,13 @@ function grantReward(r){
   if(r.buff) got.push(gagnerBonus(r.buff));
   return got.join(" · ");
 }
+// La boîte du PNJ disparaît après un choix : le curseur, qui était dedans, va à « Reprendre la
+// route » au lieu de se perdre (vague 2).
+function viderPnjCamp(){
+  const zone = $("#camp-npc"), dedans = zone.contains(document.activeElement);
+  zone.innerHTML = "";
+  if(dedans || document.activeElement === document.body) $("#btn-resume")?.focus({preventScroll:true});
+}
 function npcBox(npcIdx, text, buttons){
   const npc = NPCS[npcIdx];
   const b = document.createElement("div");
@@ -97,7 +104,7 @@ function maybeNpc(){
         quest = null;
         campMsg("Récompense reçue : "+got);
         sfx.catch();
-        $("#camp-npc").innerHTML = "";
+        viderPnjCamp();
         renderQuestLine(); renderCamp();
       }},
     ]));
@@ -114,15 +121,15 @@ function maybeNpc(){
       {label:"✔ Accepter", fn:()=>{
         quest = {npcIdx, type:def.type, t:made.t, need:def.need, got:0, done:false, text:made.text, rewardObj:def.reward};
         campMsg("Quête acceptée !");
-        $("#camp-npc").innerHTML = "";
+        viderPnjCamp();
         renderQuestLine();
       }},
-      {label:"✕ Plus tard", fn:()=>{ $("#camp-npc").innerHTML = ""; }},
+      {label:"✕ Plus tard", fn:()=>{ viderPnjCamp(); }},
     ]));
   }else{
     const line = npc.lines[Math.floor(Math.random()*npc.lines.length)];
     zone.appendChild(npcBox(npcIdx, line, [
-      {label:"…d'accord ?", fn:()=>{ $("#camp-npc").innerHTML = ""; }},
+      {label:"…d'accord ?", fn:()=>{ viderPnjCamp(); }},
     ]));
   }
 }
@@ -185,7 +192,9 @@ function loadCode(code, opts = {}){
     buffs = Object.assign({force:0,garde:0,charme:0,encens:0}, d.buffs||{});
     camps = d.camps||0; bossPending = !!d.bossPending;
     quest = d.quest ? {npcIdx:d.quest.n, type:d.quest.type, t:d.quest.t, need:d.quest.need, got:d.quest.got, done:d.quest.done, text:d.quest.text, rewardObj:d.quest.rw} : null;
-    if(opts.profil && d.stats) appliquerProfil({stats:d.stats, ach:d.ach});
+    // Un ancien code n'apporte son profil que si ce navigateur n'en a pas (vague 2 : il vidait les
+    // statistiques et le Monstridex d'un joueur qui reprenait une vieille partie).
+    if(opts.profil && d.stats && !lire(CLE_PROFIL)) appliquerProfil({stats:d.stats, ach:d.ach});
     // Un code v1, ou pris dans l'Au-delà, reprend dans l'Au-delà.
     // L'infini garde son adversaire en cours et sa marque d'import (D44).
     run = carte ? d.run : Object.assign({mode:"infini"}, d.run?.mode === "infini" ? {encours:d.run.encours || null, importe:!!d.run.importe, partie:d.run.partie} : {});
@@ -252,7 +261,7 @@ function enterCamp(kind){
   campMsg("");
   $("#save-output").style.display = "none";
   show("#v-camp");
-  $("#camp-npc").innerHTML = "";
+  viderPnjCamp();
   // Sur une Route, les PNJ sont des étapes de la carte, pas des visiteurs du campement.
   if(!kind) maybeNpc();
   renderQuestLine();
@@ -267,7 +276,7 @@ function resumeFromCode(){
     (inRoute() && run.practice ? "" : "<b>Partie reprise.</b> ") + "Organise ton équipe, puis reprends la route." +
     (bossPending ? "<br><b style='color:#8a2a20'>⚠ Une créature ALPHA t'attend dehors…</b>" : "");
   campMsg("");
-  $("#camp-npc").innerHTML = "";
+  viderPnjCamp();
   $("#save-output").style.display = "none";
   show("#v-camp");
   renderQuestLine();

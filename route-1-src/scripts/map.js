@@ -146,6 +146,14 @@ function renderMap(){
       el.appendChild(b);
     }
   }
+  // Deux cases atteignables de même nature portent le même nom : on les distingue par leur place,
+  // de gauche à droite (vague 2), sans rien dévoiler de plus.
+  const libres = [...el.querySelectorAll(".map-node.s-atteignable")].sort((a, b) => parseFloat(a.style.left) - parseFloat(b.style.left));
+  for(const b of libres){
+    const memes = libres.filter(x => x.getAttribute("aria-label") === b.getAttribute("aria-label"));
+    if(memes.length > 1) b.dataset.rang = (memes.indexOf(b) + 1) + " sur " + memes.length;
+  }
+  for(const b of libres) if(b.dataset.rang) b.setAttribute("aria-label", b.getAttribute("aria-label").replace(/\.$/, ", "+b.dataset.rang+"."));
   highlight(null);
 }
 
@@ -392,7 +400,7 @@ function endRoute(outcome){
     return;
   }
   if(run.importe){ renderEnd(); return; }
-  bilanPuisNom("#v-route-end", END_BTNS, "routes", {routes:(run.palier || 0) + 1, temps:run.duree},
+  bilanPuisNom("#v-route-end", END_BTNS, "routes", {routes:(run.palier || 0) + 1, temps:(run.tempsCumul || 0) + run.duree},
     "Route franchie en "+fmtTime(run.duree)+". Inscris tes initiales au classement.", renderEnd);
 }
 
@@ -402,13 +410,17 @@ function renderEnd(){
   busy = true;
   const nom = guardianName();
   const capture = run.log.captures.includes(guardianStage().id);
+  // Équipe pleine, l'Alpha capturé part dans la Boîte : le texte le dit (vague 2).
+  const enBoite = capture && !team.some(m => m.alpha && stage(m).id === guardianStage().id);
   const duree = fmtTime(run.duree || 0);
   $("#end-title").textContent = ROUTES[run.routeId].nom.replace(/^./, c => c.toUpperCase())+" est franchie !";
   $("#end-text").innerHTML =
-    (capture ? "Le "+nom+" ALPHA rejoint ton équipe !" : "Le "+nom+" ALPHA est vaincu.") +
+    (capture ? "Le "+nom+" ALPHA "+(enBoite ? "part dans ta Boîte !" : "rejoint ton équipe !") : "Le "+nom+" ALPHA est vaincu.") +
     "<br>"+pluriel(run.path.length - 1, "étape")+" en "+duree+" · "+pluriel(run.log.captures.length, "capture") +
     " · "+pluriel(run.log.fierce, "rencontre féroce remportée", "rencontres féroces remportées") +
-    (run.practice ? "<br><b>Entraînement</b> : cette victoire ne débloque rien." : "");
+    (run.practice ? "<br><b>Entraînement</b> : cette victoire ne débloque rien." : "") +
+    // D42 : une Route reprise en cours depuis un code ne classe pas ; on le dit (vague 2).
+    (run.importe ? "<br>Partie reprise d'un code : elle n'entre pas au classement." : "");
   $("#end-msg").textContent = "";
   // Le défi du jour se joue une fois : ni Route suivante, ni mode infini derrière (D50).
   $("#btn-next-route").hidden = $("#btn-beyond").hidden = !!run.practice || !!run.quotidien;
@@ -471,8 +483,11 @@ function soignerTout(){ [...team, ...box].forEach(m => { m.hp = m.maxhp; m.statu
 // un palier plus dure. Les bonus durables et la quête restent sur la Route finie.
 function nextRoute(){
   const palier = (run.palier || 0) + 1;
+  // Le classement « Routes franchies » compte le temps de toutes les Routes enchaînées (vague 2).
+  const cumul = (run.tempsCumul || 0) + (run.duree ?? ((run.tempsJeu || 0) + (run.depuis ? Date.now() - run.depuis : 0)));
   quest = null;
   newRun(run.routeId, null, palier);
+  run.tempsCumul = cumul;
   soignerTout();
   campSnapshot = null;
   busy = false;

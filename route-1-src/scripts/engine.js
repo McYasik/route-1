@@ -112,6 +112,9 @@ function show(viewId, opts = {}){
   fermerConfirm(false);
   if($("#eq-combat")) fermerEquipe();
   if($("#v-battle").classList.contains("on") && viewId !== "#v-battle") verrouillerA();
+  // Un A tapé pour faire défiler le récit ne choisit rien sur l'écran suivant (vague 2) : sur la
+  // carte et les écrans de fin, le premier choix porte une décision (case, réserve, relance).
+  if(["#v-map", "#v-route-end", "#v-over"].includes(viewId)) verrouillerA(600);
   document.querySelectorAll(".view").forEach(v=>v.classList.remove("on"));
   $(viewId).classList.add("on");
   refreshBottom();
@@ -168,7 +171,7 @@ function fermerPage(){
     : vers === "#v-map" ? $("#map .map-node.s-atteignable") : $(vers+" button:not(:disabled)");
   cible?.focus({preventScroll:true});
 }
-const verrouillerA = () => { verrouA = performance.now() + 300; };
+const verrouillerA = (ms = 300) => { verrouA = Math.max(verrouA, performance.now() + ms); };
 const aVerrouille = () => performance.now() < verrouA;
 let confirmDepuis = null;
 function confirmer(texte, oui, action){

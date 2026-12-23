@@ -67,7 +67,9 @@ if(typeof addEventListener === "function") addEventListener("pagehide", sauverPr
 function codeComplet(){
   sauverProfil();
   const d = {v:3, parties:{route: lire(clePartie("route")), infini: lire(clePartie("infini")), quotidien: lire(clePartie("quotidien"))},
-    profil: JSON.parse(lire(CLE_PROFIL) || "null"), scores: JSON.parse(lire(CLE_SCORES) || "null"), nom: lire(CLE_NOM)};
+    profil: JSON.parse(lire(CLE_PROFIL) || "null"), scores: JSON.parse(lire(CLE_SCORES) || "null"), nom: lire(CLE_NOM),
+    // Le défi du jour déjà joué suit le code : « remplace tout » veut dire tout (vague 2).
+    quotidien: JSON.parse(lire(CLE_QUOTIDIEN) || "null")};
   return btoa(unescape(encodeURIComponent(JSON.stringify(d))));
 }
 const lireCode = code => { try{ return JSON.parse(decodeURIComponent(escape(atob(String(code).trim())))); }catch{ return null; } };
@@ -94,6 +96,7 @@ function importer(code){
     if(d.profil) ecrire(CLE_PROFIL, JSON.stringify(d.profil)); else effacer(CLE_PROFIL);
     if(d.scores) ecrire(CLE_SCORES, JSON.stringify(d.scores)); else effacer(CLE_SCORES);
     if(d.nom) ecrire(CLE_NOM, d.nom);
+    if(d.quotidien) ecrire(CLE_QUOTIDIEN, JSON.stringify(d.quotidien)); else effacer(CLE_QUOTIDIEN);
     chargerProfil();
     return {ok:true, complet:true};
   }
@@ -182,6 +185,14 @@ function effacerDonnees(){
 }
 
 /* ---------- Classement local ---------- */
+// Une partie infinie remplacée par une autre ne finit jamais par une défaite : sa série entre au
+// classement à ce moment-là, sous les dernières initiales (vague 2 : elle disparaissait).
+function classerSerieRemplacee(code){
+  const d = code && lireCode(code);
+  if(!d || !(d.streak > 0) || d.run?.importe) return;
+  const e = {serie: d.streak, partie: d.run?.partie};
+  if(entreAuClassement("infini", e)) ajouterScore("infini", Object.assign({nom: lire(CLE_NOM) || "---", date: Date.now(), id: Date.now()+"-r"}, e));
+}
 const scores = () => { const vide = {routes:[], infini:[], quotidien:[]};
   try{ return Object.assign(vide, JSON.parse(lire(CLE_SCORES) || "{}")); }catch{ return vide; } };
 const triRoutes = (a, b) => b.routes - a.routes || a.temps - b.temps;
