@@ -27,13 +27,15 @@ architecture détaillée : `../docs/ARCHITECTURE.md`.
 - `scripts/rng.js` : générateur pseudo-aléatoire à graine (mulberry32), pour des cartes
   rejouables.
 - `scripts/routes-data.js` : données des Routes (zones, lignées par zone, gardiens, niveaux,
-  poids des étapes, réglages d'équilibrage), événements et `ROUTE_GEN`, la version du générateur.
+  poids des étapes), événements et `ROUTE_GEN`, la version du générateur ; les dix milieux
+  (`MILIEUX`) et les Routes générées (`routeDef` sur un identifiant `gen-…`, D56) ; le fond de
+  combat du milieu traversé (`fondCombat`, `fondInfini`, D58).
 - `scripts/route.js` : génération pure de la carte (`genRoute`), parcours (`allPaths`,
   `descendants`, `reachable`), contrôle du contrat (`routeViolations`), palier de difficulté.
 - `scripts/rules.js` : règles de combat pures, sans affichage : créatures, dégâts, états, capture,
   XP (`applyXp`), niveaux, évolution.
 - `scripts/engine.js` : état du jeu (`run`, équipe, sac), changement d'écran (`show`), menus de
-  combat, barres.
+  combat, barres, feuillets, mise à l'échelle de la console (`ajusterConsole`, D42 et D59).
 - `scripts/battle.js` : déroulé des combats, capture, évolutions, ALPHA, tirage du mode infini.
 - `scripts/camp.js` : campement et Veillée, PNJ et quêtes, objets hors combat, entraînement,
   code de sauvegarde (`saveCode`, `loadCode`).
@@ -54,12 +56,14 @@ architecture détaillée : `../docs/ARCHITECTURE.md`.
 - `outils/decors.py DOSSIER_BRUT` : ramène les images générées (fonds de combat, fonds de page,
   icônes de carte) à leur vraie grille de pixels et les range dans `images/` (D58). Les originaux
   sont archivés dans `custom_archives/games/route-1-sources/sprites/brut/decors/`.
-- `fonts/` : polices d'écran au choix (Early GameBoy FR, GB Boot FR, Raster Forge FR) et Pixelify
-  Sans (coque), licences dans `fonts/LICENCES.md`, embarquées par le build (D51 à D53).
-- `scripts/options.js` : écran Options : police de l'écran (D53), fond de page et couleur de la
-  console (D58). Chaque coque porte les couleurs de ses textes, vérifiées lisibles par
-  `tests/decors.test.js`.
-- `scripts/quotidien.js` : défi du jour (D50) : graine de la date, compagnon imposé, une tentative.
+- `fonts/` : polices d'écran au choix (Early GameBoy FR, Cartouche FR, GB Boot FR, Raster Forge FR)
+  et Pixelify Sans (coque), licences dans `fonts/LICENCES.md`, embarquées par le build (D51 à
+  D54, parenthèses d'Early GameBoy redessinées en D59).
+- `scripts/options.js` : écran Options : police de l'écran (D53), taille du texte Normal ou Grand
+  (D60), fond de page et couleur de la console, onze coques (D58). Chaque coque porte les couleurs
+  de ses textes, vérifiées lisibles par `tests/decors.test.js`.
+- `scripts/quotidien.js` : défi du jour (D50) : graine de la date, compagnon imposé, Route générée
+  du jour (`routeDuJour`, D60), une tentative.
 - `scripts/pad.js` : clavier façon console (flèches, A, B), pavé cliquable, pilules du bas.
 - `scripts/main.js` : construction des écrans, boutons, démarrage d'une partie.
 
@@ -91,7 +95,8 @@ version tout-en-un, tout est normal.
 
 Depuis `route-1-src`, sans dépendance (Node 22 ou plus, Chrome pour le bout en bout) :
 - `python3 -I tests/polices.py` : chaque police d'écran déclare la vraie hauteur de ses capitales
-  (nécessaire à leur mise à la même taille, demande fontTools).
+  (nécessaire à leur mise à la même taille) et garde des parenthèses et crochets plus étroits
+  qu'une lettre. Demande fontTools.
 - `node tests/run.js` : tests unitaires.
   - `rules.test.js` rejoue 699 scénarios de règles et les compare aux valeurs de référence
     (`tests/fixtures/regles.json`).
@@ -100,6 +105,12 @@ Depuis `route-1-src`, sans dépendance (Node 22 ou plus, Chrome pour le bout en 
     mesures.
   - `longueur.test.js` vérifie le même contrat pour 15 et 20 rangées, et que les cartes de 10
     rangées restent identiques à celles d'avant (`tests/fixtures/cartes-10.json`).
+  - `decors.test.js` : fonds de page et coques (images, styles, contrastes), taille du texte,
+    fonds de combat par milieu, icônes de carte.
+  - `quotidien.test.js` : une Route générée par jour, la même pour tous.
+  - `console.test.js` : aucun emoji en couleur dans le jeu (Q8).
+  - `apercu.test.js` : balises et image de l'aperçu du lien.
+  - `en-ligne.test.js` : la logique serveur (voir plus bas).
 - `node build.js && node tests/e2e.mjs` : parties jouées dans Chrome sans interface (aucune
   fenêtre), en `file://` puis en tout-en-un. Le test vérifie, entre autres :
   - une Route jusqu'au gardien, les initiales, la réserve d'XP, puis 3 combats en mode infini ;
@@ -122,8 +133,10 @@ Depuis `route-1-src`, sans dépendance (Node 22 ou plus, Chrome pour le bout en 
   `tests/en-ligne.test.js` (dans `run.js`) teste la même logique serveur sans navigateur.
 - `node tests/vague2.e2e.mjs` : un cas court par bug de la deuxième vague de testeurs (B1 à B10,
   `retours/SYNTHESE-vague2.md`), joué au clavier dans Chrome sans interface, et les Routes de 15
-  rangées. Chaque cas est écrit
-  avant sa correction. Les outils Chrome communs aux tests sont dans `tests/cdp.mjs`.
+  rangées. S'y ajoutent les options (police, texte, fond, console), les débordements de chaque
+  écran, du combat et de la carte pour chaque police et chaque taille de texte, et un téléphone de
+  390 px (console entière, capsule qui vise juste). Chaque cas est écrit avant sa correction. Les
+  outils Chrome communs aux tests sont dans `tests/cdp.mjs` ; Chrome y tourne toujours muet.
 - `node tests/simu.js` : simule des Routes complètes avec un robot et donne le taux de victoire
   par départ. Arguments `base pente gardien` pour d'autres niveaux ; variables `N`, `XP`, `GHP`,
   `GATK`, `GSI`, `DEPART`, `PROTEGE`, `SOIN`, `TRACE`, `LONG` (longueur de la Route), `PALIER`,
