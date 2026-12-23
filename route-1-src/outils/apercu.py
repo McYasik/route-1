@@ -17,7 +17,7 @@ logo = logo.resize((logo.width * 6, logo.height * 6), N)
 img.alpha_composite(logo, ((W - logo.width) // 2, 78))
 # Police d'écran à 32 px : 4 pixels d'écran par pixel de la police.
 police = ImageFont.truetype("fonts/EarlyGameBoyFR.ttf", 32)
-texte = "Combats et captures en pixel art"
+texte = "Jeu rétro de capture de créatures"   # même phrase que og:title (index.html)
 d.text(((W - d.textlength(texte, font=police)) // 2, 290), texte, font=police, fill=ENCRE)
 # Première pose de face : un compagnon de départ (Son), puis Rocabloc et Bavou, choisis par Yasik
 # pour montrer d'autres lignées (cases de 160 × 128), ×2 : un facteur entier garde les pixels nets.
