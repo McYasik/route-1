@@ -648,9 +648,22 @@ Réponses de Yasik à la synthèse de la vague 2 (Q1, Q3, Q4, Q6), mesurées par
   fonds dessinés (jour, aube, crépuscule, sous-bois, rivage, neige, écran vert, encre), presque unis
   avec de petits motifs en bas, portent leur propre sentier.
 - **Option « Console »** : la couleur de la coque seule (indigo d'origine, gris, blanc, noir,
-  rouge, jaune, vert, bleu, violet). L'écran ne change pas. Toutes les couleurs de la coque passent
+  rouge, jaune, orange, marron, vert, bleu, violet). L'écran ne change pas. Toutes les couleurs de la coque passent
   par des variables CSS ; chaque coque fixe aussi ses textes, ses chiffres, ses touches et son
   curseur, avec un contraste vérifié par un test (4,5:1 pour le texte, 3:1 pour le curseur).
 - **Écarté** : une coque translucide. Le texte posé dessus dépendrait du fond de page, son contraste
   ne serait pas garanti.
 
+
+## D59. Téléphone : la même console, réduite d'un bloc ; parenthèses lisibles (2026-12-23)
+
+- **Console de largeur fixe (470 px)**. Sur téléphone, elle se resserrait à la largeur de l'écran :
+  la créature du joueur passait sous son cadre et les boutons d'action débordaient. Elle garde
+  maintenant sa mise en page et `ajusterConsole` la réduit pour tenir dans la largeur. Le plancher
+  de 0,8 (texte agrandi, WCAG 1.4.4) ne vaut plus que pour la hauteur.
+- **Capsule** : `arenaPos` mesurait à l'écran, après la mise à l'échelle, et plaçait la capsule en
+  pixels de l'arène. Elle partait à côté dès que l'échelle s'éloignait de 1. Elle divise par
+  l'échelle.
+- **Early GameBoy** : ses parenthèses et crochets étaient des ronds barrés, « (N.20) » se lisait
+  « 0N.200 ». Redessinés sur sa grille par `outils/police-accents.py --extras` ; un test vérifie
+  que ces signes restent plus étroits qu'une lettre, dans chaque police.

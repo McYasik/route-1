@@ -213,13 +213,19 @@ const sleep = ms => new Promise(r=>setTimeout(r,ms));
 function ajusterConsole(){
   const c = document.querySelector(".console");
   if(!c || !c.style) return;
+  // Taille de la fenêtre : sur téléphone, une console plus large que l'écran fait dézoomer la page,
+  // et innerWidth grandit avec ; la largeur de mise en page (clientWidth) reste celle de l'écran.
+  const doc = document.documentElement;
+  const W = Math.min(innerWidth, doc.clientWidth || innerWidth), H = Math.min(innerHeight, doc.clientHeight || innerHeight);
   c.style.zoom = 1;
   const h = c.offsetHeight, w = c.offsetWidth;
-  const s = Math.min(innerHeight * 0.85 / h, innerWidth * 0.92 / w);
-  const z = Math.max(0.8, s);
+  const s = Math.min(H * 0.85 / h, W * 0.92 / w);
+  // Plancher de 0,8 pour la hauteur seulement : en largeur, la console tient toujours dans
+  // l'écran (téléphone tenu droit), quitte à descendre sous 0,8.
+  const z = Math.max(Math.min(0.8, (W - 16) / w), s);
   c.style.zoom = z;
   // La page ne défile que si la console, même à 0,8, ne tient pas dans la fenêtre.
-  document.body.classList.toggle("trop-petit", h * z > innerHeight - 16 || w * z > innerWidth - 16);
+  document.body.classList.toggle("trop-petit", h * z > H - 16 || w * z > W - 16);
 }
 if(typeof addEventListener === "function" && typeof innerHeight === "number"){
   addEventListener("resize", ajusterConsole);
@@ -349,9 +355,12 @@ function setStag(sel, st){
 }
 function setHolderStyle(holderSel, ghost){ $(holderSel).classList.toggle("float", ghost); }
 
+// Position dans l'arène en pixels CSS de l'arène : getBoundingClientRect mesure à l'écran, donc
+// après la mise à l'échelle de la console. On divise par l'échelle, sinon la capsule part à côté.
 function arenaPos(el){
-  const ar = $("#arena").getBoundingClientRect(), r = el.getBoundingClientRect();
-  return {x:r.left-ar.left+r.width/2, y:r.top-ar.top+r.height/2};
+  const arena = $("#arena"), ar = arena.getBoundingClientRect(), r = el.getBoundingClientRect();
+  const k = ar.width / (arena.offsetWidth || ar.width) || 1;
+  return {x:(r.left-ar.left+r.width/2)/k, y:(r.top-ar.top+r.height/2)/k};
 }
 function burst(targetSel, type, n=10){
   const arena = $("#arena"), c = arenaPos($(targetSel));

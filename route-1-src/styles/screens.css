@@ -108,10 +108,6 @@
 .campmsg{font-size:11.5px; min-height:14px; color:var(--ink2); margin:4px 0 6px; font-style:italic;}
 .boxempty{font-size:11.5px; color:var(--ink2); font-style:italic; padding:4px 2px 8px;}
 
-@media (max-width:380px){
-  #plate-enemy{min-width:130px} #plate-player{min-width:130px}
-  .logo{width:min(306px, 80%);}
-}
 @media (prefers-reduced-motion:reduce){
   /* Un cycle de 1 ms qui se répète à l'infini clignote : une seule itération, puis l'arrêt. */
   *{animation-duration:.001s !important; animation-iteration-count:1 !important; transition-duration:.001s !important;}

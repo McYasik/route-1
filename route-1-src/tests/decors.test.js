@@ -39,6 +39,8 @@ test("Console : l'indigo actuel en premier, chaque couleur garde un texte lisibl
   assert.equal(consoles[0].c.shell, "#1c2138", "l'indigo reprend les couleurs d'origine");
   assert.equal(new Set(consoles.map(c => c.id)).size, consoles.length);
   assert.ok(consoles.length >= 6, "quelques couleurs classiques");
+  // Demandées par Yasik : l'orange (sa couleur préférée) et le marron.
+  for(const id of ["orange", "marron"]) assert.ok(consoles.some(c => c.id === id), "console " + id);
   for(const {id, c} of consoles){
     for(const fond of [c.shell, c.shell2]){
       // Libellés des boutons du bas, bas de console : petits textes, 4,5:1 au moins.

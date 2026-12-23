@@ -123,9 +123,16 @@ if extras:
     simple('fr_plus', [(c, r) for c in (2, 3) for r in range(0, 6)] + [(c, r) for c in (0, 1, 4, 5) for r in (2, 3)])
     simple('fr_pourcent', diag + [(0, 4), (1, 4), (0, 5), (1, 5), (4, 0), (5, 0), (4, 1), (5, 1)])
     simple('fr_egal', [(c, r) for c in range(0, 6) for r in (1, 4)])
+    # Parenthèses et crochets d'origine dessinés comme des ronds barrés : « (N.20) » se lisait
+    # « 0N.200 ». Traits de 2 colonnes, avance de 4 (2 colonnes d'espace, comme les lettres).
+    simple('fr_par_g', [(1, 5), (0, 4), (0, 3), (0, 2), (0, 1), (1, 0)], 512)
+    simple('fr_par_d', [(0, 5), (1, 4), (1, 3), (1, 2), (1, 1), (0, 0)], 512)
+    simple('fr_cro_g', [(0, r) for r in range(0, 6)] + [(1, 5), (1, 0)], 512)
+    simple('fr_cro_d', [(1, r) for r in range(0, 6)] + [(0, 5), (0, 0)], 512)
     nouveaux.update({ord('«'): 'fr_guil_g', ord('»'): 'fr_guil_d', ord('…'): 'fr_points', ord('·'): 'fr_point_m',
                      ord('–'): 'fr_tiret', ord('—'): 'fr_tiret', ord('/'): 'fr_barre', ord('+'): 'fr_plus',
-                     ord('%'): 'fr_pourcent', ord('='): 'fr_egal'})
+                     ord('%'): 'fr_pourcent', ord('='): 'fr_egal', ord('('): 'fr_par_g', ord(')'): 'fr_par_d',
+                     ord('['): 'fr_cro_g', ord(']'): 'fr_cro_d'})
     for cp in (0x00A0, 0x202F, 0x2009):
         nouveaux[cp] = best[0x20]
 

@@ -38,7 +38,9 @@ body{
 }
 .console{
   position:relative;
-  width:100%; max-width:470px;
+  /* Largeur fixe : sur téléphone, la console est réduite d'un bloc (ajusterConsole) au lieu de se
+     resserrer, ce qui faisait chevaucher les créatures et leurs cadres. */
+  width:470px;
   background:linear-gradient(165deg, var(--shell2), var(--shell) 55%);
   border-radius:22px 22px 40px 22px;
   padding:16px 16px 20px;

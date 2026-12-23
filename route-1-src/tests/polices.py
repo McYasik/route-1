@@ -19,5 +19,18 @@ for nom in POLICES:
     ok = declare is not None and abs(declare - reel) <= reel * 0.02
     echecs += not ok
     print(("  ok   " if ok else "  ÉCHEC ") + f"{nom} : déclaré {declare}, H réel {reel:g}")
+
+# Parenthèses et crochets : un trait fin, jamais un signe aussi large qu'une lettre.
+# Early GameBoy dessinait « ( » comme un rond barré : « (N.20) » se lisait « 0N.200 ».
+def largeur(t, car):
+    jeu = t.getGlyphSet(); stylo = BoundsPen(jeu); jeu[t.getBestCmap()[ord(car)]].draw(stylo)
+    return stylo.bounds[2] - stylo.bounds[0] if stylo.bounds else 0
+for nom in POLICES:
+    t = TTFont(f"fonts/{nom}.ttf")
+    lettre = largeur(t, "H")
+    for car in "()[]":
+        ok = 0 < largeur(t, car) <= lettre * 0.6
+        echecs += not ok
+        print(("  ok   " if ok else "  ÉCHEC ") + f"{nom} : « {car} » large de {largeur(t, car):g} pour un H de {lettre:g}")
 print("Tout est passé." if not echecs else f"{echecs} échec(s).")
 sys.exit(1 if echecs else 0)

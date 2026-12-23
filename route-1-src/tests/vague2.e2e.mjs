@@ -470,6 +470,25 @@ try{
   const cases = JSON.parse(await s.js(`JSON.stringify([...document.querySelectorAll("#map .map-node")].map(b => ({k: b.className, ico: !!b.querySelector(".ico"), ic: !!b.querySelector(".ic")})))`));
   verifier(cases.length > 0 && cases.every(c => c.ico && !c.ic), "chaque case porte une icône dessinée");
 
+  console.log("Téléphone : même écran qu'en grand, mis à l'échelle ; la capsule vise juste");
+  // Téléphone de 390 px : la console garde sa mise en page de 470 px, réduite d'un bloc
+  // (comme une console qu'on tient), au lieu de se resserrer et de chevaucher les créatures.
+  await s.cdp("Emulation.setDeviceMetricsOverride", {width: 390, height: 844, deviceScaleFactor: 2, mobile: true});
+  await neuf(s);
+  await combat(s);
+  const tel = JSON.parse(await s.js(`(() => {
+    const c = document.querySelector(".console"), ar = document.querySelector("#arena"), e = document.querySelector("#f-enemy");
+    const vise = arenaPos(e);
+    return JSON.stringify({largeur: c.offsetWidth, debord: document.documentElement.scrollWidth - innerWidth,
+      dehors: Math.max(0, c.getBoundingClientRect().right - innerWidth, -c.getBoundingClientRect().left),
+      ecartX: Math.abs(vise.x - (e.offsetLeft + e.offsetWidth / 2)), ecartY: Math.abs(vise.y - (e.offsetTop + e.offsetHeight / 2))});
+  })()`));
+  verifier(tel.largeur === 470, "la console garde sa largeur de dessin, 470 px [" + tel.largeur + "]");
+  verifier(tel.dehors === 0, "la console tient entière dans la largeur du téléphone [" + tel.dehors + " px dehors]");
+  verifier(tel.debord <= 0, "rien ne dépasse de l'écran du téléphone [" + tel.debord + " px]");
+  verifier(tel.ecartX < 2 && tel.ecartY < 2, "la capsule vise le centre de la créature malgré la mise à l'échelle [" + tel.ecartX.toFixed(1) + ", " + tel.ecartY.toFixed(1) + "]");
+  await s.cdp("Emulation.clearDeviceMetricsOverride");
+
   verifier(s.erreurs.length === 0, "aucune erreur dans la console" + (s.erreurs.length ? " : " + s.erreurs.slice(0, 3).join(" | ") : ""));
   s.ws.close();
 }finally{
