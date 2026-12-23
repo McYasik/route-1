@@ -19,8 +19,9 @@ img.alpha_composite(logo, ((W - logo.width) // 2, 78))
 police = ImageFont.truetype("fonts/EarlyGameBoyFR.ttf", 32)
 texte = "Combats et captures en pixel art"
 d.text(((W - d.textlength(texte, font=police)) // 2, 290), texte, font=police, fill=ENCRE)
-# Première pose de face de chaque compagnon de départ (cases de 160 × 128), ×3.
-for nom, x in [("flamzou", 190), ("aquarin", 450), ("feuillon", 710)]:
+# Première pose de face : un compagnon de départ (Son), puis Rocabloc et Bavou, choisis par Yasik
+# pour montrer d'autres lignées (cases de 160 × 128), ×3.
+for nom, x in [("flamzou", 190), ("rocabloc", 450), ("bavou", 710)]:
     case = Image.open(f"sprites/{nom}.png").convert("RGBA").crop((0, 0, 160, 128))
     c = case.crop(case.getbbox())
     c = c.resize((c.width * 3, c.height * 3), N)
