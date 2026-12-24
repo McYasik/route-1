@@ -546,6 +546,35 @@ span.tx{display:inline-block; min-width:14px; text-align:center; padding:0 2px;}
 /* Sous-menus du combat (attaques, Rappel) : 2 × 2 à gauche, Retour sur toute la hauteur à droite. */
 .actions.sous{grid-template-columns:1fr 1fr .7fr;}
 .actions.sous .act.retour{grid-column:3; grid-row:1 / span 2;}
+
+/* Panneau 3-B (D62) : le texte ou le menu, chacun sur toute la hauteur du panneau, jamais les
+   deux ; le message lu s'efface quand le menu revient. */
+.combat-ui{height:100%;}
+.combat-ui[data-mode="menu"] .msgbox{display:none;}
+.combat-ui[data-mode="menu"] .actions{height:100%; margin-top:0; box-sizing:border-box;}
+.combat-ui:not([data-mode="menu"]) .actions{display:none;}
+.combat-ui:not([data-mode="menu"]) .msgbox{height:100%; box-sizing:border-box; font-size:13.5px; line-height:1.6; padding:14px 16px;}
+
+/* Menu principal 4-A (D62) : Attaque en grand, Équipe dessous ; les objets à droite, plus petits,
+   en pointillés, derrière un filet. */
+.actions.principal{grid-template-columns:1.35fr 2px 1fr; grid-template-rows:repeat(3, 1fr); column-gap:10px;}
+.principal .attaque{grid-column:1; grid-row:1 / span 2; font-size:14px;}
+.principal .attaque .ic{font-size:28px; width:32px;}
+.principal .equipe{grid-column:1; grid-row:3;}
+.principal .separateur{grid-column:2; grid-row:1 / span 3; border-left:2px dotted var(--ink2);}
+.principal .objet{grid-column:3; font-size:9.5px; border-style:dashed;}
+.principal .objet .ic{font-size:15px; width:16px;}
+
+/* Attaques 2-E (D62) : icône du type, bord 1 px de sa couleur, nom sur une ligne, « Puiss. »
+   dessous ; Retour plus étroit. */
+/* Mesuré : un nom de 13 signes en Early GameBoy demande 131 px à 10,5 px ; Retour, la flèche
+   au-dessus du mot, se contente d'une colonne étroite. */
+.actions.attaques{grid-template-columns:1fr 1fr .4fr;}
+.attaques .act{font-size:10.5px; letter-spacing:0; padding:3px 5px; gap:0 5px; border-color:var(--tc, var(--ink2));}
+.attaques .act .ic{width:16px; display:flex; align-items:center;}
+.attaques .nom{white-space:nowrap;}
+.attaques .act.retour{border-color:var(--ink2); grid-template-columns:1fr; justify-items:center; align-content:center; gap:4px; font-size:10px;}
+.attaques .act.retour .act-tx{justify-self:center;}
 /* Bonus en combat : 4 emplacements fixes, icône pixel et durée en combats. */
 .buffs{display:flex; gap:6px; margin-top:3px; min-height:12px; font-size:10px; font-weight:bold; color:var(--ink);}
 .buffs .bonus{display:inline-flex; align-items:center; gap:1px; width:26px;}
@@ -982,7 +1011,7 @@ h1.brand{margin:0; font-size:13px;}
         </dl>
         <h3 class="h2-lcd">Contact</h3>
         <p><a href="mailto:contact.route-1@mcyasik.fr">contact.route-1@mcyasik.fr</a></p>
-        <p class="version">Version <span data-version>1.0.0</span></p>
+        <p class="version">Version <span data-version>1.1.0</span></p>
         </section>
         <div class="center-row feuillets-nav">
           <button class="lcd-btn alt btn-prec">▲ Avant</button>
@@ -1371,14 +1400,14 @@ const EVO_AT = REGLAGES.evolution; // niveau d'évolution stade 1→2 puis 2→3
 function S(id,name,hp,atk,desc){return {id,name,hp,atk,desc};}
 const LINES = [
  {type:"Son", starter:true, ghost:false,
-  moves:[{n:"Cri Perçant",p:52,t:"Son"},{n:"Coup de Coquille",p:42,t:"Normal"}],
+  moves:[{n:"Cri Perçant",p:52,t:"Son"},{n:"Coquillade",p:42,t:"Normal"}],
   // Les identifiants (flamzou…) restent ceux des fichiers de sprites et des anciennes parties.
   stages:[
    S("flamzou","Échoquille",42,13,"Petit lézard des grèves. Il claque ses deux coquilles pour imiter tout ce qu'il entend."),
    S("flamzar","Coquiphone",56,16,"Ses coquilles ont poussé en pavillons : il entend une feuille tomber à cent pas."),
    S("flamferno","Tonitrompe",70,19,"La conque sur son dos fait trembler les vitres. Son cri porte d'un bout à l'autre de la Route.")]},
  {type:"Eau", starter:true, ghost:false,
-  moves:[{n:"Jet d'Écume",p:52,t:"Eau"},{n:"Coup de Nageoire",p:42,t:"Normal"}],
+  moves:[{n:"Jet d'Écume",p:52,t:"Eau"},{n:"Nageoirade",p:42,t:"Normal"}],
   stages:[
    S("aquarin","Aquarin",46,12,"Esprit des mares. Ses branchies roses captent la moindre vibration."),
    S("aquadon","Aquadon",60,15,"Sa crête dorsale fend les torrents les plus violents."),
@@ -1402,7 +1431,7 @@ const LINES = [
    S("rocadur","Rocadur",70,15,"Un cristal doré bat dans son torse comme un cœur."),
    S("rocatitan","Rocatitan",84,18,"Colosse cornu. Chaque pas fait trembler la vallée.")]},
  {type:"Spectre", ghost:true,
-  moves:[{n:"Ombre Sournoise",p:52,t:"Spectre"},{n:"Pichenette",p:42,t:"Normal"}],
+  moves:[{n:"Ombre Sourde",p:52,t:"Spectre"},{n:"Pichenette",p:42,t:"Normal"}],
   stages:[
    S("spectrou","Spectrou",44,13,"Farceur nocturne. Il sourit toujours, même quand il perd."),
    S("hantou","Hantou",58,16,"Ses crocs ne mordent que les mauvais rêves… en principe."),
@@ -1420,7 +1449,7 @@ const LINES = [
    S("drakhan","Drakhan",64,18,"Ses cornes s'allongent à chaque victoire remportée."),
    S("drakolosse","Drakolosse",78,21,"Légende des pics. Son plastron d'or aveugle ses rivaux.")]},
  {type:"Poison", ghost:false,
-  moves:[{n:"Bave Toxique",p:52,t:"Poison"},{n:"Plaquage Gluant",p:42,t:"Normal"}],
+  moves:[{n:"Bave Toxique",p:52,t:"Poison"},{n:"Plaquage Glu",p:42,t:"Normal"}],
   stages:[
    S("bavou","Bavou",44,13,"Petit tas de boue vivante. Il laisse des traces partout."),
    S("gluark","Gluark",58,16,"Sa vase engloutit tout ce qui brille. Ne pas toucher."),
@@ -1428,13 +1457,14 @@ const LINES = [
 ];
 
 /* =================== ATTAQUES APPRISES (N.7 et N.12) =================== */
+// Noms de 13 signes au plus (D62) : chaque attaque tient sur une ligne de sa case en combat.
 const LEARN = {
  Son:[{at:7,n:"Onde Spirale",p:62,t:"Son"},{at:12,n:"Grand Fracas",p:74,t:"Son"}],
  Eau:[{at:7,n:"Vague Ronde",p:62,t:"Eau"},{at:12,n:"Hydroblast",p:74,t:"Eau"}],
- Plante:[{at:7,n:"Rafale Pétales",p:62,t:"Plante"},{at:12,n:"Lame Canopée",p:74,t:"Plante"}],
+ Plante:[{at:7,n:"Pluie Pétales",p:62,t:"Plante"},{at:12,n:"Lame Canopée",p:74,t:"Plante"}],
  "Électrik":[{at:7,n:"Volt Piqûre",p:62,t:"Électrik"},{at:12,n:"Mégavolt",p:74,t:"Électrik"}],
  Roche:[{at:7,n:"Roc Poli",p:62,t:"Roche"},{at:12,n:"Avalanche",p:74,t:"Roche"}],
- Spectre:[{at:7,n:"Griffe Ombrale",p:62,t:"Spectre"},{at:12,n:"Voile Nocturne",p:74,t:"Spectre"}],
+ Spectre:[{at:7,n:"Griffombre",p:62,t:"Spectre"},{at:12,n:"Voile Noir",p:74,t:"Spectre"}],
  Glace:[{at:7,n:"Stalactite",p:62,t:"Glace"},{at:12,n:"Blizzard",p:74,t:"Glace"}],
  Dragon:[{at:7,n:"Queue Drako",p:62,t:"Dragon"},{at:12,n:"Drako-Furie",p:74,t:"Dragon"}],
  Poison:[{at:7,n:"Bombe Vase",p:62,t:"Poison"},{at:12,n:"Marée Toxique",p:74,t:"Poison"}],
@@ -2308,6 +2338,8 @@ const GLYPHES_TYPE = {
   Glace:    ["X..X..X",".X.X.X.","..XXX..","XXXXXXX","..XXX..",".X.X.X.","X..X..X"],
   Dragon:   ["X.....X","XX...XX",".XXXXX.",".X.X.X.",".XXXXX.","..X.X..","..XXX.."],
   Poison:   ["..XXX..","...X...","...X...","..XXX..",".XXXXX.","XXXXXXX",".XXXXX."],
+  // Normal n'est le type d'aucune créature, seulement d'attaques (D62) : un rond neutre.
+  Normal:   ["..XXX..",".XXXXX.","XX...XX","XX...XX","XX...XX",".XXXXX.","..XXX.."],
 };
 function typeIco(type, px = 14, lu = false){
   const g = GLYPHES_TYPE[type];
@@ -2518,6 +2550,7 @@ let skipText = false;
 async function say(txt, hold=900){
   const box = $("#msg");
   skipText = false;
+  panneau("texte");
   // Les lecteurs d'écran reçoivent le message entier d'un coup, pas lettre par lettre.
   $("#msg-sr").textContent = txt;
   box.textContent = "";
@@ -2527,7 +2560,12 @@ async function say(txt, hold=900){
     if(i%3===0) await sleep(11);
   }
   for(let t=0; t<hold && !skipText; t+=50) await sleep(Math.min(50, hold-t));
+  // Un menu resté prêt pendant le texte reprend la place : le joueur n'est jamais sans choix.
+  if($("#actions").children.length) panneau("menu");
 }
+// Panneau de combat (3-B, D62) : le texte ou le menu, chacun sur toute la hauteur, jamais les
+// deux. Le message lu disparaît dès que le menu revient.
+function panneau(mode){ const ui = $("#combat-ui"); if(ui) ui.dataset.mode = mode; }
 
 // Moment qui compte (D42) : K.O., capture, niveau, évolution. Le texte s'écrit, puis attend A
 // (ou un clic) avec la flèche ▼ ; au bout de 4 s il passe seul, pour ne bloquer personne.
@@ -2540,6 +2578,7 @@ async function annonce(txt, attendre = false){
   skipText = false;
   const box = $("#msg"), max = attendre ? ATTENTE_MAX : 2500;
   if(attendre){ box.classList.add("attente"); $("#msg-sr").textContent = txt + " (A pour continuer)"; }
+  panneau("texte");
   for(let t = 0; t < max && !skipText; t += 50) await sleep(50);
   box.classList.remove("attente");
   skipText = false;
@@ -2691,22 +2730,27 @@ function anim(sel, cls, dur=600){
 }
 
 /* =================== MENUS =================== */
-function setActions(list){
+// Options d'un choix : ico (icône à la place du symbole de tête), tc (couleur du bord), aria (nom
+// complet pour le lecteur d'écran), cls (place dans la grille). forme : classe de la grille.
+function setActions(list, forme = ""){
   const box = $("#actions");
   box.innerHTML = "";
   list.forEach(a=>{
     const b = document.createElement("button");
-    b.className = "act" + (a.main ? " main" : "") + (/^← /.test(a.label) ? " retour" : "");
+    b.className = "act" + (a.main ? " main" : "") + (/^← /.test(a.label) ? " retour" : "") + (a.cls ? " " + a.cls : "");
     // Le symbole de tête (⚔, ◉…) est décoratif, en gros à gauche : le lecteur d'écran lit le mot.
     const m = /^([^\p{L}\p{N}(]+)\s(.*)$/u.exec(a.label);
-    b.innerHTML = '<span class="ic" aria-hidden="true">'+(m ? m[1] : "")+'</span><span class="act-tx">'+(m ? m[2] : a.label) +
-      (a.sub ? "<small>"+a.sub+"</small>" : "")+'</span>';
+    b.innerHTML = '<span class="ic" aria-hidden="true">'+(a.ico || (m ? m[1] : ""))+'</span><span class="act-tx"><span class="nom">'+(m ? m[2] : a.label) +
+      '</span>'+(a.sub ? "<small>"+a.sub+"</small>" : "")+'</span>';
+    if(a.tc) b.style.setProperty("--tc", a.tc);
+    if(a.aria) b.setAttribute("aria-label", a.aria);
     b.disabled = !!a.off;
     b.onclick = ()=>{ if(busy) return; sfx.click(); a.fn(); };
     box.appendChild(b);
   });
   // Sous-menu (attaques, Rappel) : les choix en 2 × 2, Retour seul dans la colonne de droite.
-  box.classList.toggle("sous", list.some(a => /^← /.test(a.label)));
+  box.className = "actions" + (list.some(a => /^← /.test(a.label)) ? " sous" : "") + (forme ? " " + forme : "");
+  panneau(list.length ? "menu" : "texte");
   // Le focus suit le menu : sans cela il tombait sur la page à chaque entrée en combat.
   if(list.length && $("#v-battle").classList.contains("on")) box.querySelector("button:not(:disabled)")?.focus({preventScroll:true});
 }
@@ -2714,13 +2758,18 @@ function mainMenu(){
   // Chaque tour du joueur est un point de reprise (B5) : PV, état, créature active, objets.
   sauverCombat();
   const kos = team.filter(m=>m.hp<=0).length;
+  // Menu 4-A (D62) : Attaque en grand et Équipe dessous à gauche ; les objets, plus petits, à
+  // droite derrière un pointillé, pour ne plus lancer une capsule par mégarde.
   setActions([
-    {label:"⚔ Attaque", main:true, fn:moveMenu},
-    capsuleAction(),
-    {label:"✚ Potion", sub:"reste : "+potions, off:potions<=0, fn:usePotion},
-    {label:"✣ Rappel", sub:"reste : "+rappels+(kos?" · "+kos+" K.O.":""), off:rappels<=0||kos===0, fn:rappelMenu},
-    {label:"⇄ Équipe", sub:team.length+" / 3", fn:teamMenu},
-  ]);
+    {label:"⚔ Attaque", main:true, cls:"attaque", fn:moveMenu},
+    {label:"⇄ Équipe", sub:team.length+" / 3", cls:"equipe", fn:teamMenu},
+    {...capsuleAction(), cls:"objet"},
+    {label:"✚ Potion", sub:"reste : "+potions, off:potions<=0, cls:"objet", fn:usePotion},
+    {label:"✣ Rappel", sub:"reste : "+rappels+(kos?" · "+kos+" K.O.":""), off:rappels<=0||kos===0, cls:"objet", fn:rappelMenu},
+  ], "principal");
+  const sep = document.createElement("span");
+  sep.className = "separateur"; sep.setAttribute("aria-hidden", "true");
+  $("#actions .equipe").after(sep);
 }
 // Le gardien ne se capture que sous 25 % de ses PV : la condition s'affiche sur le bouton.
 const guardianTooStrong = () => !!(enemy && enemy.ctx === "guardian" && enemy.hp > enemy.maxhp*0.25);
@@ -2756,10 +2805,13 @@ function moveMenu(){
   setActions([
     ...p.moves.map((_,i)=>{
       const m = moveOf(p,i);
-      return {label:m.n, main:i===0, sub:m.t+" · puiss. "+m.p, fn:()=>playerAttack(i)};
+      // 2-E (D62) : icône et bord 1 px de la couleur du type, le nom sur une ligne, la puissance
+      // dessous. Le type n'est pas écrit : l'icône le montre, le lecteur d'écran le dit.
+      return {label:m.n, main:i===0, ico:typeIco(m.t, 14), tc:TYPE_COLORS[m.t], sub:"Puiss. "+m.p,
+        aria:m.n+", type "+m.t+", puissance "+m.p, fn:()=>playerAttack(i)};
     }),
     {label:"← Retour", fn:mainMenu},
-  ]);
+  ], "attaques");
 }
 // Équipe en combat, comme sur console : l'écran entier liste les créatures l'une sous l'autre,
 // avec leur portrait, leurs PV et leur état ; Retour ramène au combat.

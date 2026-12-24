@@ -65,7 +65,8 @@ et polices comprises, à partager tel quel. Le contact est dans « À propos ».
 | B : Échap, X ou Retour arrière | revenir, fermer |
 
 Sous l'écran, hors combat, une croix et deux boutons A et B font la même chose à la souris ou au
-doigt ; en combat, le menu d'actions prend leur place. Dessous, trois boutons penchés façon
+doigt ; en combat, le panneau montre tour à tour le texte, puis le menu : Attaque en grand et
+Équipe à gauche, les objets à part à droite ; chaque attaque porte l'icône et la couleur de son type. Dessous, trois boutons penchés façon
 Start / Select ouvrent le **Monstridex**, le **Classement** et **À propos**, du titre comme en
 partie (en combat, quand le menu attend un choix). Le bouton **Menu**, en haut de la console,
 ramène au titre de partout, après confirmation en combat. Le détail est dans À propos, Commandes.
@@ -128,8 +129,8 @@ Ouvert en fichier ou sur un autre serveur, le jeu ne contacte rien.
 - **Tests**, depuis `route-1-src/`, écrits avant le code :
   - `node tests/run.js` : règles, carte, décors, Quotidien, serveur ;
   - `python3 -I tests/polices.py` : hauteurs et signes des polices ;
-  - `node tests/e2e.mjs` et `node tests/vague2.e2e.mjs` : parties jouées dans Chrome muet sans
-    fenêtre, débordements de chaque écran (polices, tailles de texte, téléphone) ;
+  - `node tests/e2e.mjs`, `node tests/vague2.e2e.mjs` et `node tests/combat-v2.e2e.mjs` :
+    parties jouées dans Chrome muet sans fenêtre, débordements de chaque écran (polices, tailles de texte, téléphone) ;
   - `node tests/en-ligne.e2e.mjs` : le classement et la mesure, sur un serveur local qui rejoue
     le vrai code des fonctions.
 - **Outils** (`route-1-src/outils/`) : `decors.py` remet les images générées sur leur grille de
@@ -140,7 +141,7 @@ Ouvert en fichier ou sur un autre serveur, le jeu ne contacte rien.
   - `docs/ARCHITECTURE.md` : le code, la carte, la sauvegarde, l'accessibilité, les tests ;
   - `docs/CONTENU.md` : événements, PNJ, récompenses ;
   - `docs/FEUILLE-DE-ROUTE.md` : les lots de travail ;
-  - `docs/DECISIONS.md` : chaque décision, sa raison et ce qui a été écarté (D1 à D60).
+  - `docs/DECISIONS.md` : chaque décision, sa raison et ce qui a été écarté (D1 à D62).
 
 ## Licence
 

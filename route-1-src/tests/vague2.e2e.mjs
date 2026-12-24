@@ -169,7 +169,7 @@ try{
 
     // Capsule ratée : elle reste dépensée, on ne retente pas.
     await s.js(`window.captureRoll = () => ({caught: false, wobbles: 1}); capsules = 4; mainMenu();
-      document.querySelector("#actions button:nth-child(2)").click()`);
+      [...document.querySelectorAll("#actions button")].find(b => b.textContent.includes("Capsule")).click()`);
     await attendre(s, `capsules === 3`, 3000);
     await relancer("route");
     await attendre(s, `!!enemy && !busy`);
@@ -177,7 +177,7 @@ try{
 
     // Capture réussie, quittée pendant le récit : la créature est gardée, le combat est fini.
     await s.js(`window.captureRoll = () => ({caught: true, wobbles: 3}); window.__nom = stage(enemy).name;
-      document.querySelector("#actions button:nth-child(2)").click()`);
+      [...document.querySelectorAll("#actions button")].find(b => b.textContent.includes("Capsule")).click()`);
     await attendre(s, `team.some(m => stage(m).name === window.__nom && m !== team[0]) || box.length > 0`, 4000);
     const nom = await s.js(`window.__nom`);
     await relancer("route");
@@ -241,7 +241,7 @@ try{
   await s.js(`startInfini(LINES[0]); run.encours = {spec: {line: 1, lvl: 3, si: 0, ctx: "wild"}}; window.__w = stats.wins;
     window.captureRoll = () => ({caught: true, wobbles: 1})`);
   await attendre(s, `!busy && [...document.querySelectorAll("#actions button")].some(b => !b.disabled)`);
-  await s.js(`document.querySelector("#actions button:nth-child(2)").click()`);
+  await s.js(`[...document.querySelectorAll("#actions button")].find(b => b.textContent.includes("Capsule")).click()`);
   await attendre(s, `stats.wins > window.__w`, 4000);
   verifier(await s.js(`stats.wins === window.__w + 1`), "« Combats gagnés » compte une capture");
   // Quête de PNJ : jamais dans les 3 rangées avant la Veillée (rangée 8 sur 10, 12 sur 15), trop tard.

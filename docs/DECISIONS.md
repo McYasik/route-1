@@ -692,3 +692,24 @@ Réponses de Yasik à la synthèse de la vague 2 (Q1, Q3, Q4, Q6), mesurées par
   partent avec le code et s'appliquent à l'import. Chaque navigateur garde ses propres réglages ;
   le code est le moyen de les transporter. Un ancien code sans réglages, ou un réglage inconnu,
   laisse ceux du navigateur.
+
+## D62. Combat refait : attaques 2-E, menu 4-A, panneau 3-B (version 1.1.0, 2026-12-24)
+
+Choisi par Yasik sur maquettes (`Claude_space/route-1-maquettes`), à la suite d'un retour de
+joueur : « je me suis retrouvé à lancer des capsules pour rien ».
+
+- **Panneau 3-B** : sous l'écran, le panneau montre le texte ou le menu, chacun sur toute sa
+  hauteur (178 px, inchangée), jamais les deux. Le message lu (« Un Voltix sauvage apparaît ! »)
+  s'efface dès que le menu revient. Les lecteurs d'écran reçoivent toujours chaque message.
+- **Menu 4-A** : Attaque en grand à gauche, Équipe dessous ; Capsule, Potion et Rappel à droite,
+  plus petits, en pointillés, derrière un filet. Le curseur part sur Attaque ; l'ordre de lecture
+  est Attaque, Équipe, puis les objets.
+- **Attaques 2-E** : chaque case porte l'icône du type et un bord de 1 px de sa couleur, le nom sur
+  une seule ligne et « Puiss. xx » dessous. Le type n'est pas écrit : l'icône le montre, le lecteur
+  d'écran le dit (« Cri Perçant, type Son, puissance 52 »). Retour, plus étroit, à droite.
+- **Noms d'attaques de 13 signes au plus**, pour tenir sur une ligne avec chaque police :
+  Coquillade, Nageoirade, Plaquage Glu, Ombre Sourde, Pluie Pétales, Griffombre, Voile Noir. Les
+  sauvegardes ne gardent pas les noms : rien ne casse. Les références des règles
+  (`fixtures/regles.json`) n'ont changé que par ces noms.
+- **Type Normal** : il a maintenant son icône, un rond neutre sur gris, utilisé par les attaques.
+- Tests : `combat-v2.e2e.mjs` et `combat-v2.test.js`, écrits avant le code.

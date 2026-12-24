@@ -112,7 +112,10 @@ Depuis `route-1-src`, sans dépendance (Node 22 ou plus, Chrome pour le bout en 
   - `apercu.test.js` : balises et image de l'aperçu du lien.
   - `version-reglages.test.js` : le numéro de version, lu dans `package.json` et recopié par
     `build.js` dans les Crédits ; les réglages d'affichage dans la sauvegarde complète.
+  - `combat-v2.test.js` : noms d'attaques courts, une icône pour chaque type d'attaque.
   - `en-ligne.test.js` : la logique serveur (voir plus bas).
+- `node tests/combat-v2.e2e.mjs` : le combat refait (D62) : panneau texte ou menu, menu 4-A,
+  attaques sur une ligne avec icône et bord du type, avec chaque police et taille de texte.
 - `node build.js && node tests/e2e.mjs` : parties jouées dans Chrome sans interface (aucune
   fenêtre), en `file://` puis en tout-en-un. Le test vérifie, entre autres :
   - une Route jusqu'au gardien, les initiales, la réserve d'XP, puis 3 combats en mode infini ;

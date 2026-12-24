@@ -27,6 +27,8 @@ const GLYPHES_TYPE = {
   Glace:    ["X..X..X",".X.X.X.","..XXX..","XXXXXXX","..XXX..",".X.X.X.","X..X..X"],
   Dragon:   ["X.....X","XX...XX",".XXXXX.",".X.X.X.",".XXXXX.","..X.X..","..XXX.."],
   Poison:   ["..XXX..","...X...","...X...","..XXX..",".XXXXX.","XXXXXXX",".XXXXX."],
+  // Normal n'est le type d'aucune créature, seulement d'attaques (D62) : un rond neutre.
+  Normal:   ["..XXX..",".XXXXX.","XX...XX","XX...XX","XX...XX",".XXXXX.","..XXX.."],
 };
 function typeIco(type, px = 14, lu = false){
   const g = GLYPHES_TYPE[type];
@@ -237,6 +239,7 @@ let skipText = false;
 async function say(txt, hold=900){
   const box = $("#msg");
   skipText = false;
+  panneau("texte");
   // Les lecteurs d'écran reçoivent le message entier d'un coup, pas lettre par lettre.
   $("#msg-sr").textContent = txt;
   box.textContent = "";
@@ -246,7 +249,12 @@ async function say(txt, hold=900){
     if(i%3===0) await sleep(11);
   }
   for(let t=0; t<hold && !skipText; t+=50) await sleep(Math.min(50, hold-t));
+  // Un menu resté prêt pendant le texte reprend la place : le joueur n'est jamais sans choix.
+  if($("#actions").children.length) panneau("menu");
 }
+// Panneau de combat (3-B, D62) : le texte ou le menu, chacun sur toute la hauteur, jamais les
+// deux. Le message lu disparaît dès que le menu revient.
+function panneau(mode){ const ui = $("#combat-ui"); if(ui) ui.dataset.mode = mode; }
 
 // Moment qui compte (D42) : K.O., capture, niveau, évolution. Le texte s'écrit, puis attend A
 // (ou un clic) avec la flèche ▼ ; au bout de 4 s il passe seul, pour ne bloquer personne.
@@ -259,6 +267,7 @@ async function annonce(txt, attendre = false){
   skipText = false;
   const box = $("#msg"), max = attendre ? ATTENTE_MAX : 2500;
   if(attendre){ box.classList.add("attente"); $("#msg-sr").textContent = txt + " (A pour continuer)"; }
+  panneau("texte");
   for(let t = 0; t < max && !skipText; t += 50) await sleep(50);
   box.classList.remove("attente");
   skipText = false;
@@ -410,22 +419,27 @@ function anim(sel, cls, dur=600){
 }
 
 /* =================== MENUS =================== */
-function setActions(list){
+// Options d'un choix : ico (icône à la place du symbole de tête), tc (couleur du bord), aria (nom
+// complet pour le lecteur d'écran), cls (place dans la grille). forme : classe de la grille.
+function setActions(list, forme = ""){
   const box = $("#actions");
   box.innerHTML = "";
   list.forEach(a=>{
     const b = document.createElement("button");
-    b.className = "act" + (a.main ? " main" : "") + (/^← /.test(a.label) ? " retour" : "");
+    b.className = "act" + (a.main ? " main" : "") + (/^← /.test(a.label) ? " retour" : "") + (a.cls ? " " + a.cls : "");
     // Le symbole de tête (⚔, ◉…) est décoratif, en gros à gauche : le lecteur d'écran lit le mot.
     const m = /^([^\p{L}\p{N}(]+)\s(.*)$/u.exec(a.label);
-    b.innerHTML = '<span class="ic" aria-hidden="true">'+(m ? m[1] : "")+'</span><span class="act-tx">'+(m ? m[2] : a.label) +
-      (a.sub ? "<small>"+a.sub+"</small>" : "")+'</span>';
+    b.innerHTML = '<span class="ic" aria-hidden="true">'+(a.ico || (m ? m[1] : ""))+'</span><span class="act-tx"><span class="nom">'+(m ? m[2] : a.label) +
+      '</span>'+(a.sub ? "<small>"+a.sub+"</small>" : "")+'</span>';
+    if(a.tc) b.style.setProperty("--tc", a.tc);
+    if(a.aria) b.setAttribute("aria-label", a.aria);
     b.disabled = !!a.off;
     b.onclick = ()=>{ if(busy) return; sfx.click(); a.fn(); };
     box.appendChild(b);
   });
   // Sous-menu (attaques, Rappel) : les choix en 2 × 2, Retour seul dans la colonne de droite.
-  box.classList.toggle("sous", list.some(a => /^← /.test(a.label)));
+  box.className = "actions" + (list.some(a => /^← /.test(a.label)) ? " sous" : "") + (forme ? " " + forme : "");
+  panneau(list.length ? "menu" : "texte");
   // Le focus suit le menu : sans cela il tombait sur la page à chaque entrée en combat.
   if(list.length && $("#v-battle").classList.contains("on")) box.querySelector("button:not(:disabled)")?.focus({preventScroll:true});
 }
@@ -433,13 +447,18 @@ function mainMenu(){
   // Chaque tour du joueur est un point de reprise (B5) : PV, état, créature active, objets.
   sauverCombat();
   const kos = team.filter(m=>m.hp<=0).length;
+  // Menu 4-A (D62) : Attaque en grand et Équipe dessous à gauche ; les objets, plus petits, à
+  // droite derrière un pointillé, pour ne plus lancer une capsule par mégarde.
   setActions([
-    {label:"⚔ Attaque", main:true, fn:moveMenu},
-    capsuleAction(),
-    {label:"✚ Potion", sub:"reste : "+potions, off:potions<=0, fn:usePotion},
-    {label:"✣ Rappel", sub:"reste : "+rappels+(kos?" · "+kos+" K.O.":""), off:rappels<=0||kos===0, fn:rappelMenu},
-    {label:"⇄ Équipe", sub:team.length+" / 3", fn:teamMenu},
-  ]);
+    {label:"⚔ Attaque", main:true, cls:"attaque", fn:moveMenu},
+    {label:"⇄ Équipe", sub:team.length+" / 3", cls:"equipe", fn:teamMenu},
+    {...capsuleAction(), cls:"objet"},
+    {label:"✚ Potion", sub:"reste : "+potions, off:potions<=0, cls:"objet", fn:usePotion},
+    {label:"✣ Rappel", sub:"reste : "+rappels+(kos?" · "+kos+" K.O.":""), off:rappels<=0||kos===0, cls:"objet", fn:rappelMenu},
+  ], "principal");
+  const sep = document.createElement("span");
+  sep.className = "separateur"; sep.setAttribute("aria-hidden", "true");
+  $("#actions .equipe").after(sep);
 }
 // Le gardien ne se capture que sous 25 % de ses PV : la condition s'affiche sur le bouton.
 const guardianTooStrong = () => !!(enemy && enemy.ctx === "guardian" && enemy.hp > enemy.maxhp*0.25);
@@ -475,10 +494,13 @@ function moveMenu(){
   setActions([
     ...p.moves.map((_,i)=>{
       const m = moveOf(p,i);
-      return {label:m.n, main:i===0, sub:m.t+" · puiss. "+m.p, fn:()=>playerAttack(i)};
+      // 2-E (D62) : icône et bord 1 px de la couleur du type, le nom sur une ligne, la puissance
+      // dessous. Le type n'est pas écrit : l'icône le montre, le lecteur d'écran le dit.
+      return {label:m.n, main:i===0, ico:typeIco(m.t, 14), tc:TYPE_COLORS[m.t], sub:"Puiss. "+m.p,
+        aria:m.n+", type "+m.t+", puissance "+m.p, fn:()=>playerAttack(i)};
     }),
     {label:"← Retour", fn:mainMenu},
-  ]);
+  ], "attaques");
 }
 // Équipe en combat, comme sur console : l'écran entier liste les créatures l'une sous l'autre,
 // avec leur portrait, leurs PV et leur état ; Retour ramène au combat.

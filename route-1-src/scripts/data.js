@@ -99,14 +99,14 @@ const EVO_AT = REGLAGES.evolution; // niveau d'évolution stade 1→2 puis 2→3
 function S(id,name,hp,atk,desc){return {id,name,hp,atk,desc};}
 const LINES = [
  {type:"Son", starter:true, ghost:false,
-  moves:[{n:"Cri Perçant",p:52,t:"Son"},{n:"Coup de Coquille",p:42,t:"Normal"}],
+  moves:[{n:"Cri Perçant",p:52,t:"Son"},{n:"Coquillade",p:42,t:"Normal"}],
   // Les identifiants (flamzou…) restent ceux des fichiers de sprites et des anciennes parties.
   stages:[
    S("flamzou","Échoquille",42,13,"Petit lézard des grèves. Il claque ses deux coquilles pour imiter tout ce qu'il entend."),
    S("flamzar","Coquiphone",56,16,"Ses coquilles ont poussé en pavillons : il entend une feuille tomber à cent pas."),
    S("flamferno","Tonitrompe",70,19,"La conque sur son dos fait trembler les vitres. Son cri porte d'un bout à l'autre de la Route.")]},
  {type:"Eau", starter:true, ghost:false,
-  moves:[{n:"Jet d'Écume",p:52,t:"Eau"},{n:"Coup de Nageoire",p:42,t:"Normal"}],
+  moves:[{n:"Jet d'Écume",p:52,t:"Eau"},{n:"Nageoirade",p:42,t:"Normal"}],
   stages:[
    S("aquarin","Aquarin",46,12,"Esprit des mares. Ses branchies roses captent la moindre vibration."),
    S("aquadon","Aquadon",60,15,"Sa crête dorsale fend les torrents les plus violents."),
@@ -130,7 +130,7 @@ const LINES = [
    S("rocadur","Rocadur",70,15,"Un cristal doré bat dans son torse comme un cœur."),
    S("rocatitan","Rocatitan",84,18,"Colosse cornu. Chaque pas fait trembler la vallée.")]},
  {type:"Spectre", ghost:true,
-  moves:[{n:"Ombre Sournoise",p:52,t:"Spectre"},{n:"Pichenette",p:42,t:"Normal"}],
+  moves:[{n:"Ombre Sourde",p:52,t:"Spectre"},{n:"Pichenette",p:42,t:"Normal"}],
   stages:[
    S("spectrou","Spectrou",44,13,"Farceur nocturne. Il sourit toujours, même quand il perd."),
    S("hantou","Hantou",58,16,"Ses crocs ne mordent que les mauvais rêves… en principe."),
@@ -148,7 +148,7 @@ const LINES = [
    S("drakhan","Drakhan",64,18,"Ses cornes s'allongent à chaque victoire remportée."),
    S("drakolosse","Drakolosse",78,21,"Légende des pics. Son plastron d'or aveugle ses rivaux.")]},
  {type:"Poison", ghost:false,
-  moves:[{n:"Bave Toxique",p:52,t:"Poison"},{n:"Plaquage Gluant",p:42,t:"Normal"}],
+  moves:[{n:"Bave Toxique",p:52,t:"Poison"},{n:"Plaquage Glu",p:42,t:"Normal"}],
   stages:[
    S("bavou","Bavou",44,13,"Petit tas de boue vivante. Il laisse des traces partout."),
    S("gluark","Gluark",58,16,"Sa vase engloutit tout ce qui brille. Ne pas toucher."),
@@ -156,13 +156,14 @@ const LINES = [
 ];
 
 /* =================== ATTAQUES APPRISES (N.7 et N.12) =================== */
+// Noms de 13 signes au plus (D62) : chaque attaque tient sur une ligne de sa case en combat.
 const LEARN = {
  Son:[{at:7,n:"Onde Spirale",p:62,t:"Son"},{at:12,n:"Grand Fracas",p:74,t:"Son"}],
  Eau:[{at:7,n:"Vague Ronde",p:62,t:"Eau"},{at:12,n:"Hydroblast",p:74,t:"Eau"}],
- Plante:[{at:7,n:"Rafale Pétales",p:62,t:"Plante"},{at:12,n:"Lame Canopée",p:74,t:"Plante"}],
+ Plante:[{at:7,n:"Pluie Pétales",p:62,t:"Plante"},{at:12,n:"Lame Canopée",p:74,t:"Plante"}],
  "Électrik":[{at:7,n:"Volt Piqûre",p:62,t:"Électrik"},{at:12,n:"Mégavolt",p:74,t:"Électrik"}],
  Roche:[{at:7,n:"Roc Poli",p:62,t:"Roche"},{at:12,n:"Avalanche",p:74,t:"Roche"}],
- Spectre:[{at:7,n:"Griffe Ombrale",p:62,t:"Spectre"},{at:12,n:"Voile Nocturne",p:74,t:"Spectre"}],
+ Spectre:[{at:7,n:"Griffombre",p:62,t:"Spectre"},{at:12,n:"Voile Noir",p:74,t:"Spectre"}],
  Glace:[{at:7,n:"Stalactite",p:62,t:"Glace"},{at:12,n:"Blizzard",p:74,t:"Glace"}],
  Dragon:[{at:7,n:"Queue Drako",p:62,t:"Dragon"},{at:12,n:"Drako-Furie",p:74,t:"Dragon"}],
  Poison:[{at:7,n:"Bombe Vase",p:62,t:"Poison"},{at:12,n:"Marée Toxique",p:74,t:"Poison"}],

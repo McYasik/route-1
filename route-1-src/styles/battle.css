@@ -158,6 +158,35 @@
 /* Sous-menus du combat (attaques, Rappel) : 2 × 2 à gauche, Retour sur toute la hauteur à droite. */
 .actions.sous{grid-template-columns:1fr 1fr .7fr;}
 .actions.sous .act.retour{grid-column:3; grid-row:1 / span 2;}
+
+/* Panneau 3-B (D62) : le texte ou le menu, chacun sur toute la hauteur du panneau, jamais les
+   deux ; le message lu s'efface quand le menu revient. */
+.combat-ui{height:100%;}
+.combat-ui[data-mode="menu"] .msgbox{display:none;}
+.combat-ui[data-mode="menu"] .actions{height:100%; margin-top:0; box-sizing:border-box;}
+.combat-ui:not([data-mode="menu"]) .actions{display:none;}
+.combat-ui:not([data-mode="menu"]) .msgbox{height:100%; box-sizing:border-box; font-size:13.5px; line-height:1.6; padding:14px 16px;}
+
+/* Menu principal 4-A (D62) : Attaque en grand, Équipe dessous ; les objets à droite, plus petits,
+   en pointillés, derrière un filet. */
+.actions.principal{grid-template-columns:1.35fr 2px 1fr; grid-template-rows:repeat(3, 1fr); column-gap:10px;}
+.principal .attaque{grid-column:1; grid-row:1 / span 2; font-size:14px;}
+.principal .attaque .ic{font-size:28px; width:32px;}
+.principal .equipe{grid-column:1; grid-row:3;}
+.principal .separateur{grid-column:2; grid-row:1 / span 3; border-left:2px dotted var(--ink2);}
+.principal .objet{grid-column:3; font-size:9.5px; border-style:dashed;}
+.principal .objet .ic{font-size:15px; width:16px;}
+
+/* Attaques 2-E (D62) : icône du type, bord 1 px de sa couleur, nom sur une ligne, « Puiss. »
+   dessous ; Retour plus étroit. */
+/* Mesuré : un nom de 13 signes en Early GameBoy demande 131 px à 10,5 px ; Retour, la flèche
+   au-dessus du mot, se contente d'une colonne étroite. */
+.actions.attaques{grid-template-columns:1fr 1fr .4fr;}
+.attaques .act{font-size:10.5px; letter-spacing:0; padding:3px 5px; gap:0 5px; border-color:var(--tc, var(--ink2));}
+.attaques .act .ic{width:16px; display:flex; align-items:center;}
+.attaques .nom{white-space:nowrap;}
+.attaques .act.retour{border-color:var(--ink2); grid-template-columns:1fr; justify-items:center; align-content:center; gap:4px; font-size:10px;}
+.attaques .act.retour .act-tx{justify-self:center;}
 /* Bonus en combat : 4 emplacements fixes, icône pixel et durée en combats. */
 .buffs{display:flex; gap:6px; margin-top:3px; min-height:12px; font-size:10px; font-weight:bold; color:var(--ink);}
 .buffs .bonus{display:inline-flex; align-items:center; gap:1px; width:26px;}
