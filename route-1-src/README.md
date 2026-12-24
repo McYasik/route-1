@@ -110,6 +110,8 @@ Depuis `route-1-src`, sans dépendance (Node 22 ou plus, Chrome pour le bout en 
   - `quotidien.test.js` : une Route générée par jour, la même pour tous.
   - `console.test.js` : aucun emoji en couleur dans le jeu (Q8).
   - `apercu.test.js` : balises et image de l'aperçu du lien.
+  - `version-reglages.test.js` : le numéro de version, lu dans `package.json` et recopié par
+    `build.js` dans les Crédits ; les réglages d'affichage dans la sauvegarde complète.
   - `en-ligne.test.js` : la logique serveur (voir plus bas).
 - `node build.js && node tests/e2e.mjs` : parties jouées dans Chrome sans interface (aucune
   fenêtre), en `file://` puis en tout-en-un. Le test vérifie, entre autres :

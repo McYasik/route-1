@@ -85,11 +85,11 @@ l'écran ne change pas). Les choix sont gardés dans le navigateur.
   combat quitté en cours reprend tel quel (même adversaire, mêmes PV) : quitter ne sert pas à
   tricher.
 - **Écran Sauvegarde** : un seul code emporte tout (parties, statistiques, succès, Monstridex,
-  classement) ; on le copie, on le télécharge en .txt, ou on l'importe, ce qui remplace tout après
+  classement, réglages d'affichage) ; on le copie, on le télécharge en .txt, ou on l'importe, ce qui remplace tout après
   confirmation.
 - **À propos** : le projet (fait avec l'IA, et pourquoi), l'accessibilité et les données (aucun
   cookie, un bouton pour tout effacer), les modes et le vocabulaire, les commandes, les types,
-  les crédits et le contact. Les pages longues se lisent par feuillets, ▼ Suite et ▲ Avant.
+  les crédits, le contact et le numéro de version. Les pages longues se lisent par feuillets, ▼ Suite et ▲ Avant.
 - **Classement** : Routes franchies, séries du mode infini et défi du jour, avec des initiales de 3
   lettres façon borne d'arcade. Celui de ce navigateur toujours ; en ligne, un classement public
   en plus. Une partie reprise en cours depuis un code importé n'y entre pas.

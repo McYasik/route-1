@@ -162,6 +162,8 @@
 .credits{display:grid; grid-template-columns:auto 1fr; gap:3px 8px; font-size:9px;}  /* 10 px : Commandes et Crédits débordent */
 .credits dt{font-weight:bold;}
 .credits dd{margin:0;}
+/* Version (point 0) : discrète, en bas du second feuillet des Crédits. */
+.version{font-size:9px; color:var(--ink2); text-align:right; margin:6px 0 0;}
 
 /* Bouton grisé (D40) : présent mais inactif, comme une entrée de menu indisponible sur console. */
 .lcd-btn:disabled{background:transparent; color:var(--ink2); border:2px dashed var(--ink2); box-shadow:none; cursor:default;}

@@ -69,7 +69,9 @@ function codeComplet(){
   const d = {v:3, parties:{route: lire(clePartie("route")), infini: lire(clePartie("infini")), quotidien: lire(clePartie("quotidien"))},
     profil: JSON.parse(lire(CLE_PROFIL) || "null"), scores: JSON.parse(lire(CLE_SCORES) || "null"), nom: lire(CLE_NOM),
     // Le défi du jour déjà joué suit le code : « remplace tout » veut dire tout (vague 2).
-    quotidien: JSON.parse(lire(CLE_QUOTIDIEN) || "null")};
+    quotidien: JSON.parse(lire(CLE_QUOTIDIEN) || "null"),
+    // Police, taille du texte, fond et console : changer de navigateur ne les perd plus.
+    reglages: Object.fromEntries(Object.entries(REGLAGES_JOUEUR).map(([k, o]) => [k, o.actuel().id]))};
   return btoa(unescape(encodeURIComponent(JSON.stringify(d))));
 }
 const lireCode = code => { try{ return JSON.parse(decodeURIComponent(escape(atob(String(code).trim())))); }catch{ return null; } };
@@ -98,6 +100,11 @@ function importer(code){
     if(d.nom) ecrire(CLE_NOM, d.nom);
     if(d.quotidien) ecrire(CLE_QUOTIDIEN, JSON.stringify(d.quotidien)); else effacer(CLE_QUOTIDIEN);
     chargerProfil();
+    // Un ancien code n'a pas de réglages, et une valeur inconnue est ignorée : ceux du navigateur restent.
+    for(const [k, id] of Object.entries(d.reglages || {})){
+      const o = REGLAGES_JOUEUR[k], v = o && o.liste.find(x => x.id === id);
+      if(v){ ecrire(o.cle, v.id); o.appliquer(v); }
+    }
     return {ok:true, complet:true};
   }
   // Ancien code d'une seule partie (v1, v2) : il remplace la partie de son mode et apporte le

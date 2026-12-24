@@ -28,6 +28,9 @@ html = html.replace(/(?:\.\.\/)?images\/([\w.-]+)\.(png|ico)/g, (_, nom, ext) =>
 // Police pixel (étape 7) : embarquée elle aussi, le jeu ne contacte aucun serveur de polices.
 html = html.replace(/(?:\.\.\/)?fonts\/([\w.-]+)\.ttf/g, (_, nom) =>
   'data:font/ttf;base64,' + fs.readFileSync(path.join('fonts', nom + '.ttf')).toString('base64'));
+// Version (point 0) : écrite une seule fois, dans package.json ; la source affiche « dev ».
+const version = JSON.parse(fs.readFileSync('../package.json', 'utf8')).version;
+html = html.replace('<span data-version>dev</span>', '<span data-version>' + version + '</span>');
 fs.mkdirSync('dist', {recursive:true});
 fs.writeFileSync('dist/route-1.html', html);
 console.log('dist/route-1.html généré (' + html.length + ' caractères, '

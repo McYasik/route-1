@@ -681,3 +681,14 @@ Réponses de Yasik à la synthèse de la vague 2 (Q1, Q3, Q4, Q6), mesurées par
 - **Quotidien** : il ne rejoue plus toujours la Lisière. La date choisit une Route générée
   (`routeDuJour`), deux milieux tirés comme pour les Routes suivantes ; l'annonce du défi les nomme.
   La graine des milieux est mêlée à part, pour que compagnon et milieux ne varient pas ensemble.
+
+## D61. Numéro de version et réglages dans la sauvegarde (2026-12-24)
+
+- **Version** : le jeu porte un vrai numéro, `x.y.z`, écrit une seule fois dans `package.json`.
+  `build.js` le recopie dans la page construite, en petit en bas des Crédits ; la source non
+  construite affiche « dev ». `1.0.0` est la version en ligne le 24 décembre 2026, avec une
+  étiquette Git `v1.0.0`. La refonte du combat sera `1.1.0`.
+- **Réglages dans la sauvegarde complète** : police, taille du texte, fond et couleur de la console
+  partent avec le code et s'appliquent à l'import. Chaque navigateur garde ses propres réglages ;
+  le code est le moyen de les transporter. Un ancien code sans réglages, ou un réglage inconnu,
+  laisse ceux du navigateur.

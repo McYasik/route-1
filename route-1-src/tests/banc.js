@@ -15,8 +15,14 @@ function element(){
     getBoundingClientRect:() => ({left:0, top:0, width:10, height:10})};
 }
 
-function charger(){
+// opts.stockage : un localStorage en mémoire (sauvegarde, réglages) ; sans lui, le jeu tourne
+// sans sauvegarde, comme en navigation privée stricte.
+function charger(opts = {}){
+  const memoire = new Map();
+  const localStorage = opts.stockage ? {getItem: k => memoire.has(k) ? memoire.get(k) : null,
+    setItem: (k, v) => memoire.set(k, String(v)), removeItem: k => memoire.delete(k)} : undefined;
   const ctx = vm.createContext({
+    localStorage,
     console,
     // Toute attente se résout aussitôt : sleep() et anim() passent par setTimeout.
     setTimeout: f => { f(); return 0; }, clearTimeout(){},
