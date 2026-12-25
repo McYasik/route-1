@@ -54,8 +54,8 @@ architecture détaillée : `../docs/ARCHITECTURE.md`.
 - `outils/icones-1bit.py` : extrait les icônes choisies du pack 1-Bit de Kenney (D63).
 - `outils/apercu.py` : refait `images/apercu.png`, l'image d'aperçu du lien partagé (1200 × 630).
   Les balises Open Graph sont dans l'en-tête de `index.html` ; Netlify publie l'image à côté du jeu.
-- `outils/decors.py DOSSIER_BRUT` : ramène les images générées (fonds de combat, fonds de page,
-  icônes de carte) à leur vraie grille de pixels et les range dans `images/` (D58). Les originaux
+- `outils/decors.py DOSSIER_BRUT` : ramène les images générées (fonds de combat et de
+  page) à leur vraie grille de pixels et les range dans `images/` (D58). Les originaux
   sont archivés dans `custom_archives/games/route-1-sources/sprites/brut/decors/`.
 - `fonts/` : polices d'écran au choix (Early GameBoy FR, Cartouche FR, GB Boot FR, Raster Forge FR)
   et Pixelify Sans (coque), licences dans `fonts/LICENCES.md`, embarquées par le build (D51 à
@@ -80,9 +80,7 @@ architecture détaillée : `../docs/ARCHITECTURE.md`.
   états, tirées du pack 1-Bit de Kenney (CC0, D63) en grilles de 16 × 16, dessinées en SVG par
   `ico1()` à la couleur du texte. Écrit par `outils/icones-1bit.py` à partir de
   `outils/kenney-1bit/` (planche et licence du pack).
-- `images/` : logos, favicons, sentier, anciennes planches d'icônes (`icones.png`,
-  `icones-carte.png`, plus utilisées depuis D63), fonds de
-  combat par milieu (`fond-<milieu>.png`, 191 × 127, affichés ×3) et fonds de page
+- `images/` : logos, favicons, sentier, fonds de combat par milieu (`fond-<milieu>.png`, 191 × 127, affichés ×3) et fonds de page
   (`fond-page-<nom>.png`, 417 × 234). `fond-combat.png` et `fond-console.png` restent les fonds
   d'origine (arène hors partie, fond de nuit).
 

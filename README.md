@@ -134,8 +134,8 @@ Ouvert en fichier ou sur un autre serveur, le jeu ne contacte rien.
   - `node tests/en-ligne.e2e.mjs` : le classement et la mesure, sur un serveur local qui rejoue
     le vrai code des fonctions.
 - **Outils** (`route-1-src/outils/`) : `decors.py` remet les images générées sur leur grille de
-  pixels, `police-accents.py` complète les polices (accents, signes), `apercu.py` refait l'image
-  d'aperçu du lien.
+  pixels, `police-accents.py` complète les polices (accents, signes), `icones-1bit.py` tire les icônes
+  du pack 1-Bit de Kenney, `apercu.py` refait l'image d'aperçu du lien.
 - **Conception** :
   - `GDD.md` : le jeu, ses piliers, ce qu'on ne fera pas ;
   - `docs/ARCHITECTURE.md` : le code, la carte, la sauvegarde, l'accessibilité, les tests ;

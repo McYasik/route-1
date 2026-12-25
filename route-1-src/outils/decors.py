@@ -4,8 +4,8 @@ grille de pixels, puis les range dans images/.
 Usage, depuis route-1-src :
     python3 -I outils/decors.py DOSSIER_BRUT
 
-DOSSIER_BRUT contient les images déposées par Yasik (PROMPTS.md, sections 1 à 3) :
-    icones-carte.png       8 icônes sur fond vert       -> images/icones-carte.png (8 cases de 22 px)
+DOSSIER_BRUT contient les images déposées par Yasik (PROMPTS.md, sections 2 et 3). Les icônes de
+carte ne passent plus par ici : elles viennent du pack 1-Bit de Kenney (outils/icones-1bit.py, D63).
     fond-<milieu>.png      12 fonds de combat           -> images/fond-<milieu>.png
     fond-page-<nom>.png    8 fonds de page              -> images/fond-page-<nom>.png
 """
@@ -71,49 +71,6 @@ def fonds(brut):
         print(f"{f.name}: {im.size[0]} x {im.size[1]} (pixel {taille[0]:.2f} x {taille[1]:.2f})")
 
 
-def icones(brut):
-    """Les 8 icônes, découpées sur le fond vert, ramenées à leur grille et centrées chacune dans
-    une case de 22 px, comme images/icones.png."""
-    src = Image.open(brut / "icones-carte.png").convert("RGB")
-    a = np.asarray(src).astype(int)
-    vert = (a[:, :, 1] > 150) & (a[:, :, 0] < 120) & (a[:, :, 2] < 120)
-    cols = np.nonzero((~vert).sum(0) > 2)[0]
-    # Groupes de colonnes séparés par du vert : une icône par groupe.
-    groupes, debut = [], cols[0]
-    for x0, x1 in zip(cols, cols[1:]):
-        if x1 - x0 > 6:
-            groupes.append((debut, x0 + 1))
-            debut = x1
-    groupes.append((debut, cols[-1] + 1))
-    assert len(groupes) == 8, f"8 icônes attendues, {len(groupes)} trouvées"
-    planche = Image.new("RGBA", (22 * 8, 22), (0, 0, 0, 0))
-    for k, (x0, x1) in enumerate(groupes):
-        lignes = np.nonzero((~vert[:, x0:x1]).sum(1) > 0)[0]
-        m = 12
-        boite = (max(0, x0 - m), max(0, lignes[0] - m), min(a.shape[1], x1 + m), min(a.shape[0], lignes[-1] + 1 + m))
-        petit, _ = grille(src.crop(boite), 9, libre=True)
-        p = np.asarray(petit).astype(int)
-        # Fond vert et son liseré (vert mêlé au contour) : le vert domine nettement les deux
-        # autres canaux. Le chapeau olive du personnage reste, ses canaux sont plus proches.
-        fond = (p[:, :, 1] > 110) & (p[:, :, 1] - np.maximum(p[:, :, 0], p[:, :, 2]) > 70)
-        # Liseré : pixels verdâtres collés au fond, mêlés au contour par la génération. Seul le
-        # bord est rogné, le vert de l'intérieur (chapeau du personnage) reste.
-        verdatre = (p[:, :, 1] > 50) & (p[:, :, 1] > 1.25 * np.maximum(p[:, :, 0], p[:, :, 2]))
-        for _ in range(2):
-            voisin = np.zeros_like(fond)
-            voisin[1:] |= fond[:-1]; voisin[:-1] |= fond[1:]
-            voisin[:, 1:] |= fond[:, :-1]; voisin[:, :-1] |= fond[:, 1:]
-            fond = fond | (voisin & verdatre)
-        rgba = np.dstack([p, np.where(fond, 0, 255)]).astype(np.uint8)
-        ic = Image.fromarray(rgba, "RGBA")
-        ic = ic.crop(ic.getbbox())
-        assert ic.width <= 22 and ic.height <= 22, f"icône {k} trop grande : {ic.size}"
-        planche.alpha_composite(ic, (k * 22 + (22 - ic.width) // 2, (22 - ic.height) // 2))
-    planche.save(SORTIE / "icones-carte.png", optimize=True)
-    print("icones-carte.png:", planche.size)
-
-
 if __name__ == "__main__":
     brut = Path(sys.argv[1])
     fonds(brut)
-    icones(brut)
