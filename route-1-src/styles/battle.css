@@ -190,7 +190,8 @@
 /* Bonus en combat : 4 emplacements fixes, icône pixel et durée en combats. */
 .buffs{display:flex; gap:6px; margin-top:3px; min-height:12px; font-size:10px; font-weight:bold; color:var(--ink);}
 .buffs .bonus{display:inline-flex; align-items:center; gap:1px; width:26px;}
-.buffs .ico{zoom:.6;}  /* 22 px ramenés à 13, toujours sur la grille de pixels */
+/* Icônes 1-Bit (D63) à leur taille, 16 px : une échelle non entière ferait baver les pixels. */
+.buffs .bonus{width:auto; min-width:26px;}
 /* Équipe en combat : l'écran entier, une créature par ligne, façon console. */
 .eq-combat{position:absolute; inset:0; z-index:20; background:var(--lcd); padding:10px 12px;
   display:flex; flex-direction:column; gap:6px;}

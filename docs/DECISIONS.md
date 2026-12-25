@@ -713,3 +713,21 @@ joueur : « je me suis retrouvé à lancer des capsules pour rien ».
   (`fixtures/regles.json`) n'ont changé que par ces noms.
 - **Type Normal** : il a maintenant son icône, un rond neutre sur gris, utilisé par les attaques.
 - Tests : `combat-v2.e2e.mjs` et `combat-v2.test.js`, écrits avant le code.
+
+## D63. Icônes du pack 1-Bit de Kenney (2026-12-25)
+
+- **Pourquoi** : les symboles de texte (⚔, ◉, ✚…) et les icônes générées en couleur faisaient
+  bricolé à côté de l'écran de console. Le pack 1-Bit de Kenney (licence CC0, crédit facultatif,
+  cité quand même dans les Crédits) donne des icônes d'une couleur, dessinées pour 16 px.
+- **Choix de Yasik**, sur planches de candidats : Attaque (hache), Équipe (groupe), Capsule (cercle
+  pointé), Potion (fiole), Rappel (cœur fendu), Retour (flèche creuse) ; carte : Départ (maison),
+  Combat (épée), Féroce (crâne), Événement (« ! »), PNJ (visage), Coffre, Gardien (monstre),
+  campement et Veillée (les deux tentes) ; bonus : Force (poings), Garde (bouclier), Charme (cœur
+  en bulle), Encens (flamme) ; états : Assourdi (haut-parleur muet), Poison (crâne), Gelé (cristaux),
+  Paralysé (étincelles). Le crâne sert deux fois, Féroce sur la carte et Poison en combat.
+- **Dessin** : chaque icône est une grille de 16 × 16 (`scripts/icones-1bit.js`, écrite par
+  `outils/icones-1bit.py`), dessinée en SVG à la couleur du texte : nette à toute échelle de la
+  console, en négatif sous le curseur, blanche dans le badge d'état. Tailles entières seulement,
+  16 px, et 32 px pour Attaque.
+- **Écarté** : le pack n'a pas de quoi faire les icônes de type (ni goutte, ni éclair, ni dragon) ;
+  elles restent un chantier à part. `icones.png` et `icones-carte.png` ne servent plus.

@@ -51,6 +51,7 @@ architecture détaillée : `../docs/ARCHITECTURE.md`.
   (recharger `index.html` ; `node build.js` pour le tout-en-un). Chargé en premier, lu aussi par
   la simulation (D52).
 - `outils/police-accents.py` : ajoute les accents français à une police pixel (D52, D53).
+- `outils/icones-1bit.py` : extrait les icônes choisies du pack 1-Bit de Kenney (D63).
 - `outils/apercu.py` : refait `images/apercu.png`, l'image d'aperçu du lien partagé (1200 × 630).
   Les balises Open Graph sont dans l'en-tête de `index.html` ; Netlify publie l'image à côté du jeu.
 - `outils/decors.py DOSSIER_BRUT` : ramène les images générées (fonds de combat, fonds de page,
@@ -75,8 +76,12 @@ architecture détaillée : `../docs/ARCHITECTURE.md`.
   face, en miroir.
 - `sprites/npc_hiker.png`, `npc_mamie.png`, `npc_kid.png`, `capsule.png` : une case chacun, à
   grille fine. Sans eux, les grilles 16x16 de `data.js`.
-- `images/` : logos, favicons, sentier, planche d'icônes (`icones.png`, 16 icônes de 22 px : objets,
-  bonus, campement, états), icônes des cases de la carte (`icones-carte.png`, 8 de 22 px), fonds de
+- `scripts/icones-1bit.js` : les icônes du menu de combat, de la carte, du sac, des bonus et des
+  états, tirées du pack 1-Bit de Kenney (CC0, D63) en grilles de 16 × 16, dessinées en SVG par
+  `ico1()` à la couleur du texte. Écrit par `outils/icones-1bit.py` à partir de
+  `outils/kenney-1bit/` (planche et licence du pack).
+- `images/` : logos, favicons, sentier, anciennes planches d'icônes (`icones.png`,
+  `icones-carte.png`, plus utilisées depuis D63), fonds de
   combat par milieu (`fond-<milieu>.png`, 191 × 127, affichés ×3) et fonds de page
   (`fond-page-<nom>.png`, 417 × 234). `fond-combat.png` et `fond-console.png` restent les fonds
   d'origine (arène hors partie, fond de nuit).
@@ -113,6 +118,7 @@ Depuis `route-1-src`, sans dépendance (Node 22 ou plus, Chrome pour le bout en 
   - `version-reglages.test.js` : le numéro de version, lu dans `package.json` et recopié par
     `build.js` dans les Crédits ; les réglages d'affichage dans la sauvegarde complète.
   - `combat-v2.test.js` : noms d'attaques courts, une icône pour chaque type d'attaque.
+  - `icones-1bit.test.js` : les icônes du pack 1-Bit, leur dessin et les Crédits (D63).
   - `en-ligne.test.js` : la logique serveur (voir plus bas).
 - `node tests/combat-v2.e2e.mjs` : le combat refait (D62) : panneau texte ou menu, menu 4-A,
   attaques sur une ligne avec icône et bord du type, avec chaque police et taille de texte.

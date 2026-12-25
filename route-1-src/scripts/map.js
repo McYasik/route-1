@@ -7,9 +7,8 @@ let routeMap = null;   // carte de la Route en cours, régénérée depuis run.s
 
 const ROW_H = 62;      // hauteur d'une rangée, en pixels
 const PNJ_COURTS = ["Marcel", "Hortense", "Lou"];
-// Icônes dessinées des cases (images/icones-carte.png, 8 cases de 22 px), par rang dans la
-// planche. Le campement garde la tente de la planche du sac.
-const ICO_CARTE = {start:0, wild:1, fierce:2, event:3, npc:4, loot:5, vigil:6, guardian:7};
+// Icône 1-Bit de chaque nature de case (D63). Le campement a la sienne, ico("camp").
+const ICO_CARTE = {start:"depart", wild:"combat", fierce:"feroce", event:"evenement", npc:"pnj", loot:"coffre", vigil:"veillee", guardian:"gardien"};
 
 // D32 : sur les premières rangées, un sauvage d'un type qui bat le compagnon de départ est remplacé
 // par la première lignée qui ne le bat pas (ni celle du gardien). Décidé à l'entrée, la carte étant
@@ -67,9 +66,8 @@ function nodeState(id, accessibles, avenir){
 }
 const ETATS = {ici:"Tu es ici", parcourue:"Parcourue", atteignable:"Atteignable", avenir:"Plus loin", hors:"Hors de portée"};
 
-// Icône de la planche images/icones.png (16 cases de 22 px), par son rang.
-const ICO = {capsule:0, potion:1, rappel:2, force:3, garde:4, charme:5, encens:6, camp:7};
-const ico = (nom, cls = "") => '<i class="ico '+cls+'" style="--i:'+ICO[nom]+'" aria-hidden="true"></i>';
+// Icône du sac, des bonus et des cases, par son nom dans ICONES_1BIT (D63), en 16 px.
+const ico = (nom, cls = "") => ico1(nom, 16, ("ico " + cls).trim());
 
 // Écran fixe (D30) : la carte fait longueur + 1 rangées (11 ou 16), la fenêtre en montre VUE_RANGS. `mapVue` est la
 // rangée du bas de la fenêtre ; les flèches la déplacent d'une page, un focus la recadre.
@@ -138,7 +136,7 @@ function renderMap(){
       b.style.width = "min(68px, calc("+(100 / routeMap.rows[r].length)+"% - 10px))";
       // ▼ au-dessus des cases où l'on peut aller ; « ici » n'est plus qu'un repère, pas un bouton.
       const marque = etat === "parcourue" ? "✓" : etat === "atteignable" ? "▼" : "";
-      const icone = n.kind === "camp" ? ico("camp") : '<i class="ico ico-carte" style="--i:'+ICO_CARTE[n.kind]+'"></i>';
+      const icone = n.kind === "camp" ? ico("camp") : ico(ICO_CARTE[n.kind], "ico-carte");
       b.innerHTML = '<span class="mk" aria-hidden="true">'+marque+'</span><span aria-hidden="true">'+icone+'</span><span class="lb" aria-hidden="true">'+shortLabel(n)+'</span>';
       const quoi = n.kind === "guardian" ? "Case du gardien, "+guardianName()+" ALPHA" : NATURES_SR[n.kind];
       b.setAttribute("aria-label", quoi+", rangée "+n.row+". "+ETATS[etat]+".");
@@ -206,7 +204,7 @@ function closeMapPanel(){
 }
 function aideHtml(){
   // La légende montre les mêmes icônes dessinées que les cases.
-  const ic = k => '<i class="ico ico-carte" style="--i:'+ICO_CARTE[k]+'"></i>';
+  const ic = k => ico(ICO_CARTE[k], "ico-carte");
   const L = [[ic("start"),"Départ"],[ic("wild"),"Combat"],[ic("fierce"),"Féroce : plus coriace, meilleure récompense"],[ic("event"),"Événement"],
     [ic("npc"),"Rencontre"],[ic("loot"),"Coffre"],[ico("camp"),"Campement"],[ic("vigil"),"Veillée, avant le gardien"],[ic("guardian"),"Gardien"],
     ["●","Tu es ici"],["✓","Parcourue"]];

@@ -97,7 +97,8 @@ test("Combat : chaque milieu a son fond, la Lisière garde herbes puis forêt", 
 test("Carte : chaque étape a son icône dessinée, plus de symbole de texte", () => {
   const kinds = B.js("JSON.stringify(ICO_CARTE)");
   const ico = JSON.parse(kinds);
-  for(const k of ["start", "wild", "fierce", "event", "npc", "loot", "vigil", "guardian"]) assert.ok(Number.isInteger(ico[k]), k);
-  assert.ok(existe("images/icones-carte.png"));
+  // Depuis D63, chaque nature renvoie à une icône du pack 1-Bit.
+  const pack = JSON.parse(B.js("JSON.stringify(Object.keys(ICONES_1BIT))"));
+  for(const k of ["start", "wild", "fierce", "event", "npc", "loot", "vigil", "guardian"]) assert.ok(pack.includes(ico[k]), k);
   assert.ok(!lireSrc("scripts/map.js").includes("ICONES[n.kind]"), "les cases n'affichent plus de symbole de texte");
 });

@@ -117,6 +117,33 @@ try{
     appliquerTexte(TAILLES_TEXTE[0]); appliquerPolice(POLICES[0]); return [...new Set(out)].slice(0, 8).join(", "); })()`);
   verifier(!deb, "toutes les attaques tiennent sur une ligne, toutes polices et tailles [" + deb + "]");
 
+  console.log("D63 : icônes du pack 1-Bit (Kenney, CC0)");
+  await combat(s);
+  const icMenu = await s.js(`(() => [...document.querySelectorAll("#actions .act")].map(b => {
+    const sv = b.querySelector(".ic svg.ico1"); return (b.textContent.trim().split(/\\s/)[0]) + ":" + (sv ? sv.getAttribute("width") : "aucune"); }))()`);
+  verifier(icMenu.every(x => !x.endsWith("aucune")), "chaque choix du menu porte son icône 1-Bit [" + icMenu + "]");
+  verifier(icMenu.some(x => x.startsWith("Attaque:32")), "Attaque en grand, 32 px [" + icMenu.find(x => x.startsWith("Attaque")) + "]");
+  // L'icône suit la couleur du texte : en négatif sous le curseur, elle passe au clair.
+  const neg = await s.js(`(() => { const b = [...document.querySelectorAll("#actions .act")].find(x => x.textContent.includes("Attaque"));
+    b.focus(); const c1 = getComputedStyle(b.querySelector("svg.ico1")).color, c2 = getComputedStyle(b).color; return c1 === c2; })()`);
+  verifier(neg, "l'icône prend la couleur du texte du bouton");
+  // État : l'icône s'ajoute au mot, le badge tient dans sa plaque.
+  const etat = await s.js(`(() => { const out = [];
+    for(const k of Object.keys(STATUS)){ team[active].status = {k, t:2}; refreshBars();
+      const el = document.querySelector("#p-status"), pl = el.closest(".plate") || el.parentElement.parentElement, r = el.getBoundingClientRect(), rp = pl.getBoundingClientRect();
+      if(!el.querySelector("svg.ico1")) out.push(k + " sans icône");
+      if(r.right > rp.right + 1 || r.bottom > rp.bottom + 1) out.push(k + " déborde"); }
+    team[active].status = null; refreshBars(); return out.join(", "); })()`);
+  verifier(!etat, "chaque état a son icône et tient dans la plaque [" + etat + "]");
+  // Carte : chaque case porte une icône 1-Bit, plus aucune image de l'ancienne planche.
+  await s.js(`startGame(LINES[0])`);
+  await attendre(s, `document.querySelector("#v-map").classList.contains("on")`);
+  const carte = await s.js(`(() => { const ns = [...document.querySelectorAll("#map .map-node")];
+    return {n: ns.length, sans: ns.filter(n => !n.querySelector("svg.ico1")).length,
+      vieilles: [...document.querySelectorAll("*")].filter(e => /icones(-carte)?\\.png/.test(getComputedStyle(e).backgroundImage)).length}; })()`);
+  verifier(carte.n > 0 && carte.sans === 0, "chaque case de la carte a son icône 1-Bit [" + carte.sans + " sur " + carte.n + " sans]");
+  verifier(carte.vieilles === 0, "plus aucune icône des anciennes planches à l'écran [" + carte.vieilles + "]");
+
   verifier(s.erreurs.length === 0, "aucune erreur dans la console" + (s.erreurs.length ? " : " + s.erreurs.slice(0, 3).join(" | ") : ""));
   s.ws.close();
 }finally{

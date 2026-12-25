@@ -141,7 +141,7 @@ Ouvert en fichier ou sur un autre serveur, le jeu ne contacte rien.
   - `docs/ARCHITECTURE.md` : le code, la carte, la sauvegarde, l'accessibilité, les tests ;
   - `docs/CONTENU.md` : événements, PNJ, récompenses ;
   - `docs/FEUILLE-DE-ROUTE.md` : les lots de travail ;
-  - `docs/DECISIONS.md` : chaque décision, sa raison et ce qui a été écarté (D1 à D62).
+  - `docs/DECISIONS.md` : chaque décision, sa raison et ce qui a été écarté (D1 à D63).
 
 ## Licence
 

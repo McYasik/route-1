@@ -45,6 +45,19 @@ function typeIco(type, px = 14, lu = false){
     '<rect x=".5" y=".5" width="8" height="8" fill="'+fond+'" stroke="#2c3324" stroke-width="1"/>'+
     '<g fill="'+trait+'">'+r+'</g></svg>';
 }
+// Icônes du pack 1-Bit (D63) : grille de 16 pixels dessinée en SVG, à la couleur du texte
+// (currentColor), donc en négatif avec le bouton sous le curseur. Tailles entières : 16 ou 32.
+// Chaque rangée regroupe ses pixels voisins en un seul rectangle.
+function ico1(nom, px = 16, cls = ""){
+  const g = ICONES_1BIT[nom];
+  if(!g) return "";
+  let r = "";
+  g.forEach((ligne, y) => { for(const m of ligne.matchAll(/X+/g)) r += '<rect x="'+m.index+'" y="'+y+'" width="'+m[0].length+'" height="1"/>'; });
+  return '<svg class="ico1'+(cls ? " "+cls : "")+'" width="'+px+'" height="'+px+'" viewBox="0 0 16 16" shape-rendering="crispEdges" '+
+    'fill="currentColor" aria-hidden="true">'+r+'</svg>';
+}
+// Icône de chaque état, à côté de son mot.
+const ICO_ETAT = {assourdi:"assourdi", poison:"poison", freeze:"gele", para:"paralyse"};
 function makeSpriteCanvas(id, size, echelleCommune){
   const c = document.createElement("canvas");
   c.className = "sprite";
@@ -359,7 +372,7 @@ function buffsText(){
 }
 function setStag(sel, st){
   const el = $(sel);
-  if(st){ el.style.display = "inline-block"; el.textContent = STATUS[st.k].tag; el.style.background = STATUS[st.k].c; }
+  if(st){ el.style.display = "inline-flex"; el.innerHTML = ico1(ICO_ETAT[st.k], 16)+STATUS[st.k].tag; el.style.background = STATUS[st.k].c; }
   else el.style.display = "none";
 }
 function setHolderStyle(holderSel, ghost){ $(holderSel).classList.toggle("float", ghost); }
@@ -429,7 +442,9 @@ function setActions(list, forme = ""){
     b.className = "act" + (a.main ? " main" : "") + (/^← /.test(a.label) ? " retour" : "") + (a.cls ? " " + a.cls : "");
     // Le symbole de tête (⚔, ◉…) est décoratif, en gros à gauche : le lecteur d'écran lit le mot.
     const m = /^([^\p{L}\p{N}(]+)\s(.*)$/u.exec(a.label);
-    b.innerHTML = '<span class="ic" aria-hidden="true">'+(a.ico || (m ? m[1] : ""))+'</span><span class="act-tx"><span class="nom">'+(m ? m[2] : a.label) +
+    // Retour porte toujours la flèche du pack 1-Bit.
+    const ic = a.ico || (/^← /.test(a.label) ? ico1("retour") : (m ? m[1] : ""));
+    b.innerHTML = '<span class="ic" aria-hidden="true">'+ic+'</span><span class="act-tx"><span class="nom">'+(m ? m[2] : a.label) +
       '</span>'+(a.sub ? "<small>"+a.sub+"</small>" : "")+'</span>';
     if(a.tc) b.style.setProperty("--tc", a.tc);
     if(a.aria) b.setAttribute("aria-label", a.aria);
@@ -450,11 +465,11 @@ function mainMenu(){
   // Menu 4-A (D62) : Attaque en grand et Équipe dessous à gauche ; les objets, plus petits, à
   // droite derrière un pointillé, pour ne plus lancer une capsule par mégarde.
   setActions([
-    {label:"⚔ Attaque", main:true, cls:"attaque", fn:moveMenu},
-    {label:"⇄ Équipe", sub:team.length+" / 3", cls:"equipe", fn:teamMenu},
-    {...capsuleAction(), cls:"objet"},
-    {label:"✚ Potion", sub:"reste : "+potions, off:potions<=0, cls:"objet", fn:usePotion},
-    {label:"✣ Rappel", sub:"reste : "+rappels+(kos?" · "+kos+" K.O.":""), off:rappels<=0||kos===0, cls:"objet", fn:rappelMenu},
+    {label:"⚔ Attaque", main:true, cls:"attaque", ico:ico1("attaque", 32), fn:moveMenu},
+    {label:"⇄ Équipe", sub:team.length+" / 3", cls:"equipe", ico:ico1("equipe"), fn:teamMenu},
+    {...capsuleAction(), cls:"objet", ico:ico1("capsule")},
+    {label:"✚ Potion", sub:"reste : "+potions, off:potions<=0, cls:"objet", ico:ico1("potion"), fn:usePotion},
+    {label:"✣ Rappel", sub:"reste : "+rappels+(kos?" · "+kos+" K.O.":""), off:rappels<=0||kos===0, cls:"objet", ico:ico1("rappel"), fn:rappelMenu},
   ], "principal");
   const sep = document.createElement("span");
   sep.className = "separateur"; sep.setAttribute("aria-hidden", "true");
